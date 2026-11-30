@@ -1,0 +1,55 @@
+{
+  "strategy_id": "ema_trend_15m_1h_slow_v2",
+  "start": "2026-01-01T00:00:00+00:00",
+  "end": "2026-11-27T00:15:00+00:00",
+  "bars": 31681,
+  "initial_equity": 10000.0,
+  "final_equity": 6637.54781,
+  "net_return": -0.33624522,
+  "max_drawdown": -0.54310532,
+  "sharpe": -1.07270521,
+  "sortino": -1.53523039,
+  "buy_and_hold_return": -0.30910118,
+  "trades": 394,
+  "win_rate": 0.32233503,
+  "profit_factor": 0.84380053,
+  "avg_trade_return": -0.00087149,
+  "avg_bars_held": 46.31,
+  "exposure": 0.57599192,
+  "turnover_x": 635.8551,
+  "total_fees": 3179.275732,
+  "total_funding": 0.0,
+  "funding_mode": "not_modeled",
+  "funding_coverage": null,
+  "in_sample": {
+    "bars": 22177,
+    "net_return": -0.28026064,
+    "max_drawdown": -0.48578995,
+    "sharpe": -1.2351041,
+    "sortino": -1.76900889,
+    "buy_and_hold_return": -0.20604729
+  },
+  "out_of_sample": {
+    "bars": 9504,
+    "net_return": -0.07778451,
+    "max_drawdown": -0.27851575,
+    "sharpe": -0.67709702,
+    "sortino": -0.96720274,
+    "buy_and_hold_return": -0.12979853
+  },
+  "engine_assumptions": "VectorBT from_signals replaying the shared execution plan; funding not modeled",
+  "engine": "vectorbt",
+  "funding_modeled": false,
+  "run_info": {
+    "python": "3.12.3",
+    "pandas": "3.0.6",
+    "numpy": "2.5.4",
+    "data_sha256": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a",
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd",
+      "BTC-USDT-SWAP_funding_2026.csv.gz": "9e020fb68b6ff13b45cc28eb6bb674245d7fa458fd97f7cef18dc5afb7a328b6"
+    },
+    "vectorbt": "1.2.1"
+  },
+  "config_sha256": "9c583ed2ec07e220ec351c166787a0150d9288c30f254f423ac75ffdf4c88a5c"
+}

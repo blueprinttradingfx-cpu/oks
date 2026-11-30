@@ -1,0 +1,54 @@
+{
+  "strategy_id": "ema_trend_15m_1h_slow_noflat_v2",
+  "start": "2026-01-01T00:00:00+00:00",
+  "end": "2026-11-27T00:15:00+00:00",
+  "bars": 31681,
+  "initial_equity": 10000.0,
+  "final_equity": 8942.525764,
+  "net_return": -0.10574742,
+  "max_drawdown": -0.38937347,
+  "sharpe": -0.18415445,
+  "sortino": -0.26526302,
+  "buy_and_hold_return": -0.30910118,
+  "trades": 197,
+  "win_rate": 0.29949239,
+  "profit_factor": 0.92677933,
+  "avg_trade_return": -0.00023036,
+  "avg_bars_held": 93.65,
+  "exposure": 0.58233642,
+  "turnover_x": 369.8935,
+  "total_fees": 1849.467505,
+  "total_funding": 21.922225,
+  "funding_mode": "cached_when_available",
+  "funding_coverage": 0.28052472,
+  "in_sample": {
+    "bars": 22177,
+    "net_return": -0.11277428,
+    "max_drawdown": -0.36839983,
+    "sharpe": -0.36713841,
+    "sortino": -0.52965723,
+    "buy_and_hold_return": -0.20604729
+  },
+  "out_of_sample": {
+    "bars": 9504,
+    "net_return": 0.00792004,
+    "max_drawdown": -0.22453574,
+    "sharpe": 0.25527001,
+    "sortino": 0.36632522,
+    "buy_and_hold_return": -0.12979853
+  },
+  "engine_assumptions": "next-bar-open fills; fee+slippage per side on fill notional; marked-to-market equity; fixed notional per trade; open position closed at last close",
+  "engine": "quant_lab",
+  "funding_modeled": true,
+  "run_info": {
+    "python": "3.12.3",
+    "pandas": "3.0.6",
+    "numpy": "2.5.4",
+    "data_sha256": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a",
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd",
+      "BTC-USDT-SWAP_funding_2026.csv.gz": "9e020fb68b6ff13b45cc28eb6bb674245d7fa458fd97f7cef18dc5afb7a328b6"
+    }
+  },
+  "config_sha256": "737777673be4ca3c2934465e2bcbcb54f687ae4d045840f2f4438938d26ea9ea"
+}

@@ -1,0 +1,170 @@
+{
+  "summary": {
+    "folds": 7,
+    "selected_stitched_return": -0.017480016966760714,
+    "baseline_stitched_return": -0.12985609069062043,
+    "buy_and_hold_stitched_return": -0.20655304373460648,
+    "folds_selected_beats_baseline": 3,
+    "folds_positive": 3,
+    "chosen_entry_band_counts": {
+      "0.002": 3,
+      "0.001": 1,
+      "0.003": 3
+    },
+    "chosen_min_hold_counts": {
+      "0": 2,
+      "8": 1,
+      "32": 1,
+      "16": 3
+    }
+  },
+  "folds": [
+    {
+      "train_start": 0,
+      "train_end": 11520,
+      "test_start": 11520,
+      "test_end": 14400,
+      "test_start_time": "2026-05-01T00:00:00+00:00",
+      "test_end_time": "2026-05-30T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.002,
+        "min_hold_bars": 0
+      },
+      "train_sharpe": 0.6160393,
+      "train_return": 0.05283382,
+      "test_return": -0.04029251,
+      "test_trades": 16,
+      "test_sharpe": -2.4373556,
+      "test_max_drawdown": -0.06248651,
+      "baseline_test_return": -0.03823758,
+      "baseline_test_trades": 29,
+      "test_buy_and_hold": -0.0322737
+    },
+    {
+      "train_start": 2880,
+      "train_end": 14400,
+      "test_start": 14400,
+      "test_end": 17280,
+      "test_start_time": "2026-05-31T00:00:00+00:00",
+      "test_end_time": "2026-06-29T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.001,
+        "min_hold_bars": 8
+      },
+      "train_sharpe": -0.02627498,
+      "train_return": -0.02484911,
+      "test_return": -0.06115135,
+      "test_trades": 22,
+      "test_sharpe": -1.71112663,
+      "test_max_drawdown": -0.21314475,
+      "baseline_test_return": -0.05370104,
+      "baseline_test_trades": 31,
+      "test_buy_and_hold": -0.18441004
+    },
+    {
+      "train_start": 5760,
+      "train_end": 17280,
+      "test_start": 17280,
+      "test_end": 20160,
+      "test_start_time": "2026-06-30T00:00:00+00:00",
+      "test_end_time": "2026-07-29T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.003,
+        "min_hold_bars": 32
+      },
+      "train_sharpe": -1.36944253,
+      "train_return": -0.13597998,
+      "test_return": -0.03629323,
+      "test_trades": 11,
+      "test_sharpe": -2.5275792,
+      "test_max_drawdown": -0.06640236,
+      "baseline_test_return": -0.07127971,
+      "baseline_test_trades": 26,
+      "test_buy_and_hold": 0.061825
+    },
+    {
+      "train_start": 8640,
+      "train_end": 20160,
+      "test_start": 20160,
+      "test_end": 23040,
+      "test_start_time": "2026-07-30T00:00:00+00:00",
+      "test_end_time": "2026-08-28T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.002,
+        "min_hold_bars": 16
+      },
+      "train_sharpe": -0.05428765,
+      "train_return": -0.01642075,
+      "test_return": 0.13600924,
+      "test_trades": 15,
+      "test_sharpe": 5.44820724,
+      "test_max_drawdown": -0.06071694,
+      "baseline_test_return": 0.14232219,
+      "baseline_test_trades": 30,
+      "test_buy_and_hold": 0.21668361
+    },
+    {
+      "train_start": 11520,
+      "train_end": 23040,
+      "test_start": 23040,
+      "test_end": 25920,
+      "test_start_time": "2026-08-29T00:00:00+00:00",
+      "test_end_time": "2026-09-27T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.002,
+        "min_hold_bars": 16
+      },
+      "train_sharpe": 1.41266867,
+      "train_return": 0.12100869,
+      "test_return": 0.04154299,
+      "test_trades": 11,
+      "test_sharpe": 2.41086012,
+      "test_max_drawdown": -0.04531825,
+      "baseline_test_return": -0.0556634,
+      "baseline_test_trades": 34,
+      "test_buy_and_hold": 0.08517868
+    },
+    {
+      "train_start": 14400,
+      "train_end": 25920,
+      "test_start": 25920,
+      "test_end": 28800,
+      "test_start_time": "2026-09-28T00:00:00+00:00",
+      "test_end_time": "2026-10-27T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.003,
+        "min_hold_bars": 16
+      },
+      "train_sharpe": 2.03730635,
+      "train_return": 0.17675558,
+      "test_return": -0.07668185,
+      "test_trades": 11,
+      "test_sharpe": -5.03116851,
+      "test_max_drawdown": -0.07687013,
+      "baseline_test_return": -0.10858519,
+      "baseline_test_trades": 33,
+      "test_buy_and_hold": -0.04215261
+    },
+    {
+      "train_start": 17280,
+      "train_end": 28800,
+      "test_start": 28800,
+      "test_end": 31680,
+      "test_start_time": "2026-10-28T00:00:00+00:00",
+      "test_end_time": "2026-11-26T23:45:00+00:00",
+      "chosen": {
+        "entry_band": 0.003,
+        "min_hold_bars": 0
+      },
+      "train_sharpe": 0.78870879,
+      "train_return": 0.04827435,
+      "test_return": 0.03574197,
+      "test_trades": 15,
+      "test_sharpe": 1.31685047,
+      "test_max_drawdown": -0.09085312,
+      "baseline_test_return": 0.0705691,
+      "baseline_test_trades": 27,
+      "test_buy_and_hold": -0.25137331
+    }
+  ]
+}
