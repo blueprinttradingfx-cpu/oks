@@ -12,6 +12,8 @@ signals:
   type: ema_trend
   fast_ema: 20
   slow_ema: 50
+  entry_band: 0.0                # enter only if |EMA gap| exceeds this fraction (0 = plain crossover)
+  min_hold_bars: 0               # minimum bars before a trade may be exited or flipped
   higher_timeframe:
     fast_ema: 50
     slow_ema: 200

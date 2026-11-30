@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from strategy_engine import DATA_DIR, file_sha256, load_config, prepare, save_outputs, simulate  # noqa: E402
+from strategy_engine import (DATA_DIR, file_sha256, load_config, prepare, run_info, save_outputs,  # noqa: E402
+                             simulate)
 
 ENGINE = "quant_lab"
 
@@ -15,6 +16,7 @@ def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None
     metrics, trades, equity = simulate(plan, cfg, funding)
     metrics["engine"] = ENGINE
     metrics["funding_modeled"] = cfg["costs"]["funding"]["mode"] != "none"
+    metrics["run_info"] = run_info(cfg, data_dir)
     if config_sha256:
         metrics["config_sha256"] = config_sha256
     if write:

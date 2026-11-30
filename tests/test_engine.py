@@ -1,5 +1,6 @@
 """Engine tests. Expected values are hand-derived literals (see comments), never computed by the engine."""
 import copy
+import numpy as np
 import json
 import pandas as pd
 import pytest
@@ -290,3 +291,81 @@ def test_require_alignment_false_lets_ltf_trend_trade_against_htf_bias():
     free = eng.build_signals(df, h, c)["target"]
     assert (gated == 1).sum() == 0
     assert (free.iloc[3:] == 1).all()
+
+
+# ------------------------------------------------- turnover controls (state machine)
+NAN = float("nan")
+
+
+@pytest.mark.parametrize("name,gap,long_ok,short_ok,band,hold,want", [
+    # defaults reproduce the plain rule: long while gap>0, short while gap<0, flat at exactly 0
+    ("plain", [0.01, 0.02, -0.01, 0.0, 0.01], [1] * 5, [1] * 5, 0.0, 0, [1, 1, -1, 0, 1]),
+    # entry needs |gap| > band, but an open trade is only exited when the gap crosses zero (hysteresis)
+    ("band", [0.01, 0.02, 0.01, -0.01, -0.02, -0.01], [1] * 6, [1] * 6, 0.015, 0, [0, 1, 1, 0, -1, -1]),
+    # cannot leave a trade until it has been held min_hold bars; entry from flat is never delayed
+    ("hold", [0.01, -0.01, -0.01, -0.01, -0.01, -0.01], [1] * 6, [1] * 6, 0.0, 3, [1, 1, 1, -1, -1, -1]),
+    # higher-timeframe gate blocks entries...
+    ("gate_blocks_entry", [0.01, 0.01], [0, 1], [1, 1], 0.0, 0, [0, 1]),
+    # ...and ends an open trade when it turns off
+    ("gate_ends_trade", [0.01, 0.01, 0.01], [1, 1, 0], [1, 1, 1], 0.0, 0, [1, 1, 0]),
+    # undefined gap (EMA warm-up) means flat
+    ("nan_is_flat", [0.01, NAN, 0.01], [1] * 3, [1] * 3, 0.0, 0, [1, 0, 1]),
+])
+def test_trend_state_machine(name, gap, long_ok, short_ok, band, hold, want):
+    """Break caught: wrong entry/exit/hold rule. Expected arrays are hand-traced (see case names)."""
+    got = eng.apply_trend_state(np.array(gap, float), np.array(long_ok, bool), np.array(short_ok, bool), band, hold)
+    assert got.tolist() == want
+
+
+@pytest.mark.parametrize("key,value", [("entry_band", -0.001), ("min_hold_bars", -1), ("min_hold_bars", 1.5)])
+def test_turnover_options_are_validated(key, value):
+    with pytest.raises(eng.ConfigError, match=key):
+        eng.validate_config(_mut(("signals", key), value))
+
+
+def test_build_signals_applies_min_hold_end_to_end():
+    """Break caught: turnover options accepted but not wired into the signal. Down-up-down closes make the
+    EMA gap flip sign; with a long hold the number of position changes must fall."""
+    closes = ([100.0 + 3 * (i % 4) for i in range(60)])
+    df, h = _ltf_htf(closes, [100.0] * 15)
+    free = V(signals={"higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False}})
+    held = V(signals={"min_hold_bars": 8,
+                      "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False}})
+    n_free = int((eng.build_signals(df, h, free)["target"].diff().fillna(0) != 0).sum())
+    n_held = int((eng.build_signals(df, h, held)["target"].diff().fillna(0) != 0).sum())
+    assert n_held < n_free
+
+
+# ------------------------------------------- settlement hours vs flat-window hours
+def test_funding_settles_at_every_exchange_settlement_even_if_flat_window_covers_only_one():
+    """Break caught: funding_hours_utc (which settlements to avoid) also decided which settlements are charged,
+    so flat_before_funding with hours [0] silently stopped charging 08:00 and 16:00 funding.
+    Long held across 08:00 (bar 07:45 ends at 08:00), rate 0.001 on 10000 -> -10."""
+    c = V(execution={"flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0]}},
+          costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
+                 "funding": {"mode": "cached_when_available", "fallback_rate_per_8h": 0.0}})
+    fund = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 08:00"], tz="UTC"))
+    m, _, _ = run(frame([100] * 6, target=[1] * 6, start="2026-01-02 07:00"), c, fund)
+    assert m["final_equity"] == pytest.approx(9990.0)
+    assert m["funding_coverage"] == 1.0
+
+
+# ------------------------------------------------------ sortino and turnover
+def test_sortino_uses_downside_deviation_over_all_bars():
+    """Equity 10000,10000,11000,10450,10450,10450 -> bar returns [0,+10%,-5%,0,0]; mean 0.01;
+    downside deviation sqrt(0.05^2/5)=sqrt(0.0005); 15m bars -> sqrt(525600/15) annualisation."""
+    df = frame([100, 100, 110, 104.5, 104.5], closes=[100, 100, 110, 104.5, 104.5], target=[1, 1, 1, 0, 0])
+    m, _, _ = run(df, V())
+    want = 0.01 / (0.0005 ** 0.5) * (35040 ** 0.5)
+    assert m["sortino"] == pytest.approx(want, rel=1e-6)
+
+
+def test_sortino_is_null_when_there_is_no_downside():
+    m, _, _ = run(frame([100, 100, 110, 110], target=[1, 1, 0, 0]), V())
+    assert m["sortino"] is None
+
+
+def test_turnover_counts_entry_and_exit_notional_in_multiples_of_initial_equity():
+    """Long 10000 notional entered at 100 and exited at 110: entry 10000 + exit 11000 = 21000 -> 2.1x."""
+    m, _, _ = run(frame([100, 100, 110, 110], target=[1, 1, 0, 0]), V())
+    assert m["turnover_x"] == pytest.approx(2.1)

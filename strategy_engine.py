@@ -6,7 +6,8 @@ Conventions (all tested in tests/test_engine.py):
 * A signal is computed from bar i's close and filled at bar i+1's open.
 * ``exec_pos[j]`` is the position held over bar j (open[j] -> open[j+1]).
 * Equity is marked to market at every bar open, after fills at that open.
-* Funding settles at a boundary timestamp T (hours in ``funding_hours_utc``). A position pays if it was
+* Funding settles at 00/08/16 UTC (``FUNDING_SETTLEMENT_HOURS_UTC``, independent of which settlements
+  ``flat_before_funding`` avoids). A position pays if it was
   held over the bar that ENDS at T, so a position that exits at T's open still pays and one that enters at
   T's open does not. Long pays when the rate is positive. Notional = position value at T's open.
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
@@ -20,6 +21,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import platform
 import warnings
 from pathlib import Path
 
@@ -27,11 +29,17 @@ import numpy as np
 import pandas as pd
 import yaml
 
+import signals as sg
+
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 
 TF_MINUTES = {"5m": 5, "15m": 15, "1H": 60}
+FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # OKX perpetual swaps settle funding every 8 hours
 _TF_ALIAS = {"5m": "5m", "15m": "15m", "1H": "1H", "1h": "1H"}
+
+
+apply_trend_state = sg.apply_trend_state          # re-exported: tests and tools import it from here
 
 
 class ConfigError(ValueError):
@@ -46,8 +54,10 @@ class DataError(ValueError):
 _ALLOWED = {
     "strategy_id": None, "name": None,
     "data": {"instrument": None, "timeframe": None, "higher_timeframe": None, "start": None, "end": None},
-    "signals": {"type": None, "fast_ema": None, "slow_ema": None,
-                "higher_timeframe": {"fast_ema": None, "slow_ema": None, "require_alignment": None}},
+    "signals": {"type": None,      # family parameters are added per signals.type (see signals.FAMILIES)
+                "higher_timeframe": {"fast_ema": None, "slow_ema": None, "require_alignment": None,
+                                     "mode": None, "max_gap": None}},
+    "exits": {"atr_period": None, "stop_atr": None, "trail_atr": None, "max_hold_bars": None},
     "execution": {"signal_execution": None, "position_mode": None, "leverage": None, "pyramiding": None,
                   "flat_before_funding": {"enabled": None, "bars_before": None, "funding_hours_utc": None}},
     "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None},
@@ -58,7 +68,9 @@ _ALLOWED = {
 
 _DEFAULTS = {
     "name": "",
-    "signals": {"type": "ema_trend", "higher_timeframe": {"require_alignment": True}},
+    "signals": {"type": "ema_trend",
+                "higher_timeframe": {"require_alignment": True, "mode": "trend_follow", "max_gap": 0.01}},
+    "exits": {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None},
     "execution": {"signal_execution": "next_bar_open", "position_mode": "long_short", "leverage": 1,
                   "pyramiding": False,
                   "flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0, 8, 16]}},
@@ -69,7 +81,7 @@ _DEFAULTS = {
 
 _REQUIRED = [
     "strategy_id", "data.instrument", "data.timeframe", "data.higher_timeframe", "data.start", "data.end",
-    "signals.fast_ema", "signals.slow_ema", "signals.higher_timeframe.fast_ema",
+    "signals.higher_timeframe.fast_ema",
     "signals.higher_timeframe.slow_ema", "risk.equity_fraction", "risk.initial_equity",
     "costs.fee_per_side", "costs.slippage_per_side",
 ]
@@ -127,12 +139,19 @@ def validate_config(raw):
     if not isinstance(raw, dict):
         raise ConfigError("config must be a mapping")
     errors: list[str] = []
-    _check_keys(raw, _ALLOWED, "", errors)
+    raw_sig = raw.get("signals")
+    stype = raw_sig.get("type", "ema_trend") if isinstance(raw_sig, dict) else "ema_trend"
+    if stype not in sg.FAMILIES:
+        raise ConfigError(f"'signals.type' must be one of {sorted(sg.FAMILIES)}, got {stype!r}")
+    fam = sg.FAMILIES[stype]
+    allowed = copy.deepcopy(_ALLOWED)
+    allowed["signals"].update({p.name: None for p in fam.params})
+    _check_keys(raw, allowed, "", errors)
     if errors:
         raise ConfigError("; ".join(errors))
-    cfg = _merge(_DEFAULTS, raw)
+    cfg = _merge(_merge(_DEFAULTS, {"signals": {p.name: p.default for p in fam.params if not p.required}}), raw)
 
-    for dotted in _REQUIRED:
+    for dotted in _REQUIRED + [f"signals.{p.name}" for p in fam.params if p.required]:
         if _get(cfg, dotted) is None:
             errors.append(f"missing required key '{dotted}'")
     if errors:
@@ -166,16 +185,28 @@ def validate_config(raw):
         errors.append("'data.higher_timeframe' must not be shorter than 'data.timeframe'")
 
     s = cfg["signals"]
-    one_of("signals.type", {"ema_trend"})
-    for fast, slow, label in ((s["fast_ema"], s["slow_ema"], "signals"),
-                              (s["higher_timeframe"]["fast_ema"], s["higher_timeframe"]["slow_ema"],
-                               "signals.higher_timeframe")):
-        if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (fast, slow)):
-            errors.append(f"'{label}.fast_ema' and '{label}.slow_ema' must be integers >= 1")
-        elif fast >= slow:
-            errors.append(f"'{label}.fast_ema' ({fast}) must be smaller than slow_ema ({slow})")
-    if not isinstance(s["higher_timeframe"]["require_alignment"], bool):
+    hs = s["higher_timeframe"]
+    sg.validate_params(s, stype, errors)
+    if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
+        errors.append("'signals.higher_timeframe.fast_ema' and 'slow_ema' must be integers >= 1")
+    elif hs["fast_ema"] >= hs["slow_ema"]:
+        errors.append(f"'signals.higher_timeframe.fast_ema' ({hs['fast_ema']}) must be smaller than slow_ema "
+                      f"({hs['slow_ema']})")
+    if not isinstance(hs["require_alignment"], bool):
         errors.append("'signals.higher_timeframe.require_alignment' must be true or false")
+    one_of("signals.higher_timeframe.mode", {"trend_follow", "range_only"})
+    num("signals.higher_timeframe.max_gap", 0, lo_incl=False)
+
+    ex = cfg["exits"]
+    if not (isinstance(ex["atr_period"], int) and not isinstance(ex["atr_period"], bool) and ex["atr_period"] >= 1):
+        errors.append(f"'exits.atr_period' must be an integer >= 1, got {ex['atr_period']!r}")
+    for key in ("stop_atr", "trail_atr"):
+        v = ex[key]
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0):
+            errors.append(f"'exits.{key}' must be null or a number > 0, got {v!r}")
+    mh = ex["max_hold_bars"]
+    if mh is not None and not (isinstance(mh, int) and not isinstance(mh, bool) and mh >= 1):
+        errors.append(f"'exits.max_hold_bars' must be null or an integer >= 1, got {mh!r}")
 
     e = cfg["execution"]
     one_of("execution.signal_execution", {"next_bar_open"})
@@ -278,31 +309,51 @@ def load_funding(cfg, data_dir=DATA_DIR):
     return s
 
 
+def data_fingerprint(cfg, data_dir=DATA_DIR):
+    """sha256 of every data file this config reads (candles for both timeframes; funding when it is used)."""
+    d = cfg["data"]
+    files = list(_candle_files(data_dir, d["instrument"], d["timeframe"]))
+    files += list(_candle_files(data_dir, d["instrument"], d["higher_timeframe"]))
+    if cfg["costs"]["funding"]["mode"] != "none":
+        files += sorted(Path(data_dir).glob(f"{d['instrument']}_funding_*.csv.gz"))
+    return {f.name: file_sha256(f) for f in sorted(set(files))}
+
+
+def run_info(cfg, data_dir=DATA_DIR):
+    """Provenance stored with every result: what data and which library versions produced it."""
+    return {"python": platform.python_version(), "pandas": pd.__version__, "numpy": np.__version__,
+            "data_sha256": data_fingerprint(cfg, data_dir)}
+
+
 # ----------------------------------------------------------------- signals
 def build_signals(df, htf, cfg):
+    """Bars -> raw target (family rules, gated by the 1h bias) -> target (after the optional exit layer)."""
     s = cfg["signals"]
-    out = df.copy()
-    out["ema_fast"] = out["close"].ewm(span=s["fast_ema"], adjust=False, min_periods=s["fast_ema"]).mean()
-    out["ema_slow"] = out["close"].ewm(span=s["slow_ema"], adjust=False, min_periods=s["slow_ema"]).mean()
     hs = s["higher_timeframe"]
+    out = df.copy()
     h = htf[["close"]].copy()
     h["htf_fast"] = h["close"].ewm(span=hs["fast_ema"], adjust=False, min_periods=hs["fast_ema"]).mean()
     h["htf_slow"] = h["close"].ewm(span=hs["slow_ema"], adjust=False, min_periods=hs["slow_ema"]).mean()
     h["long_bias"] = h["htf_fast"] > h["htf_slow"]
     h["short_bias"] = h["htf_fast"] < h["htf_slow"]
+    h["htf_gap"] = h["htf_fast"] / h["htf_slow"] - 1.0
     # A higher-timeframe candle labelled T closes at T+tf; shifting by one label means only completed
     # candles are visible to a lower-timeframe bar.
-    h = h[["long_bias", "short_bias"]].astype(float).shift(1)
+    h = h[["long_bias", "short_bias", "htf_gap"]].astype(float).shift(1)
     out = pd.merge_asof(out.sort_index(), h.sort_index(), left_index=True, right_index=True, direction="backward")
     out["long_bias"] = out["long_bias"].fillna(0.0).astype(bool)
     out["short_bias"] = out["short_bias"].fillna(0.0).astype(bool)
-    up = out["ema_fast"] > out["ema_slow"]
-    down = out["ema_fast"] < out["ema_slow"]
-    if hs["require_alignment"]:
-        up, down = up & out["long_bias"], down & out["short_bias"]
-    out["target"] = 0
-    out.loc[up, "target"] = 1
-    out.loc[down, "target"] = -1
+    long_ok, short_ok = sg.gates(out, hs)
+    raw = sg.FAMILIES[s["type"]].raw_target(out, s, long_ok, short_ok)
+    out["raw_target"] = raw
+    ex = cfg["exits"]
+    if ex["stop_atr"] is None and ex["trail_atr"] is None and ex["max_hold_bars"] is None:
+        out["target"] = raw
+    else:
+        a = (sg.atr(out["high"], out["low"], out["close"], ex["atr_period"]).to_numpy(float)
+             if (ex["stop_atr"] is not None or ex["trail_atr"] is not None) else np.full(len(out), np.nan))
+        out["target"] = sg.apply_exits(raw, out["close"].to_numpy(float), a, ex["stop_atr"], ex["trail_atr"],
+                                       ex["max_hold_bars"])
     return out
 
 
@@ -348,8 +399,7 @@ def _funding_by_boundary(bidx, cfg, funding):
     rates = np.zeros(n)
     if mode == "none":
         return rates, None
-    hours = cfg["execution"]["flat_before_funding"]["funding_hours_utc"]
-    settle = np.asarray(bidx.hour.isin(hours) & (bidx.minute == 0))
+    settle = np.asarray(bidx.hour.isin(FUNDING_SETTLEMENT_HOURS_UTC) & (bidx.minute == 0))
     if not settle.any():
         return rates, None
     have = funding if funding is not None and len(funding) else pd.Series(dtype=float, index=bidx[:0])
@@ -372,13 +422,15 @@ def _block(eq, P, a, b, ppy):
         r = np.where(prev > 0, seg[1:] / prev - 1, 0.0)
     sd = r.std(ddof=1) if len(r) > 2 else 0.0
     sharpe = float(r.mean() / sd * np.sqrt(ppy)) if np.isfinite(sd) and sd > 1e-12 else None
+    dd_dev = float(np.sqrt(np.mean(np.minimum(r, 0.0) ** 2))) if len(r) else 0.0     # downside deviation, all bars
+    sortino = float(r.mean() / dd_dev * np.sqrt(ppy)) if dd_dev > 1e-12 else None
     with np.errstate(divide="ignore", invalid="ignore"):
         dd = np.where(peak > 0, seg / peak - 1, 0.0)
         net = seg[-1] / seg[0] - 1 if seg[0] > 0 else None     # undefined once equity is already zero
     return {"bars": int(b - a),
             "net_return": _r(net) if net is not None else None,
             "max_drawdown": _r(dd.min()),
-            "sharpe": _r(sharpe),
+            "sharpe": _r(sharpe), "sortino": _r(sortino),
             "buy_and_hold_return": _r(P[b] / P[a] - 1)}
 
 
@@ -402,6 +454,7 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
         "initial_equity": E0,
         "final_equity": _r(eq[-1], 6),
         "net_return": whole["net_return"], "max_drawdown": whole["max_drawdown"], "sharpe": whole["sharpe"],
+        "sortino": whole["sortino"],
         "buy_and_hold_return": whole["buy_and_hold_return"],
         "trades": int(len(tdf)),
         "win_rate": _r((pnl > 0).mean()) if len(tdf) else None,
@@ -409,6 +462,9 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
         "avg_trade_return": _r(tdf["return"].astype(float).mean()) if len(tdf) else None,
         "avg_bars_held": _r(tdf["bars_held"].astype(float).mean(), 2) if len(tdf) else None,
         "exposure": _r((pos[:n] != 0).mean()),
+        "turnover_x": _r(((tdf["notional"].astype(float) * (1 + tdf["exit_price"].astype(float)
+                                                             / tdf["entry_price"].astype(float))).sum() / E0)
+                         if len(tdf) else 0.0, 4),
         "total_fees": _r(tdf["fees"].sum(), 6) if len(tdf) else 0.0,
         "total_funding": _r(tdf["funding"].sum(), 6) if len(tdf) else 0.0,
         "funding_mode": cfg["costs"]["funding"]["mode"],

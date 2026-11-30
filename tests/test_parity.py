@@ -22,3 +22,34 @@ def test_engines_agree_on_trades_and_final_equity(flat_window):
     assert a["trades"] == b["trades"] > 20
     assert a["final_equity"] == pytest.approx(b["final_equity"], rel=2e-3)
     assert a["max_drawdown"] == pytest.approx(b["max_drawdown"], abs=5e-3)
+
+
+LOW_TURNOVER = Path(__file__).resolve().parents[1] / "strategies" / "ema_trend_15m_1h_lowturnover.yaml"
+
+
+def test_engines_agree_when_positions_flip_directly_long_to_short():
+    """Break caught: VectorBT dropped the re-entry on a same-bar long<->short flip (160 vs 161 trades)."""
+    c = eng.load_config(LOW_TURNOVER)
+    c["data"]["end"] = "2026-05-15T00:00:00Z"
+    c["costs"]["funding"] = {"mode": "none", "fallback_rate_per_8h": 0.0}
+    pos = eng.prepare(c)[0]["exec_pos"].to_numpy()
+    assert (pos[1:] * pos[:-1] == -1).sum() >= 1          # the window really contains a direct flip
+    a, _, _ = quant_lab_runner.run(c, write=False)
+    b, _, _ = vectorbt_runner.run(c, write=False)
+    assert a["trades"] == b["trades"]
+    assert a["final_equity"] == pytest.approx(b["final_equity"], rel=2e-3)
+
+
+FAMILY_FILES = sorted((Path(__file__).resolve().parents[1] / "strategies" / "families").glob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", FAMILY_FILES, ids=lambda p: p.stem)
+def test_engines_agree_on_every_signal_family(path):
+    """Break caught: a family whose plan one engine replays differently (stops, flips, time exits)."""
+    c = eng.load_config(path)
+    c["data"]["end"] = "2026-03-15T00:00:00Z"
+    c["costs"]["funding"] = {"mode": "none", "fallback_rate_per_8h": 0.0}
+    a, _, _ = quant_lab_runner.run(c, write=False)
+    b, _, _ = vectorbt_runner.run(c, write=False)
+    assert a["trades"] == b["trades"]
+    assert a["final_equity"] == pytest.approx(b["final_equity"], rel=2e-3)

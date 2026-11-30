@@ -14,7 +14,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from strategy_engine import (DATA_DIR, TF_MINUTES, TRADE_COLS, file_sha256, load_config, prepare,  # noqa: E402
-                             save_outputs, summarize)
+                             run_info, save_outputs, summarize)
 
 ENGINE = "vectorbt"
 
@@ -28,20 +28,26 @@ def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None
     plan, _ = prepare(cfg, data_dir)
     minutes = TF_MINUTES[cfg["data"]["timeframe"]]
     bar = pd.Timedelta(minutes=minutes)
+    n = len(plan)
     bidx = plan.index.append(pd.DatetimeIndex([plan.index[-1] + bar]))
     price = pd.Series(np.append(plan["open"].to_numpy(float), plan["close"].iloc[-1]), index=bidx)
     pos = np.append(plan["exec_pos"].to_numpy(int), 0)      # final row: flat -> closes anything still open
     prev = np.r_[0, pos[:-1]]
     sig = lambda m: pd.Series(m, index=bidx)  # noqa: E731
     kwargs = dict(init_cash=cfg["risk"]["initial_equity"], fees=cfg["costs"]["fee_per_side"],
-                  slippage=cfg["costs"]["slippage_per_side"], freq=f"{minutes}min", upon_opposite_entry="close")
+                  slippage=cfg["costs"]["slippage_per_side"], freq=f"{minutes}min", upon_opposite_entry="reverse")
     if expo < 1:
         kwargs.update(size=expo, size_type="valuepercent")
     pf = vbt.Portfolio.from_signals(
-        price, sig((pos == 1) & (prev != 1)), sig((pos != 1) & (prev == 1)),
-        short_entries=sig((pos == -1) & (prev != -1)), short_exits=sig((pos != -1) & (prev == -1)), **kwargs)
+        price, sig((pos == 1) & (prev != 1)), sig((pos == 0) & (prev == 1)),
+        short_entries=sig((pos == -1) & (prev != -1)), short_exits=sig((pos == 0) & (prev == -1)), **kwargs)
+    # A direct long<->short flip is sent as the opposite ENTRY only and reversed by VectorBT; exits are sent
+    # only for moves to flat (an exit plus an opposite entry on one bar made VectorBT drop the re-entry).
 
     rec = pf.trades.records_readable
+    exit_bar = bidx.get_indexer(pd.DatetimeIndex(pd.to_datetime(rec["Exit Timestamp"])))
+    flat_b = np.append(plan["flat_window"].to_numpy(bool), False)
+    exit_reasons = np.where(exit_bar == n, "end_of_data", np.where(flat_b[exit_bar], "flat_window", "signal"))
     trades = pd.DataFrame({
         "entry_time": pd.to_datetime(rec["Entry Timestamp"]).map(lambda t: t.isoformat()),
         "exit_time": pd.to_datetime(rec["Exit Timestamp"]).map(lambda t: t.isoformat()),
@@ -51,11 +57,11 @@ def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None
         "fees": rec["Entry Fees"] + rec["Exit Fees"], "funding": 0.0,
         "pnl": rec["PnL"], "return": rec["Return"],
         "bars_held": ((pd.to_datetime(rec["Exit Timestamp"]) - pd.to_datetime(rec["Entry Timestamp"])) / bar).round().astype(int),
-        "exit_reason": np.where(pd.to_datetime(rec["Exit Timestamp"]) == bidx[-1], "end_of_data", "signal"),
+        "exit_reason": exit_reasons,
     }).reindex(columns=TRADE_COLS)
     eq = pf.value().to_numpy(float)
     metrics = summarize(cfg, bidx, price.to_numpy(float), eq, pos, trades)
-    metrics.update(engine=ENGINE, funding_modeled=False, funding_mode="not_modeled", funding_coverage=None,
+    metrics.update(engine=ENGINE, funding_modeled=False, run_info=dict(run_info(cfg, data_dir), vectorbt=vbt.__version__), funding_mode="not_modeled", funding_coverage=None,
                    engine_assumptions="VectorBT from_signals replaying the shared execution plan; funding not modeled")
     if config_sha256:
         metrics["config_sha256"] = config_sha256

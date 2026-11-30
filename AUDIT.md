@@ -17,7 +17,8 @@ costs consume at the default 5 bp fee + 2 bp slippage.
 | 6 | VectorBT price series `open.shift(-1)`: trades labelled one bar early, equity off by a bar; `freq` hardcoded | vectorbt runner | Fill-bar timestamps; freq from config |
 | 7 | Last bar liquidated at close with fees on entry equity; profit factor 0 when no losses | engine | Explicit `end_of_data` exit; fees on fill notional; `null` when undefined |
 | 8 | Hardcoded `_2026` data path; unconfirmed candles not filtered; no duplicate check | data layer | Glob by instrument/timeframe; `confirm==1` only; duplicates raise |
-| 9 | Manifest pointed at `/home/ubuntu/...`; no Sharpe/exposure/benchmark; no tests | misc | Relative paths; richer metrics; 46 tests (13 mutations checked) |
+| 9 | (found in v2.1) VectorBT runner dropped the re-entry on a same-bar long↔short flip; invisible on the baseline strategy, which never flips directly | vectorbt runner | Flip sent as a single reversing entry; covered by a parity test on a window containing a flip |
+| 10 | Manifest pointed at `/home/ubuntu/...`; no Sharpe/exposure/benchmark; no tests | misc | Relative paths; richer metrics; 57 tests (22 mutations checked) |
 
 ## Verified as correct in v1 (unchanged behaviour)
 Data has no gaps, duplicates or bad OHLC. Higher-timeframe bias uses completed candles only (no lookahead).
@@ -37,9 +38,136 @@ Funding over the 28% of settlements we have data for: +$19 (≈ +0.2 pt). Avoidi
 In-sample (first 70%) −18.8% vs buy-and-hold −20.6%; out-of-sample (last 30%) +0.8% vs −13.0%. Single untuned
 config, so this is a stability read only.
 
-## Open items (not done in v2)
-- Turnover reduction: minimum hold, EMA-gap/ATR band, limit orders. All 16 EMA pairs tried in the audit were
-  gross-positive and net-negative, and slower signals did better, so cost per trade is the lever.
+## Turnover controls (v2.1)
+Added `signals.entry_band` and `signals.min_hold_bars` (tested state machine). A 25-config sweep
+(`tools/turnover_sweep.py`) chose on in-sample Sharpe only:
+
+| Config | Trades | Full | In-sample | Out-of-sample | Max DD |
+|---|---|---|---|---|---|
+| baseline (band 0, hold 0) | 319 | −18.2% | −18.8% | +0.8% | −43.2% |
+| selected (band 0.2%, hold 16) | 161 | +16.0% | +3.9% | +11.7% | −29.2% |
+
+At 2 bp + 1 bp costs the selected config returns +32.0%; at a 5 bp + 5 bp stress it still returns +5.4%.
+It profits on both sides (long +$620, short +$985) and in 7 of 11 months (baseline 4), but March costs −$2,019.
+Caveats: the band is the lever (every hold value at band 0.2% is positive in- and out-of-sample); min-hold
+adds almost nothing (hold 0 at the same band: +14.2%). 25 trials on one instrument and one year, in a market that
+fell 31%, so treat this as a hypothesis. `strategies/ema_trend_15m_1h_lowturnover.yaml` ships it as a separate,
+labelled-exploratory strategy; the baseline YAML is unchanged.
+
+## Walk-forward check (v2.2)
+`walkforward.py` re-selects `entry_band`/`min_hold_bars` on each rolling train window (best after-cost Sharpe)
+and scores the next unseen window, starting flat each time. Out-of-sample coverage is May 1 → Nov 26 (the first
+120 days are training only). 120d train / 30d test, 7 folds:
+
+| | Stitched OOS return |
+|---|---|
+| selected (re-chosen every fold) | −1.7% |
+| baseline (plain crossover) | −13.0% |
+| buy-and-hold | −20.7% |
+
+The selected config beat the baseline in 3 of 7 folds and was positive in 3 of 7. A 90d-train variant (8 folds)
+gives −3.0% vs −15.8% (baseline), beating it in 5 of 8. What holds up: the band is always selected (0.1–0.3%, never
+0 or 0.05%) and it consistently cuts losses versus the plain crossover. What does not: the +16.0% full-year figure
+above is flattered by the in-sample Jan–Apr months; out of sample the strategy is roughly flat to slightly negative
+net of costs. There is no demonstrated edge yet, only lower cost drag.
+
+## Runner stability pass (v2.3)
+Probed engine consistency before running more strategies. Parity held on 5m/15m/1H, with and without flat
+windows, and equity curves agree bar by bar (max gap $1.34 on $10k). One defect found and fixed: VectorBT labelled
+all flat-window exits `signal` (173 of 278 trades in the probe window). Added: run provenance (data hashes,
+library versions), byte-level determinism tests, `--engines`, failure isolation in `run_all.py`, and a
+side-by-side summary table. Strategy results were unchanged.
+
+## The four starters (v2.4)
+Migrated from the v1 schema; `force_flat_*` became `flat_before_funding` for the 00:00 settlement only (as
+authored) plus a no-flat twin. Engine fix found while porting: `funding_hours_utc` also decided which funding
+settlements were *charged*, so a flat window on [0] would have silently dropped 08:00/16:00 funding; settlement
+hours are now an exchange constant. Added Sortino and turnover metrics. Parity gate passes on all 8 files.
+
+| Strategy | Net (as authored) | Net (no flat) | MDD | Trades | Sharpe | PF | OOS | 2bp+1bp | 5bp+5bp |
+|---|---|---|---|---|---|---|---|---|---|
+| conservative | −0.2% | **+29.5%** | −23.6% | 121 | 1.01 | 1.23 | +5.3% | +42.6% | +20.4% |
+| slow | −33.5% | −10.6% | −38.9% | 197 | −0.18 | 0.93 | +0.8% | +4.7% | −20.5% |
+| altbias | −48.6% | −30.1% | −49.8% | 354 | −0.92 | 0.84 | −9.0% | −7.2% | −43.5% |
+| fast | −62.4% | −51.6% | −61.0% | 601 | −2.21 | 0.74 | −6.2% | −21.6% | −66.2% |
+
+(MDD, trades, Sharpe, PF, OOS and cost columns are the no-flat variant; buy-and-hold is −30.9%.) Every starter has
+a positive gross edge (+12% to +53%); net result tracks trade count almost one-to-one. The authored flat window
+costs every starter 8 to 30 points. Caveats: one instrument, one year; the best of eight variants on the same
+sample is selection-biased; the OOS column uses fixed, pre-authored parameters (last 30% of the year), not a
+walk-forward. All four are one family (EMA trend), so this says little about breakout/mean-reversion/momentum.
+
+## EMA family on the plan matrix (v2.5)
+15m and 5m (EMA spans x3 on 5m to keep the same time horizon), with and without the 1h bias, flat window off.
+Net return: conservative +29.5 / −12.5 / +35.1 / −5.0; slow −10.6 / −38.0 / −6.7 / −34.3; altbias −30.1 / −50.0 /
+−33.0 / −53.5; fast −51.6 / −82.5 / −49.9 / −81.9 (order: 15m bias, 15m none, 5m bias, 5m none). The 1h bias is
+the largest single contributor (+20 to +50 points, roughly halves trades); time-scaled 5m behaves like 15m
+(116 vs 121 trades for conservative). Not yet built from the plan: ATR stop/trailing/time exits, breakout, mean
+reversion, momentum continuation.
+
+## Signal families (v2.6)
+New engine pieces (all tested, existing results bit-for-bit unchanged): per-type signal schema with a family
+registry (`signals.py`), Donchian breakout, Bollinger+RSI mean reversion, return+volume momentum, a `range_only`
+higher-timeframe mode (trade only when the 1h trend gap is small), and an optional exit layer (`exits:` ATR stop,
+ATR trailing stop, max-hold time exit; evaluated on bar closes, filled at the next open, no immediate re-entry on a
+still-active signal; off in all shipped strategies except the momentum time exits). VWAP is not implemented
+(Bollinger is used for the deviation family). Each family has the four roles of the EMA starters: fast, slow,
+conservative (slowest settings, stricter/slower 1h bias, volume where the family has it), altbias (faster 1h pair).
+Parameters were set up front, not tuned afterwards, but the slower/larger lookbacks were chosen *after* seeing that
+slower worked for EMA, so they are not blind. Parity gate passes on all 12 files (full year).
+
+| Strategy | Net | Max DD | Sharpe | Trades | OOS | Gross | Stress 5+5 bp |
+|---|---|---|---|---|---|---|---|
+| Trend (EMA) / fast | -51.6% | -61.0% | -2.21 | 601 | -6.2% | +12.4% | -66.2% |
+| Trend (EMA) / slow | -10.6% | -38.9% | -0.18 | 197 | +0.8% | +17.8% | -20.5% |
+| Trend (EMA) / conservative | +29.5% | -23.6% | 1.01 | 121 | +5.3% | +53.3% | +20.4% |
+| Trend (EMA) / altbias | -30.1% | -49.8% | -0.92 | 354 | -9.0% | +14.8% | -43.5% |
+| Breakout / fast | -59.9% | -68.6% | -3.18 | 478 | -16.5% | -21.6% | -69.9% |
+| Breakout / slow | +23.4% | -22.7% | 0.92 | 114 | +9.8% | +44.7% | +15.2% |
+| Breakout / conservative | +20.1% | -21.2% | 0.81 | 66 | +4.9% | +31.7% | +15.5% |
+| Breakout / altbias | -34.7% | -49.7% | -1.35 | 235 | -1.7% | -9.2% | -43.3% |
+| Mean reversion / fast | -48.8% | -49.7% | -4.12 | 448 | -21.1% | -4.1% | -60.9% |
+| Mean reversion / slow | -23.4% | -27.1% | -1.57 | 132 | -8.8% | -7.8% | -29.2% |
+| Mean reversion / conservative | -1.9% | -7.7% | -0.21 | 21 | +2.6% | +1.0% | -3.1% |
+| Mean reversion / altbias | -7.8% | -19.8% | -0.42 | 236 | +5.1% | +28.4% | -20.0% |
+| Momentum / fast | -69.5% | -70.8% | -6.05 | 677 | -34.7% | -21.1% | -79.7% |
+| Momentum / slow | -35.7% | -41.3% | -2.01 | 259 | -12.1% | -7.5% | -44.9% |
+| Momentum / conservative | -10.4% | -22.7% | -0.41 | 136 | -5.3% | +8.4% | -17.4% |
+| Momentum / altbias | -52.9% | -53.5% | -3.38 | 482 | -18.8% | -7.4% | -64.7% |
+
+Buy-and-hold: −30.9%. Reading: only the slow end of trend and breakout survives costs; every fast variant loses
+(5 to 8x the trades). Mean reversion wins 54–60% of trades with profit factor < 1 and is net-negative everywhere
+(altbias is gross +28.4%, +11.4% at 2+1 bp); momentum is gross-negative or thin at every setting. The three
+profitable strategies (EMA conservative, breakout slow, breakout conservative) are NOT independent: daily-return
+correlation 0.79–0.85 and identical side whenever both are in a position. Mean reversion is the only negatively
+correlated stream (−0.19 to −0.35) but loses on its own. One instrument, one year, best of 16: selection-biased.
+
+## Exits and monthly stability (v2.7)
+`tools/exits_study.py`: ATR(96) stop / trailing stop on the three profitable strategies (6 variants x 3 = 18
+trials). Net return without exits -> with: EMA conservative +29.5 -> stop3 +27.3, stop6 +33.2, trail4 +13.9,
+trail8 +1.4; breakout slow +23.4 -> +15.0, +26.3, +7.6, +0.6; breakout conservative +20.1 -> +8.7, -1.3, +1.0, -16.9.
+Trailing stops hurt every strategy (they cut winners; trail 4 ATR does cut drawdown, e.g. -21.2% to -8.1%, but at
+a large return cost). A 6-ATR stop helped two strategies and badly hurt the third (-21 points), so there is no
+consistent gain. Conclusion: do not adopt stops/trails for these. Limits: close-based checks, one ATR period, a
+small grid.
+
+`tools/monthly_stability.py` (`results/monthly_stability.csv`): the winners are positive in only 6-7 of 11 months
+(EMA conservative +10, +10, -12, +2, +3, +17, -7, +11, -5, -11, +14 percent by month; worst months -12.1% / -7.1% /
+-9.9%). Their profit comes from a few strong-trend months (Jan-Feb, Jun, Aug, Nov) and gives back in choppy ones
+(Mar, Sep-Oct). Every fast variant is positive in only 1-3 months. This is a lumpy trend-following profile; a
+different regime could erase the year.
+
+## Consistency screen (v2.8)
+`tools/consistency_screen.py` (`results/consistency_screen.csv`): 7 pass/fail tests per strategy: full-year net > 0,
+in-sample > 0, out-of-sample > 0, net > 0 at 2 bp + 1 bp, net > 0 at the 5 bp + 5 bp stress, at least 6 of 11 months
+positive, and the 5m version (bar-count parameters x3) net > 0. Exactly three of 16 pass all seven: EMA conservative,
+breakout conservative, breakout slow. The best of the rest passes 3 of 7 (EMA slow), then 2 (mean-reversion altbias).
+The tests are not independent (same year, same trades under different costs, the 5m run is the same idea rescaled)
+and the three passers are highly correlated, so this is a necessary screen, not evidence of a persistent edge.
+
+## Open items
+- A second instrument/period, and signal ideas beyond cost reduction (the gross edge is real but thin).
+- Limit orders (maker fees) change fill assumptions (non-fills, adverse selection) and are not modelled.
 - Funding history before Aug 26 is missing; `cached_with_fallback` needs a deliberate rate.
 - Liquidation/margin model for leverage > 1.
 - Walk-forward parameter selection and a second instrument/period.

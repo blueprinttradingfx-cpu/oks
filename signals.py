@@ -1,0 +1,263 @@
+"""Signal families, indicators and the shared exit layer. No dependency on strategy_engine.
+
+A family turns bars into a RAW per-bar target (-1/0/+1) decided at each bar's close; the engine then applies the
+optional exit layer (ATR stop, ATR trailing stop, time exit) and the execution plan fills at the next open.
+Stops are evaluated on bar closes and fill at the next open (no intrabar stop fills), which keeps every engine
+consistent with next-bar-open execution.
+"""
+from __future__ import annotations
+
+from collections import namedtuple
+
+import numpy as np
+import pandas as pd
+
+VOLUME_COL = "vol_contracts"
+
+
+# -------------------------------------------------------------- indicators
+def atr(high, low, close, period):
+    """Wilder-smoothed true range (first bar's TR is high-low)."""
+    prev = close.shift(1)
+    tr = pd.concat([high - low, (high - prev).abs(), (low - prev).abs()], axis=1).max(axis=1)
+    return tr.ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
+
+
+def rsi(close, period):
+    """Wilder RSI. No movement at all reads 50; no losses reads 100."""
+    d = close.diff()
+    ag = d.clip(lower=0).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
+    al = (-d).clip(lower=0).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rs_part = 100.0 - 100.0 / (1.0 + ag / al.where(al != 0))
+    out = np.where((ag == 0) & (al == 0), 50.0, np.where(al == 0, 100.0, rs_part))
+    return pd.Series(np.where(ag.isna() | al.isna(), np.nan, out), index=close.index)
+
+
+def bollinger(close, window, k):
+    mid = close.rolling(window).mean()
+    sd = close.rolling(window).std(ddof=0)
+    return mid, mid + k * sd, mid - k * sd
+
+
+def donchian(high, low, n):
+    """Highest high / lowest low of the PRIOR n bars (the current bar is excluded)."""
+    return high.rolling(n).max().shift(1), low.rolling(n).min().shift(1)
+
+
+def volume_ratio(volume, window):
+    """Volume divided by the mean of the prior ``window`` bars."""
+    return volume / volume.rolling(window).mean().shift(1)
+
+
+# ----------------------------------------------------------- state machines
+def apply_trend_state(gap, long_ok, short_ok, entry_band=0.0, min_hold=0):
+    """Per-bar target (-1/0/+1) from the EMA gap (fast/slow - 1) with optional turnover controls.
+
+    Enter long when gap > entry_band (short when gap < -entry_band) and the higher-timeframe gate allows it.
+    An open trade stays until the gap crosses zero or the gate turns off (hysteresis: leaving needs no band),
+    but cannot be left before it has been held ``min_hold`` bars. A bar with an undefined gap is flat.
+    With entry_band=0 and min_hold=0 this is the plain "long while fast>slow, short while fast<slow" rule."""
+    n = len(gap)
+    out = np.zeros(n, dtype=int)
+    cur, entry_i = 0, 0
+    for i in range(n):
+        g = gap[i]
+        want = cur
+        if cur != 0:
+            keep = (g > 0 and long_ok[i]) if cur == 1 else (g < 0 and short_ok[i])
+            if not keep and i - entry_i >= min_hold:
+                want = 0
+        if want == 0:
+            if g > entry_band and long_ok[i]:
+                want = 1
+            elif g < -entry_band and short_ok[i]:
+                want = -1
+        if want != cur:
+            if want != 0:
+                entry_i = i
+            cur = want
+        out[i] = cur
+    return out
+
+
+def apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok):
+    """Generic entry/exit machine. A trade ends on its exit condition or when its gate turns off; a new trade
+    (possibly the opposite side, on the same bar) starts only from flat on an entry condition that is gated on."""
+    n = len(long_entry)
+    out = np.zeros(n, dtype=int)
+    cur = 0
+    for i in range(n):
+        if cur == 1 and (long_exit[i] or not long_ok[i]):
+            cur = 0
+        elif cur == -1 and (short_exit[i] or not short_ok[i]):
+            cur = 0
+        if cur == 0:
+            if long_entry[i] and long_ok[i]:
+                cur = 1
+            elif short_entry[i] and short_ok[i]:
+                cur = -1
+        out[i] = cur
+    return out
+
+
+def apply_exits(raw, close, atr_values, stop_atr=None, trail_atr=None, max_hold=None):
+    """Overlay stop / trailing stop / time exits on a raw target.
+
+    The reference for a trade is the close (and ATR) of the bar where it was decided. After an exit the same
+    raw direction stays blocked until the raw signal changes, so a still-active signal cannot re-enter at once."""
+    raw = np.asarray(raw, dtype=int)
+    if stop_atr is None and trail_atr is None and max_hold is None:
+        return raw.copy()
+    n = len(raw)
+    out = np.zeros(n, dtype=int)
+    cur, entry_i, ref, a0, extreme, blocked = 0, 0, 0.0, np.nan, 0.0, 0
+    for i in range(n):
+        r = int(raw[i])
+        if blocked and r != blocked:
+            blocked = 0
+        if cur != 0 and r != cur:
+            cur = 0
+        if cur == 0 and r != 0 and r != blocked:
+            cur, entry_i, ref, a0, extreme = r, i, close[i], atr_values[i], close[i]
+        elif cur != 0:
+            c = close[i]
+            extreme = max(extreme, c) if cur == 1 else min(extreme, c)
+            hit = False
+            if not np.isnan(a0):
+                if stop_atr is not None:
+                    hit = hit or (c <= ref - stop_atr * a0 if cur == 1 else c >= ref + stop_atr * a0)
+                if trail_atr is not None:
+                    hit = hit or (c <= extreme - trail_atr * a0 if cur == 1 else c >= extreme + trail_atr * a0)
+            if max_hold is not None and i - entry_i >= max_hold:
+                hit = True
+            if hit:
+                blocked, cur = cur, 0
+        out[i] = cur
+    return out
+
+
+# ------------------------------------------------------------------- gates
+def gates(out, hs):
+    """(long_ok, short_ok) from the higher-timeframe columns.
+
+    trend_follow: longs need a bullish 1h bias, shorts a bearish one. range_only: both sides trade only while
+    the 1h trend gap is small (|gap| <= max_gap), i.e. the strategy is switched off in strong trends."""
+    n = len(out)
+    if not hs["require_alignment"]:
+        return np.ones(n, dtype=bool), np.ones(n, dtype=bool)
+    if hs["mode"] == "trend_follow":
+        return out["long_bias"].to_numpy(bool), out["short_bias"].to_numpy(bool)
+    ok = np.abs(out["htf_gap"].to_numpy(float)) <= hs["max_gap"]
+    return ok, ok.copy()
+
+
+# ---------------------------------------------------------------- families
+Param = namedtuple("Param", "name kind lo hi required default")
+Family = namedtuple("Family", "params check raw_target")
+
+
+def _vol_ok(df, p):
+    if not p["volume_mult"]:
+        return np.ones(len(df), dtype=bool)
+    if VOLUME_COL not in df.columns:
+        from strategy_engine import DataError
+        raise DataError(f"strategy needs volume but column '{VOLUME_COL}' is missing")
+    return (volume_ratio(df[VOLUME_COL], p["volume_window"]) >= p["volume_mult"]).to_numpy(bool)
+
+
+def _ema_raw(df, p, long_ok, short_ok):
+    c = df["close"]
+    fast = c.ewm(span=p["fast_ema"], adjust=False, min_periods=p["fast_ema"]).mean()
+    slow = c.ewm(span=p["slow_ema"], adjust=False, min_periods=p["slow_ema"]).mean()
+    gap = (fast / slow - 1.0).to_numpy(float)
+    return apply_trend_state(gap, long_ok, short_ok, p["entry_band"], p["min_hold_bars"])
+
+
+def _breakout_raw(df, p, long_ok, short_ok):
+    up, lo = donchian(df["high"], df["low"], p["lookback"])
+    x_up, x_lo = donchian(df["high"], df["low"], p["exit_lookback"])
+    vol = _vol_ok(df, p)
+    c = df["close"]
+    return apply_state(((c > up).to_numpy(bool) & vol), ((c < lo).to_numpy(bool) & vol),
+                       (c < x_lo).to_numpy(bool), (c > x_up).to_numpy(bool), long_ok, short_ok)
+
+
+def _meanrev_raw(df, p, long_ok, short_ok):
+    c = df["close"]
+    mid, up, lo = bollinger(c, p["bb_window"], p["bb_k"])
+    r = rsi(c, p["rsi_period"])
+    return apply_state(((c < lo) & (r < p["rsi_low"])).to_numpy(bool), ((c > up) & (r > p["rsi_high"])).to_numpy(bool),
+                       (c >= mid).to_numpy(bool), (c <= mid).to_numpy(bool), long_ok, short_ok)
+
+
+def _momentum_raw(df, p, long_ok, short_ok):
+    ret = df["close"] / df["close"].shift(p["lookback"]) - 1.0
+    vol = _vol_ok(df, p)
+    return apply_state(((ret > p["threshold"]).to_numpy(bool) & vol), ((ret < -p["threshold"]).to_numpy(bool) & vol),
+                       (ret <= 0).to_numpy(bool), (ret >= 0).to_numpy(bool), long_ok, short_ok)
+
+
+def _check_ema(p, err):
+    if isinstance(p.get("fast_ema"), int) and isinstance(p.get("slow_ema"), int) and p["fast_ema"] >= p["slow_ema"]:
+        err.append(f"'signals.fast_ema' ({p['fast_ema']}) must be smaller than slow_ema ({p['slow_ema']})")
+
+
+def _check_breakout(p, err):
+    if isinstance(p.get("lookback"), int) and isinstance(p.get("exit_lookback"), int) \
+            and p["exit_lookback"] > p["lookback"]:
+        err.append(f"'signals.exit_lookback' ({p['exit_lookback']}) must not exceed lookback ({p['lookback']})")
+
+
+def _check_meanrev(p, err):
+    if isinstance(p.get("bb_k"), (int, float)) and not isinstance(p["bb_k"], bool) and p["bb_k"] <= 0:
+        err.append("'signals.bb_k' must be > 0")
+    lo, hi = p.get("rsi_low"), p.get("rsi_high")
+    if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (lo, hi)) and lo >= hi:
+        err.append(f"'signals.rsi_low' ({lo}) must be below rsi_high ({hi})")
+
+
+def _check_momentum(p, err):
+    t = p.get("threshold")
+    if isinstance(t, (int, float)) and not isinstance(t, bool) and t <= 0:
+        err.append("'signals.threshold' must be > 0")
+
+
+VOL_PARAMS = [Param("volume_window", "int", 1, None, False, 20), Param("volume_mult", "float", 0, None, False, 0.0)]
+
+FAMILIES = {
+    "ema_trend": Family(
+        [Param("fast_ema", "int", 1, None, True, None), Param("slow_ema", "int", 1, None, True, None),
+         Param("entry_band", "float", 0, None, False, 0.0), Param("min_hold_bars", "int", 0, None, False, 0)],
+        _check_ema, _ema_raw),
+    "donchian_breakout": Family(
+        [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
+        _check_breakout, _breakout_raw),
+    "mean_reversion": Family(
+        [Param("bb_window", "int", 2, None, True, None), Param("bb_k", "float", 0, None, True, None),
+         Param("rsi_period", "int", 1, None, True, None), Param("rsi_low", "float", 0, 100, True, None),
+         Param("rsi_high", "float", 0, 100, True, None)],
+        _check_meanrev, _meanrev_raw),
+    "momentum": Family(
+        [Param("lookback", "int", 1, None, True, None), Param("threshold", "float", 0, None, True, None)] + VOL_PARAMS,
+        _check_momentum, _momentum_raw),
+}
+
+
+def validate_params(sig, family, errors):
+    """Type/range-check one family's parameters in ``sig`` (already default-filled); append problems to errors."""
+    for p in FAMILIES[family].params:
+        v = sig.get(p.name)
+        label = f"signals.{p.name}"
+        if p.kind == "int":
+            ok = isinstance(v, int) and not isinstance(v, bool)
+        else:
+            ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+        if not ok:
+            errors.append(f"'{label}' must be {'an integer' if p.kind == 'int' else 'a number'}, got {v!r}")
+            continue
+        if p.lo is not None and v < p.lo:
+            errors.append(f"'{label}' must be >= {p.lo}, got {v}")
+        if p.hi is not None and v > p.hi:
+            errors.append(f"'{label}' must be <= {p.hi}, got {v}")
+    FAMILIES[family].check(sig, errors)

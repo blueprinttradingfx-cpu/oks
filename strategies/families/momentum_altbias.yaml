@@ -1,0 +1,53 @@
+# momentum / altbias: 2h return + volume, 4h time exit, faster 1h pair.
+# Same role as the EMA starter of the same name (fast / slow / conservative / altbias).
+# Parameters were fixed before any result was seen and have NOT been tuned. Flat window off.
+strategy_id: momentum_altbias_v1
+name: momentum altbias
+
+data:
+  instrument: BTC-USDT-SWAP
+  timeframe: 15m
+  higher_timeframe: 1H
+  start: "2026-01-01T00:00:00Z"
+  end: "2026-11-27T00:00:00Z"
+
+signals:
+  type: momentum
+  lookback: 8
+  threshold: 0.006
+  volume_window: 48
+  volume_mult: 1.5
+  higher_timeframe:
+    fast_ema: 20
+    slow_ema: 100
+    require_alignment: true
+    mode: trend_follow
+
+exits:
+  max_hold_bars: 16
+
+execution:
+  signal_execution: next_bar_open
+  position_mode: long_short
+  leverage: 1
+  pyramiding: false
+  flat_before_funding:
+    enabled: false
+    bars_before: 1
+    funding_hours_utc: [0]
+
+risk:
+  position_sizing: equity_fraction
+  equity_fraction: 1.0
+  initial_equity: 10000.0
+
+costs:
+  fee_per_side: 0.0005
+  slippage_per_side: 0.0002
+  funding:
+    mode: cached_when_available
+    fallback_rate_per_8h: 0.0
+
+validation:
+  data_source: local_okx_cache
+  out_of_sample_fraction: 0.30
