@@ -1,0 +1,17 @@
+strategy,net,in_sample,out_of_sample,low_cost,stress,months,tf_5m,passed,ok_net,ok_in_sample,ok_out_of_sample,ok_low_cost,ok_stress,ok_months,ok_tf_5m
+ema_trend_15m_1h_conservative_noflat_v2,0.2947885,0.23014853,0.05254648,0.42619228,0.20415003,7,0.351075,7,True,True,True,True,True,True,True
+breakout_conservative_v1,0.20131274,0.1449337,0.04924219,0.26616809,0.1548769,6,0.12859126,7,True,True,True,True,True,True,True
+breakout_slow_v1,0.23359445,0.12379497,0.09770419,0.35116847,0.15211397,6,0.13970612,7,True,True,True,True,True,True,True
+ema_trend_15m_1h_slow_noflat_v2,-0.10574742,-0.11277428,0.00792004,0.0468943,-0.20548046,6,-0.06735722,3,False,False,True,True,False,True,False
+meanrev_altbias_v1,-0.07761577,-0.1221678,0.05075233,0.11414108,-0.1995495,4,-0.20605738,2,False,False,True,True,False,False,False
+meanrev_conservative_v1,-0.01892944,-0.04391431,0.02613246,-0.00223956,-0.03129697,4,-0.0066654,1,False,False,True,False,False,False,False
+ema_trend_15m_1h_altbias_noflat_v2,-0.30095123,-0.23142641,-0.09045955,-0.07192876,-0.43488217,3,-0.33039831,0,False,False,False,False,False,False,False
+ema_trend_15m_1h_fast_noflat_v2,-0.51562937,-0.48350938,-0.0621889,-0.21627066,-0.66246781,3,-0.49925479,0,False,False,False,False,False,False,False
+breakout_altbias_v1,-0.34664729,-0.33541193,-0.01690575,-0.21124609,-0.43278279,3,-0.36002523,0,False,False,False,False,False,False,False
+breakout_fast_v1,-0.59908488,-0.51963417,-0.16539625,-0.41194466,-0.6992777,2,-0.59112784,0,False,False,False,False,False,False,False
+meanrev_fast_v1,-0.48798919,-0.35075309,-0.21137736,-0.26702978,-0.60884611,1,-0.3123049,0,False,False,False,False,False,False,False
+meanrev_slow_v1,-0.2337937,-0.1594646,-0.08843066,-0.14829146,-0.29227827,3,-0.21983053,0,False,False,False,False,False,False,False
+momentum_altbias_v1,-0.52883509,-0.41981623,-0.18790401,-0.30671001,-0.6474448,2,-0.55941335,0,False,False,False,False,False,False,False
+momentum_conservative_v1,-0.10412242,-0.05389517,-0.05308846,-0.00103589,-0.17447762,5,-0.20163486,0,False,False,False,False,False,False,False
+momentum_fast_v1,-0.69464019,-0.53211182,-0.34736584,-0.47473267,-0.79677734,1,-0.76315934,0,False,False,False,False,False,False,False
+momentum_slow_v1,-0.35656854,-0.26768272,-0.12137611,-0.20811874,-0.44944181,2,-0.37916858,0,False,False,False,False,False,False,False
