@@ -213,7 +213,7 @@ def parse_args(argv=None):
     p.add_argument("--inst", default="BTC-USDT-SWAP")
     p.add_argument("--bar", choices=sorted(BAR_MS), default="15m")
     p.add_argument("--start", required=True, help="UTC inclusive date/time")
-    p.add_argument("--end", required=True, help="UTC exclusive date/time")
+    p.add_argument("--end", required=True, help="UTC end boundary; mark candles are exclusive, funding at this exact boundary is included")
     p.add_argument("--out", default="data")
     p.add_argument("--tag", default=None)
     p.add_argument("--base-url", default="https://www.okx.com")
