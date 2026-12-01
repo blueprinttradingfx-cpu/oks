@@ -826,8 +826,9 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
                       "maintenance_margin_rate": position_mmr if margin_model != "none" else None,
                       "fees": entry_fee, "funding": 0.0, "_eq0": eq0, "_j0": j}
         unreal = cur * N0 * (px / epx - 1) if cur else 0.0
-        if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"} and j < n:
-            if margin_model == "fixed_mmr_mark_candle_proxy":
+        if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy",
+                                    "okx_isolated_tiered_mark_proxy"} and j < n:
+            if margin_model in mark_models:
                 trigger_px = mark_lo[j] if cur > 0 else mark_hi[j]
                 # The trigger uses mark-price OHLC; the exit fill remains a traded-price OHLC proxy.
                 fill_px = lo[j] if cur > 0 else hi[j]
@@ -837,8 +838,13 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
             if (not np.isfinite(trigger_px) or trigger_px <= 0
                     or not np.isfinite(fill_px) or fill_px <= 0):
                 raise DataError(f"invalid adverse liquidation price at {bidx[j].isoformat()}")
-            trigger_equity = cash + cur * N0 * (trigger_px / epx - 1)
-            maintenance = N0 * (trigger_px / epx) * mmr
+            unreal_at_trigger = cur * N0 * (trigger_px / epx - 1)
+            if margin_model == "okx_isolated_tiered_mark_proxy":
+                trigger_equity = isolated_margin + unreal_at_trigger
+                maintenance = N0 * (trigger_px / epx) * (position_mmr + liq_fee_rate)
+            else:
+                trigger_equity = cash + unreal_at_trigger
+                maintenance = N0 * (trigger_px / epx) * mmr
             if trigger_equity <= maintenance:
                 side_at_open = cur
                 open_equity = cash + unreal
@@ -854,6 +860,9 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
                 eq[j + 1:] = cash
                 held[j + 1:] = 0
                 cur = 0
+                isolated_margin = 0.0
+                contract_count = Decimal("0")
+                position_tier = None
                 break
         if cur and margin_model == "none" and cash + unreal <= 0:  # legacy unlevered wipeout floor
             cash = 0.0
