@@ -166,6 +166,62 @@ def test_funding_coverage_reports_share_of_settlements_with_data(series, want):
     assert m["funding_coverage"] == want
 
 
+def test_cached_funding_charges_nonstandard_four_hour_settlements():
+    """Actual cached settlement timestamps, not just 00/08/16, determine funding charges."""
+    c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
+                 "funding": {"mode": "cached_when_available", "fallback_rate_per_8h": 0.0}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 08:00"], tz="UTC"))
+    m, _, _ = run(df, c, series)
+    assert m["total_funding"] == pytest.approx(-20.0)
+    assert m["final_equity"] == pytest.approx(9980.0)
+
+
+def test_flat_before_funding_uses_actual_cached_settlement_times():
+    c = V(execution={"flat_before_funding": {"enabled": True, "bars_before": 1,
+                                             "funding_hours_utc": [0, 8, 16]}})
+    df = frame([100] * 8, target=[1] * 8, start="2026-01-02 03:00")
+    series = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 04:00"], tz="UTC"))
+    p = eng.build_positions(df, c, funding=series)
+    assert p.loc["2026-01-02 03:45", "flat_window"]
+    assert p.loc["2026-01-02 03:45", "exec_pos"] == 0
+
+
+def test_cached_required_rejects_missing_funding_cache(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    with pytest.raises(eng.DataError, match="needs a funding cache"):
+        eng.load_funding(c, tmp_path)
+
+
+def test_cached_required_validates_actual_variable_interval_series():
+    c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
+                 "funding": {"mode": "cached_required", "fallback_rate_per_8h": 0.0}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 08:00"], tz="UTC"))
+    m, _, _ = run(df, c, series)
+    assert m["total_funding"] == pytest.approx(-20.0)
+    assert m["funding_coverage"] == 1.0
+
+
+def test_cached_required_rejects_funding_gaps_over_eight_hours():
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    df = frame([100] * 70, target=[1] * 70, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 20:00"], tz="UTC"))
+    with pytest.raises(eng.DataError, match="gap longer than eight hours"):
+        run(df, c, series)
+
+
+def test_funding_events_must_align_with_execution_bar_boundaries():
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 04:05"], tz="UTC"))
+    with pytest.raises(eng.DataError, match="align exactly"):
+        run(df, c, series)
+
+
 def test_leverage_wipeout_floors_equity_at_zero_and_stops_trading():
     """Break caught: negative equity. 20x long, -10% move: 10000 + 200000*(-0.1) < 0 -> liquidated at the mark."""
     c = V(execution={"leverage": 20}, risk={"margin_model": "fixed_mmr_candle_proxy"})
