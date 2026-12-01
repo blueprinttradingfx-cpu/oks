@@ -54,11 +54,15 @@ def _test_plan(cfg, df, htf, start, end):
     a, b = positions[0], positions[-1] + 1
     bar = pd.Timedelta(minutes=E.TF_MINUTES[cfg["data"]["timeframe"]])
     required_start = start - pd.Timedelta(days=cfg["_warmup_days"])
-    if df.index[0] > required_start + bar:
+    if df.index[0] > required_start:
         raise E.DataError(
             f"insufficient warm-up: first candle {df.index[0]}; need data at or before "
             f"{required_start + bar}. Fetch more pre-test history or increase --warmup-days."
         )
+    if start not in df.index:
+        raise E.DataError(f"test start {start} is not an exact candle boundary in the supplied data")
+    if df.index.to_series().diff().dropna().ne(bar).any():
+        raise E.DataError("warm-up/test candles contain gaps; repair the data before out-of-time evaluation")
     period = int(cfg["exits"]["atr_period"])
     atr = E.sg.atr(df["high"], df["low"], df["close"], period).to_numpy(float)
     c = copy.deepcopy(cfg)
