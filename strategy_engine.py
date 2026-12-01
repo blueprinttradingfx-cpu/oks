@@ -382,7 +382,7 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
             max_lever = Decimal(str(row["maxLever"]))
             if (not all(v.is_finite() for v in (minimum, maximum, mmr, imr, max_lever))
                     or minimum < 0 or maximum <= minimum or mmr <= 0 or imr < mmr
-                    or mmr >= 1 or imr >= 1 or max_lever <= 0):
+                    or mmr >= 1 or imr >= 1 or max_lever < 1):
                 raise ValueError(f"tier {tier_no} values")
             if previous is not None:
                 if (minimum < previous["minSz"] or maximum <= previous["maxSz"]
