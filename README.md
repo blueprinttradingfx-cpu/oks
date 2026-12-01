@@ -217,25 +217,42 @@ excluded. Output: `results/portfolio_regime_robustness_2026.csv`.
 The public WebSocket collector records prospective `books5` top-five snapshots (no API key required):
 
 ```bash
-python tools/okx_orderbook.py capture --inst BTC-USDT-SWAP --seconds 3600 \
-  --output data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz
-python tools/okx_orderbook.py replay --input data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz \
-  --size-contracts 10 --output results/orderbook_depth_replay.csv
+python tools/okx_orderbook.py capture --inst BTC-USDT-SWAP --inst ETH-USDT-SWAP \
+  --inst SOL-USDT-SWAP --inst BNB-USDT-SWAP --seconds 3600 \
+  --output data/orderbook/major_swaps_books5.jsonl.gz
 ```
 
-One WebSocket subscription can capture multiple instruments into the same timestamped JSONL file; use repeated
-`--inst` arguments. Replay preserves the instrument column, so per-instrument statistics can be grouped downstream.
-The replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
-unfilled quantity, quoted spread and slippage versus mid. Contract counts are instrument-specific: `ctVal`,
-`ctMult` and contract denomination differ, so the same `--size-contracts` value is not an equal-notional
-comparison across BTC, ETH, SOL or BNB. Use the matching `data/risk_specs/<instrument>_isolated_risk_spec.json`
-metadata to convert contracts to notional before comparing instruments. The replay does not yet perform this
-normalization. Contract counts are instrument-specific: `ctVal`,
-`ctMult` and contract denomination differ, so the same `--size-contracts` value is not an equal-notional
-comparison across BTC, ETH, SOL or BNB. Use the matching `data/risk_specs/<instrument>_isolated_risk_spec.json`
-metadata to convert contracts to notional before comparing instruments. The replay does not yet perform this
-normalization. It is an immediate taker-depth diagnostic, not
-a complete execution simulator: top-five depth omits deeper liquidity, queue position, latency, partial
-fills over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective;
-they do not reconstruct 2025 order books. OKX documents `books5` as a public full top-five snapshot channel
-updated when the book changes (nominal 100ms cadence); no update is sent when there is no book change.
+One WebSocket subscription captures all selected instruments into one timestamped gzip JSONL file. Replay
+preserves instrument identity, allowing per-instrument analysis.
+
+For an equal-notional comparison, first fetch a current public contract/risk-spec snapshot for each instrument:
+
+```bash
+python tools/okx_margin_spec.py --inst BTC-USDT-SWAP --td-mode isolated
+python tools/okx_margin_spec.py --inst ETH-USDT-SWAP --td-mode isolated
+python tools/okx_margin_spec.py --inst SOL-USDT-SWAP --td-mode isolated
+python tools/okx_margin_spec.py --inst BNB-USDT-SWAP --td-mode isolated
+python tools/okx_orderbook.py replay --input data/orderbook/major_swaps_books5.jsonl.gz \
+  --notional-usdt 1000 --risk-spec-dir data/risk_specs \
+  --output results/orderbook_depth_replay_1000usdt.csv
+```
+
+The `--notional-usdt` mode uses each snapshot midpoint and its matching saved metadata
+(`ctVal`, `ctMult`, `ctValCcy`, `settleCcy`, `lotSz`, and `minSz)) to convert target USDT notional
+into contracts. It rounds down to the permitted lot size, rejects orders below minimum size, and records
+both target and modeled notional in the output. A small residual below the target is expected due to lot-size
+rounding. This normalizes starting notional, not liquidity or execution quality.
+
+Risk-spec files are point-in-time public snapshots, not historical contract metadata or historical tier schedules.
+Refresh them before a new capture/replay study and retain the retrieval timestamp. Do not use today's metadata
+to claim historically exact contract sizing for older order books.
+
+The fixed `--size-contracts` mode remains available for single-instrument diagnostics. Contract counts are
+instrument-specific and are not an equal-notional comparison across BTC, ETH, SOL or BNB.
+
+The replay sweeps marketable orders through visible top-five asks/bids and reports VWAP, fill fraction,
+unfilled quantity, quoted spread and slippage versus mid. It is an immediate taker-depth diagnostic, not a
+complete execution simulator: top-five depth omits deeper liquidity, queue position, latency, partial fills
+over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective and
+cannot reconstruct missing 2025 order books. OKX's `books5` channel updates when the book changes; its
+nominal cadence does not guarantee a new message every 100ms.
