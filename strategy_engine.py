@@ -712,9 +712,10 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     liq_fee_rate = cfg["costs"]["liquidation_fee_rate"]
     margin_model = cfg["risk"]["margin_model"]
     mmr = cfg["risk"]["maintenance_margin_rate"]
-    if margin_model == "fixed_mmr_mark_candle_proxy":
+    mark_models = {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"}
+    if margin_model in mark_models:
         if mark is None:
-            raise DataError("fixed_mmr_mark_candle_proxy requires a matching historical mark-price cache")
+            raise DataError(f"{margin_model} requires a matching historical mark-price cache")
         if not mark.index.equals(idx):
             raise DataError("mark-price timestamps must exactly match the traded execution plan")
         if not {"open", "high", "low", "close"}.issubset(mark.columns):
@@ -730,6 +731,20 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
         mark_lo = mark["low"].to_numpy(float)
     else:
         mark_hi = mark_lo = None
+    if margin_model == "okx_isolated_tiered_mark_proxy":
+        if margin_spec is None:
+            margin_spec = load_margin_spec(cfg)
+        if margin_spec.get("instId") != cfg["data"]["instrument"] or margin_spec.get("tdMode") != "isolated":
+            raise DataError("isolated tiered margin spec does not match instrument or isolated margin mode")
+        spec_instrument = margin_spec["instrument"]
+        ct_val = Decimal(str(spec_instrument["ctVal"]))
+        ct_mult = Decimal(str(spec_instrument["ctMult"]))
+        lot_size = Decimal(str(spec_instrument["lotSz"]))
+        min_size = Decimal(str(spec_instrument["minSz"]))
+        tiers = margin_spec["tiers"]
+    else:
+        ct_val = ct_mult = lot_size = min_size = None
+        tiers = None
     E0 = float(cfg["risk"]["initial_equity"])
     expo = cfg["risk"]["equity_fraction"] * cfg["execution"]["leverage"]
     f_rate, coverage = _funding_by_boundary(bidx, cfg, funding)
