@@ -169,3 +169,16 @@ Funding modes:
 - `cached_required`: require a cache containing realised settlement rates (not just estimated fundingRate) and fail the simulation unless the requested window is bracketed by records, timestamps align with bar boundaries, and no gap exceeds eight hours.
 
 For funding-sensitive validation, prefer `cached_required`. Its eight-hour continuity check is a conservative data-integrity gate, not proof that every shorter 1/2/4/6-hour event was captured: a missing 4-hour event can be indistinguishable from a legitimate 8-hour interval in the historical endpoint response. The funding fetcher includes a settlement exactly at the requested `--end` boundary because the simulator can charge funding at the final execution boundary; mark-candle ranges remain end-exclusive. The existing `funding_coverage` metric remains measured against the standard 8-hour reference schedule for non-strict modes. VectorBT reports funding as not modeled and rejects `cached_required`, which it cannot satisfy; use `quant_lab` for funding-sensitive results.
+
+
+## OKX margin specification snapshots
+
+Fetch current public contract metadata and position tiers for a linear USDT swap:
+
+```bash
+python tools/okx_margin_spec.py --inst BTC-USDT-SWAP --td-mode isolated --out data/risk_specs
+```
+
+The snapshot includes contract value/multiplier, settlement currency, lot/minimum size, tick size and the selected isolated/cross tier schedule. It is stored as JSON with a retrieval timestamp. The fetcher rejects inverse and non-USDT contracts.
+
+**Important:** OKX's public tier endpoint returns the current schedule, not historical effective dates. This snapshot is not yet consumed by the simulator and must not be used to claim historically accurate liquidation results. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the planned isolated tiered-margin model and its boundaries.
