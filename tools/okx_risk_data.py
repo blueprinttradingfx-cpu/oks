@@ -12,6 +12,7 @@ history fails explicitly; this tool never fills missing funding settlements with
 import argparse
 import gzip
 import json
+import math
 import time
 import http.client
 import urllib.error
@@ -48,7 +49,7 @@ def parse_mark_candles(rows):
         ts = int(row[0])
         prices = [float(v) for v in row[1:5]]
         confirm = int(row[5])
-        if ts < 0 or any(not pd.notna(v) or v <= 0 for v in prices):
+        if ts < 0 or any(not math.isfinite(v) or v <= 0 for v in prices):
             raise ValueError(f"invalid mark-price candle values: {row!r}")
         if prices[1] < max(prices[0], prices[2], prices[3]) or prices[2] > min(prices[0], prices[1], prices[3]):
             raise ValueError(f"inconsistent OHLC mark-price candle: {row!r}")
@@ -56,6 +57,10 @@ def parse_mark_candles(rows):
             raise ValueError(f"invalid candle confirmation flag: {confirm}")
         parsed.append([ts, *prices, confirm])
     df = pd.DataFrame(parsed, columns=["ts_ms", "open", "high", "low", "close", "confirm"])
+    if df.duplicated("ts_ms", keep=False).any():
+        for ts, group in df.groupby("ts_ms"):
+            if len(group.drop(columns="ts_ms").drop_duplicates()) > 1:
+                raise ValueError(f"conflicting duplicate mark candle at {ts}")
     df = df.sort_values("ts_ms").drop_duplicates("ts_ms", keep="last").reset_index(drop=True)
     df.insert(1, "timestamp_utc", pd.to_datetime(df["ts_ms"], unit="ms", utc=True)
               .dt.strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -104,10 +109,14 @@ def parse_funding(rows):
         rate = float(row["fundingRate"])
         realised = float(row.get("realizedRate") or row["fundingRate"])
         ts = int(row["fundingTime"])
-        if ts < 0 or not pd.notna(rate) or not pd.notna(realised):
+        if ts < 0 or not math.isfinite(rate) or not math.isfinite(realised):
             raise ValueError(f"invalid funding record: {row!r}")
         parsed.append([ts, rate, realised, row.get("formulaType", ""), row.get("method", "")])
     df = pd.DataFrame(parsed, columns=["ts_ms", "funding_rate", "realized_rate", "formula_type", "method"])
+    if df.duplicated("ts_ms", keep=False).any():
+        for ts, group in df.groupby("ts_ms"):
+            if len(group.drop(columns="ts_ms").drop_duplicates()) > 1:
+                raise ValueError(f"conflicting duplicate funding record at {ts}")
     df = df.sort_values("ts_ms").drop_duplicates("ts_ms", keep="last").reset_index(drop=True)
     df.insert(0, "funding_time_utc", pd.to_datetime(df.pop("ts_ms"), unit="ms", utc=True)
               .dt.strftime("%Y-%m-%dT%H:%M:%SZ"))
