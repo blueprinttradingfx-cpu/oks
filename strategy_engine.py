@@ -339,7 +339,7 @@ def load_data(cfg, data_dir=DATA_DIR):
 
 
 def load_funding(cfg, data_dir=DATA_DIR):
-    """Realised funding rate per settlement, indexed by UTC timestamp. Empty if mode is 'none' or no file."""
+    """Load realised rates per UTC settlement; cached_required fails closed when the cache is missing."""
     empty = pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
     if cfg["costs"]["funding"]["mode"] == "none":
         return empty
