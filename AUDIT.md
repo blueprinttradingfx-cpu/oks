@@ -361,4 +361,11 @@ Added `tools/okx_risk_data.py` to fetch:
 
 The mark-price endpoint is documented by OKX as providing historical candles from recent years. The funding-history endpoint is explicitly limited to up to three months. Consequently, no 2025 funding series can be reconstructed from that endpoint. The fetcher fails when the requested funding start is outside the returned history; it does not backfill missing settlements with zero.
 
-**Important: this is a data-ingestion milestone only.** The backtest simulator still uses traded OHLC candles for its fixed-MMR liquidation proxy and does not yet consume these mark-price files. Funding ingestion remains optional in existing runs, and missing funding is still reported through coverage rather than automatically blocking every research run. The next implementation must wire mark candles into a distinct mark-trigger / executable-fill model, add strict funding-completeness modes, and test both against the engine before any updated performance claims are generated.
+**Follow-up implementation:** the optional `fixed_mmr_mark_candle_proxy` now consumes these mark-price files and tests the maintenance threshold against mark-price OHLC. The simulated liquidation fill is still approximated using the adverse traded-candle extreme plus configured slippage and liquidation fee. It remains a fixed-MMR proxy, not OKX tier/account-aware liquidation. Funding ingestion remains optional in existing runs; missing funding is still reported through coverage rather than automatically blocking every research run. The next implementation must add strict funding-completeness modes and exchange-calibrated maintenance tiers / execution replay before any updated performance claims are generated.
+
+
+## Mark-price liquidation proxy implementation
+
+The optional `fixed_mmr_mark_candle_proxy` requires a confirmed mark-price cache aligned one-for-one with the traded execution plan. Mark low/high trigger the fixed-MMR threshold; traded low/high provide the adverse fill estimate. The reference runner loads the cache automatically, includes its SHA-256 in run provenance, and fails closed if any expected timestamp is missing. The VectorBT runner explicitly rejects both margin proxies.
+
+This improves the trigger input but does not provide exchange-accurate liquidation: MMR remains a user-supplied constant, and fills are OHLC approximations without mark-price intrabar path, order-book depth, liquidation latency or tier transitions. No performance results have been regenerated or re-labelled on this branch.
