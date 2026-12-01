@@ -1,7 +1,8 @@
 import pytest
 
 from tools.okx_orderbook import (
-    OrderBookDataError, parse_books5_message, replay_snapshot, sweep_book,
+    OrderBookDataError, contracts_for_usdt_notional, parse_books5_message,
+    replay_snapshot, sweep_book,
 )
 
 
@@ -98,3 +99,58 @@ def test_replay_rejects_missing_instrument_and_non_integer_timestamp():
         replay_snapshot(dict(snapshot, instrument=""), 1)
     with pytest.raises(OrderBookDataError, match="positive integer"):
         replay_snapshot(dict(snapshot, exchange_ts_ms="1796169600000"), 1)
+
+
+
+def linear_risk_spec(inst_id="BTC-USDT-SWAP"):
+    return {
+        "instId": inst_id,
+        "instrument": {
+            "instFamily": "BTC-USDT",
+            "ctType": "linear",
+            "settleCcy": "USDT",
+            "ctVal": "0.01",
+            "ctMult": "1",
+            "ctValCcy": "BTC",
+            "lotSz": "0.01",
+            "minSz": "0.01",
+        },
+    }
+
+
+def test_notional_sizing_rounds_down_to_contract_lot():
+    snapshot = parse_books5_message(book_message())
+    sizing = contracts_for_usdt_notional(snapshot, linear_risk_spec(), 10)
+    assert sizing["size_contracts"] == pytest.approx(9.95)
+    assert sizing["target_notional_usdt"] == pytest.approx(10)
+    assert sizing["modeled_order_notional_usdt"] <= 10
+    assert sizing["modeled_order_notional_usdt"] == pytest.approx(9.99975)
+    assert sizing["lot_size_contracts"] == pytest.approx(0.01)
+
+
+def test_notional_sizing_rejects_mismatched_or_unsupported_metadata():
+    snapshot = parse_books5_message(book_message())
+    with pytest.raises(OrderBookDataError, match="does not match snapshot"):
+        contracts_for_usdt_notional(snapshot, linear_risk_spec("ETH-USDT-SWAP"), 10)
+    inverse = linear_risk_spec()
+    inverse["instrument"]["ctType"] = "inverse"
+    with pytest.raises(OrderBookDataError, match="linear USDT-settled"):
+        contracts_for_usdt_notional(snapshot, inverse, 10)
+
+
+def test_notional_sizing_rejects_target_below_minimum_contract():
+    snapshot = parse_books5_message(book_message())
+    spec = linear_risk_spec()
+    spec["instrument"]["minSz"] = "10"
+    with pytest.raises(OrderBookDataError, match="below minimum tradable notional"):
+        contracts_for_usdt_notional(snapshot, spec, 1)
+
+
+def test_notional_sizing_rejects_invalid_lot_metadata_and_target():
+    snapshot = parse_books5_message(book_message())
+    spec = linear_risk_spec()
+    spec["instrument"]["lotSz"] = "0"
+    with pytest.raises(OrderBookDataError, match="finite and positive"):
+        contracts_for_usdt_notional(snapshot, spec, 10)
+    with pytest.raises(OrderBookDataError, match="finite and positive"):
+        contracts_for_usdt_notional(snapshot, linear_risk_spec(), float("inf"))
