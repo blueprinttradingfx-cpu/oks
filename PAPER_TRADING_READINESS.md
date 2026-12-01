@@ -1,6 +1,6 @@
 # Paper-trading readiness
 
-<status>NOT READY</status>
+**Status: NOT READY**
 
 This repository is a research/backtesting lab. It must not be connected to a live trading account or used to submit live orders in its current state.
 
