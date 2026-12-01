@@ -6,15 +6,13 @@ Conventions (all tested in tests/test_engine.py):
 * A signal is computed from bar i's close and filled at bar i+1's open.
 * ``exec_pos[j]`` is the position held over bar j (open[j] -> open[j+1]).
 * Equity is marked to market at every bar open, after fills at that open.
-* Funding settles at 00/08/16 UTC (``FUNDING_SETTLEMENT_HOURS_UTC``, independent of which settlements
-  ``flat_before_funding`` avoids). A position pays if it was
-  held over the bar that ENDS at T, so a position that exits at T's open still pays and one that enters at
-  T's open does not. Long pays when the rate is positive. Notional = position value at T's open.
+* Funding settlement handling is currently based on 00/08/16 UTC and is a known limitation for instruments
+  whose funding interval changes. A position pays if it was held over the bar that ENDS at T.
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
-* Leverage > 1 requires an explicit margin model. The optional fixed-MMR candle proxy uses OHLC
-  adverse extremes, a fixed maintenance-margin rate and a liquidation fee; it is NOT an OKX mark-price,
+* Leverage > 1 requires an explicit margin model. The fixed-MMR proxies use a fixed maintenance-margin rate
+  and liquidation fee; the mark-price variant uses mark OHLC for triggering but traded OHLC for fill estimates. Neither is an OKX mark-price,
   tiered-margin or exact exchange liquidation model.
 """
 from __future__ import annotations
@@ -241,7 +239,7 @@ def validate_config(raw):
     num("risk.maintenance_margin_rate", 0, 1, lo_incl=False, hi_incl=False)
     if (isinstance(e["leverage"], (int, float)) and not isinstance(e["leverage"], bool)
             and e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none"):
-        errors.append("'risk.margin_model' must be fixed_mmr_candle_proxy when execution.leverage > 1")
+        errors.append("'risk.margin_model' must be a fixed-MMR proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
@@ -530,10 +528,17 @@ def simulate(plan, cfg, funding=None, mark=None):
             raise DataError("fixed_mmr_mark_candle_proxy requires a matching historical mark-price cache")
         if not mark.index.equals(idx):
             raise DataError("mark-price timestamps must exactly match the traded execution plan")
+        if not {"open", "high", "low", "close"}.issubset(mark.columns):
+            raise DataError("mark-price data must contain open, high, low and close columns")
+        mark_ohlc = mark[["open", "high", "low", "close"]].to_numpy(float)
+        if not np.isfinite(mark_ohlc).all() or (mark_ohlc <= 0).any():
+            raise DataError("mark-price OHLC values must be finite and positive")
+        if (mark["high"] < mark[["open", "low", "close"]].max(axis=1)).any():
+            raise DataError("mark-price data contains inconsistent high prices")
+        if (mark["low"] > mark[["open", "high", "close"]].min(axis=1)).any():
+            raise DataError("mark-price data contains inconsistent low prices")
         mark_hi = mark["high"].to_numpy(float)
         mark_lo = mark["low"].to_numpy(float)
-        if not np.isfinite(mark_hi).all() or not np.isfinite(mark_lo).all() or (mark_hi <= 0).any() or (mark_lo <= 0).any():
-            raise DataError("mark-price high/low values must be finite and positive")
     else:
         mark_hi = mark_lo = None
     E0 = float(cfg["risk"]["initial_equity"])
