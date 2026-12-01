@@ -211,6 +211,8 @@ def contracts_for_usdt_notional(snapshot, instrument_spec, target_notional_usdt)
         "modeled_order_notional_usdt": float(contracts * contract_notional),
         "contract_notional_usdt": float(contract_notional),
         "lot_size_contracts": float(lot_size),
+        "risk_spec_retrieved_at_utc": instrument_spec.get("retrieved_at_utc"),
+        "risk_spec_td_mode": instrument_spec.get("tdMode"),
     }
 
 
@@ -313,6 +315,8 @@ def replay_file(source, output, size_contracts=None, target_notional_usdt=None, 
                 "modeled_order_notional_usdt": sizing["modeled_order_notional_usdt"] if sizing else None,
                 "contract_notional_usdt": sizing["contract_notional_usdt"] if sizing else None,
                 "lot_size_contracts": sizing["lot_size_contracts"] if sizing else None,
+                "risk_spec_retrieved_at_utc": sizing["risk_spec_retrieved_at_utc"] if sizing else None,
+                "risk_spec_td_mode": sizing["risk_spec_td_mode"] if sizing else None,
                 "buy_filled_contracts": result["buy"]["filled_contracts"],
                 "buy_unfilled_contracts": result["buy"]["unfilled_contracts"],
                 "buy_fill_fraction": result["buy"]["fill_fraction"],
