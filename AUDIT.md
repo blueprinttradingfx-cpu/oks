@@ -351,3 +351,14 @@ The slow breakout giveback portfolio was positive (+3.4%) and had lower daily dr
 Lower correlation did not automatically translate into better returns: the conservative giveback portfolio had the lowest average correlation but still lost 8.6%.
 
 Interpretation limits: only nine months of 2026 data; funding disabled; fixed 25% initial sleeve weights; no periodic rebalancing, cross-margin/netting or intraday portfolio liquidation. This is a useful diversification screen, not a validated multi-asset trading portfolio and not a 2025 temporal out-of-time test.
+
+
+## OKX risk-data acquisition pass (2026-12)
+
+Added `tools/okx_risk_data.py` to fetch:
+- Confirmed mark-price OHLC candles from `/api/v5/market/history-mark-price-candles`, with exact requested bar coverage and gap checks.
+- Settled funding records from `/api/v5/public/funding-rate-history`, preserving both `fundingRate` and `realizedRate`.
+
+The mark-price endpoint is documented by OKX as providing historical candles from recent years. The funding-history endpoint is explicitly limited to up to three months. Consequently, no 2025 funding series can be reconstructed from that endpoint. The fetcher fails when the requested funding start is outside the returned history; it does not backfill missing settlements with zero.
+
+**Important: this is a data-ingestion milestone only.** The backtest simulator still uses traded OHLC candles for its fixed-MMR liquidation proxy and does not yet consume these mark-price files. Funding ingestion remains optional in existing runs, and missing funding is still reported through coverage rather than automatically blocking every research run. The next implementation must wire mark candles into a distinct mark-trigger / executable-fill model, add strict funding-completeness modes, and test both against the engine before any updated performance claims are generated.
