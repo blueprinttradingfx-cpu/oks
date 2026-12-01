@@ -198,14 +198,19 @@ def main():
                 corr_rows.append({"strategy": name, "asset_a": left, "asset_b": right,
                                   "daily_return_correlation": float(corr.loc[left, right])})
 
-    for path, rows in ((a.metrics_output, metric_rows), (a.correlation_output, corr_rows),
-                       (a.rolling_correlation_output, rolling_corr_rows)):
+    outputs = (
+        (a.metrics_output, metric_rows, ["strategy", "asset", "net_return", "max_drawdown", "sharpe", "trades"]),
+        (a.correlation_output, corr_rows, ["strategy", "asset_a", "asset_b", "daily_return_correlation"]),
+        (a.rolling_correlation_output, rolling_corr_rows,
+         ["strategy", "window_end", "asset_a", "asset_b", "window_days", "daily_return_correlation"]),
+    )
+    for path, rows, fields in outputs:
         output = Path(path)
         if not output.is_absolute():
             output = ROOT / output
         output.parent.mkdir(parents=True, exist_ok=True)
         with output.open("w", newline="") as fh:
-            writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            writer = csv.DictWriter(fh, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
 
