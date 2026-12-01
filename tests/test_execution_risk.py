@@ -66,3 +66,8 @@ def test_fixed_mmr_proxy_uses_adverse_high_for_short_positions():
     assert trades.loc[0, "exit_reason"] == "liquidated"
     assert trades.loc[0, "exit_price"] == pytest.approx(109.6)
     assert m["final_equity"] == pytest.approx(290.4)
+
+
+def test_slippage_per_side_must_be_less_than_one():
+    with pytest.raises(E.ConfigError, match="slippage_per_side"):
+        valid(costs={"slippage_per_side": 1.0})
