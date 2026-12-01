@@ -115,3 +115,13 @@ def test_write_margin_spec_creates_json_snapshot(tmp_path):
     assert path.name == "BTC-USDT-SWAP_isolated_risk_spec.json"
     assert loaded["instId"] == "BTC-USDT-SWAP"
     assert float(loaded["tiers"][0]["maxSz"]) == pytest.approx(100.0)
+
+
+
+def test_margin_spec_preserves_decimal_precision():
+    instrument = {**INSTRUMENT, "ctVal": "0.00000100", "lotSz": "0.000100", "ctMult": "1.000"}
+    tiers = [{**TIERS[0], "mmr": "0.005000", "imr": "0.010000"}]
+    result = spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [instrument], tiers)
+    assert result["instrument"]["ctVal"] == "0.00000100"
+    assert result["instrument"]["lotSz"] == "0.000100"
+    assert result["tiers"][0]["mmr"] == "0.005000"
