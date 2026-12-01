@@ -13,8 +13,9 @@ Conventions (all tested in tests/test_engine.py):
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
-* Leverage > 1 is supported for sizing only; a trade whose equity hits zero is liquidated at the mark
-  (maintenance margin / exchange liquidation prices are NOT modelled).
+* Leverage > 1 requires an explicit margin model. The optional fixed-MMR candle proxy uses OHLC
+  adverse extremes, a fixed maintenance-margin rate and a liquidation fee; it is NOT an OKX mark-price,
+  tiered-margin or exact exchange liquidation model.
 """
 from __future__ import annotations
 
