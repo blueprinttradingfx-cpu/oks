@@ -6,7 +6,7 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 
 ## Blocking gaps
 
-- The optional `fixed_mmr_candle_proxy` uses traded OHLC extremes and a fixed maintenance-margin rate. It does not reproduce OKX mark-price triggers, instrument-specific risk tiers, account-mode rules, or exact liquidation mechanics.
+- The `fixed_mmr_mark_candle_proxy` now uses mark-price OHLC for its trigger, but still applies a single fixed maintenance-margin rate and estimates liquidation fills from traded OHLC. Neither proxy reproduces OKX instrument-specific risk tiers, account-mode rules, liquidation latency, order-book fills or exact liquidation mechanics.
 - There is no historical order-book / trade replay model for spread, queue position, maker non-fills, partial fills, adverse selection, or market impact.
 - Funding coverage is incomplete for BTC and absent from the ETH/SOL/BNB/XRP holdout caches used in the recent studies.
 - 2025 historical candles could not be retrieved; the available cross-instrument tests cover only part of 2026.
@@ -16,7 +16,7 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 
 1. **Exchange risk specification**
    - Load current instrument-specific contract multipliers, tick/lot sizes, maintenance-margin tiers, liquidation fees, mark-price source and account-mode rules.
-   - Add mark-price history and tests for liquidation at tier boundaries, price gaps and funding settlements.
+   - Mark-price history ingestion and a fixed-MMR mark-trigger research proxy are implemented. Still add instrument-specific tier schedules, tier-boundary tests, account-mode rules, price-gap handling and reconciliation against documented exchange calculations.
    - Compare the simulator's liquidation events against documented exchange calculations.
 
 2. **Execution replay**
@@ -41,4 +41,4 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 
 ## Current policy
 
-No live execution is implemented or enabled. The fixed-MMR proxy and cost-sensitivity scenarios are research tools only. Do not treat positive backtest or cross-instrument results as authorization to paper trade; the blocking gaps above must be addressed first.
+No live execution is implemented or enabled. Both fixed-MMR proxies and cost-sensitivity scenarios are research tools only. Do not treat positive backtest or cross-instrument results as authorization to paper trade; the blocking gaps above must be addressed first.

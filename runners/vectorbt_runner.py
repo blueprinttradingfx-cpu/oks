@@ -2,7 +2,7 @@
 """Cross-check runner: replays the SAME execution plan through VectorBT.
 
 Differences from quant_lab by design: VectorBT does not model funding (reported as not_modeled), exposure > 1
-(leverage) is not supported, and the fixed-MMR candle liquidation proxy is not implemented. Everything else (fills, costs, flat windows, final close)
+(leverage) is not supported, and neither fixed-MMR liquidation proxy (traded-OHLC or mark-trigger) is implemented. Everything else (fills, costs, flat windows, final close)
 comes from the shared plan, so any disagreement is a real discrepancy.
 """
 import argparse
@@ -23,7 +23,7 @@ def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None
     import vectorbt as vbt
 
     if cfg["risk"]["margin_model"] != "none":
-        raise NotImplementedError("vectorbt cross-check does not model the fixed-MMR candle liquidation proxy")
+        raise NotImplementedError("vectorbt cross-check does not model fixed-MMR liquidation proxies or mark-price triggers")
     expo = cfg["risk"]["equity_fraction"] * cfg["execution"]["leverage"]
     if expo > 1:
         raise NotImplementedError("vectorbt cross-check supports equity_fraction * leverage <= 1")

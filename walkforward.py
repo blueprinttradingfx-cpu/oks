@@ -42,7 +42,7 @@ def _plan(df, htf, cfg, **signal_overrides):
     return c, E.build_positions(E.build_signals(df, htf, c), c)
 
 
-def run_walk_forward(df, htf, cfg, grid, train, test, step, funding=None):
+def run_walk_forward(df, htf, cfg, grid, train, test, step, funding=None, mark=None):
     keys = sorted(grid)
     plans = {combo: _plan(df, htf, cfg, **dict(zip(keys, combo)))
              for combo in itertools.product(*(grid[k] for k in keys))}
@@ -51,15 +51,15 @@ def run_walk_forward(df, htf, cfg, grid, train, test, step, funding=None):
     for a, b, c in make_folds(len(df), train, test, step):
         best, best_key = None, None
         for combo, (cc, plan) in plans.items():
-            m, _, _ = E.simulate(plan.iloc[a:b], cc, funding)
+            m, _, _ = E.simulate(plan.iloc[a:b], cc, funding, mark=mark.iloc[a:b] if mark is not None else None)
             sharpe = m["sharpe"] if m["sharpe"] is not None else -math.inf
             key = (sharpe, -m["trades"])
             if best_key is None or key > best_key:
                 best, best_key = (combo, m), key
         combo, train_m = best
         cc, plan = plans[combo]
-        tm, _, _ = E.simulate(plan.iloc[b:c], cc, funding)
-        bm, _, _ = E.simulate(base_plan.iloc[b:c], base_cfg, funding)
+        tm, _, _ = E.simulate(plan.iloc[b:c], cc, funding, mark=mark.iloc[b:c] if mark is not None else None)
+        bm, _, _ = E.simulate(base_plan.iloc[b:c], base_cfg, funding, mark=mark.iloc[b:c] if mark is not None else None)
         out.append({
             "train_start": a, "train_end": b, "test_start": b, "test_end": c,
             "test_start_time": df.index[b].isoformat(), "test_end_time": df.index[c - 1].isoformat(),
@@ -96,9 +96,11 @@ def main():
     a = p.parse_args()
     cfg = E.load_config(a.strategy)
     df, htf = E.load_data(cfg)
+    mark = (E.load_mark_data(cfg, expected_index=df.index)
+            if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
     per_day = 24 * 60 // E.TF_MINUTES[cfg["data"]["timeframe"]]
     folds = run_walk_forward(df, htf, cfg, DEFAULT_GRID, a.train_days * per_day, a.test_days * per_day,
-                             a.step_days * per_day, E.load_funding(cfg))
+                             a.step_days * per_day, E.load_funding(cfg), mark=mark)
     print(f"{'test window':23s} {'chosen (hold, band)':>20s} {'trainSh':>8s} {'sel%':>7s} {'base%':>7s} {'B&H%':>7s} {'trades':>6s}")
     for f in folds:
         ch = f"{f['chosen']['min_hold_bars']:>3d}, {f['chosen']['entry_band']:.4f}"
