@@ -4,6 +4,7 @@ import pytest
 
 import strategy_engine as E
 from helpers import cfg, frame, write_candles
+import quant_lab_runner
 from tools.okx_risk_data import write_cache
 
 
@@ -114,3 +115,25 @@ def test_mark_price_loader_and_data_fingerprint_use_exact_mark_cache(tmp_path):
     mark = E.load_mark_data(c, tmp_path, expected_index=df.index)
     assert mark.index.equals(df.index)
     assert "BTC-USDT-SWAP_mark_15m_2026.csv.gz" in E.data_fingerprint(c, tmp_path)
+
+
+
+def test_quant_lab_runner_loads_and_fingerprints_mark_cache(tmp_path):
+    df = frame([100, 100, 101, 102], target=[0, 0, 0, 0])
+    c = _mark_config(execution={"leverage": 1})
+    rows = []
+    for ts in df.index:
+        iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows.append((iso, 100, 102, 99, 101, 1))
+    write_candles(tmp_path / "BTC-USDT-SWAP_15m_2026.csv.gz", rows)
+    write_candles(tmp_path / "BTC-USDT-SWAP_1H_2026.csv.gz", rows)
+    mark_rows = []
+    for ts in df.index:
+        ms = int(ts.value // 1_000_000)
+        iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+        mark_rows.append([str(ms), iso, "100", "102", "99", "101", "1"])
+    mark_cache = pd.DataFrame(mark_rows, columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"])
+    write_cache(mark_cache, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
+
+    metrics, _, _ = quant_lab_runner.run(c, data_dir=tmp_path, write=False)
+    assert "BTC-USDT-SWAP_mark_15m_2026.csv.gz" in metrics["run_info"]["data_sha256"]
