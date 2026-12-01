@@ -96,6 +96,12 @@ def test_fetch_funding_range_fails_if_requested_start_is_older_than_available_hi
         risk.fetch_funding_range(funding_pager(ts), T0 - 200 * 86_400_000, ts[-1] + 1)
 
 
+def test_fetch_funding_range_rejects_missing_settlement_inside_requested_window():
+    ts = [T0, T0 + 8 * 3_600_000, T0 + 24 * 3_600_000, T0 + 32 * 3_600_000]
+    with pytest.raises(risk.DataGapError, match="gap longer than"):
+        risk.fetch_funding_range(funding_pager(ts), T0, ts[-1] + 1)
+
+
 def test_funding_fetcher_rejects_empty_history_and_conflicting_duplicates():
     with pytest.raises(risk.DataGapError, match="no funding history"):
         risk.fetch_funding_range(lambda after: [], T0, T0 + 1)
