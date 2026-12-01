@@ -125,17 +125,17 @@ def parse_funding(rows):
 
 
 def fetch_funding_range(pager, start_ms, end_ms):
-    """Fetch every returned settled funding record in [start_ms, end_ms); never synthesize missing rows."""
+    """Fetch settled funding records from start through the end boundary; never synthesize missing rows."""
     if start_ms >= end_ms:
         raise ValueError("funding start must be before end")
-    got, after = {}, end_ms
+    got, after = {}, end_ms + 1
     while True:
         rows = pager(after)
         if not rows:
             break
         for row in rows:
             ts = int(row["fundingTime"])
-            if start_ms <= ts < end_ms:
+            if start_ms <= ts <= end_ms:
                 if ts in got and got[ts] != row:
                     raise ValueError(f"conflicting duplicate funding record at {ts}")
                 got[ts] = row
