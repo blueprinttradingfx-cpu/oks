@@ -44,3 +44,11 @@ The engine must fail closed if the instrument, margin mode, tier table, or mark-
 The public position-tiers endpoint returns the current schedule. It does not provide historical effective dates for previous tier changes. Each snapshot therefore records its retrieval time and is **not a historical tier schedule**. A future simulator may use a current snapshot as a clearly labelled current-rules stress proxy, but must not claim historically exact liquidation results from it.
 
 Cross margin, portfolio margin, multi-currency collateral haircuts, open-order margin, user-specific fee tiers, manual margin additions, partial liquidation and ADL are outside this proposed isolated model.
+
+
+## Official references
+
+- [OKX API v5 — Public instruments and position tiers](https://www.okx.com/docs-v5/en/)
+- [OKX — Futures PnL calculation rules, including isolated USDT-margined liquidation price and margin balance](https://www.okx.com/en-sg/help/futures-pnl-calculation-rules)
+
+The simulator implementation must re-check these references and the current instrument metadata before treating any formula or tier field as authoritative.
