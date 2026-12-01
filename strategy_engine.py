@@ -466,6 +466,8 @@ def _validate_funding_coverage(bidx, funding):
     """Fail closed unless cached settlements bracket the run and have no >8h gaps."""
     if funding is None or not len(funding):
         raise DataError("funding mode cached_required needs a non-empty funding series")
+    if funding.name != "realized_rate":
+        raise DataError("funding mode cached_required requires a realized_rate series from the funding cache")
     index = pd.DatetimeIndex(funding.index)
     if index.tz is None or not index.is_monotonic_increasing or index.has_duplicates:
         raise DataError("strict funding history must have unique, ordered UTC settlement timestamps")
