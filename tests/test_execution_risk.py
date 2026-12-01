@@ -52,3 +52,17 @@ def test_execution_cost_stress_reduces_return_for_same_frozen_execution_plan():
     stressed = run_scenario(plan, c, None, fee=0.001, slippage=0.001)
     assert stressed["net_return"] < base["net_return"]
     assert stressed["total_fees"] > base["total_fees"]
+
+
+def test_fixed_mmr_proxy_uses_adverse_high_for_short_positions():
+    df = frame([100, 100, 100, 100], target=[-1, -1, -1, -1])
+    df.loc[df.index[2], "high"] = 109.6
+    c = valid(
+        execution={"leverage": 10},
+        risk={"margin_model": "fixed_mmr_candle_proxy", "maintenance_margin_rate": 0.005},
+        costs={"liquidation_fee_rate": 0.001},
+    )
+    m, trades, _ = E.simulate(E.build_positions(df, c), c)
+    assert trades.loc[0, "exit_reason"] == "liquidated"
+    assert trades.loc[0, "exit_price"] == pytest.approx(109.6)
+    assert m["final_equity"] == pytest.approx(290.4)
