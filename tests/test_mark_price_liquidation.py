@@ -33,6 +33,22 @@ def test_mark_price_proxy_requires_matching_mark_data():
         E.simulate(E.build_positions(df, c), c)
 
 
+def test_mark_price_proxy_rejects_misaligned_mark_timestamps():
+    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
+    c = _mark_config()
+    with pytest.raises(E.DataError, match="timestamps must exactly match"):
+        E.simulate(E.build_positions(df, c), c, mark=_mark_frame(df.index[:-1]))
+
+
+def test_mark_price_proxy_rejects_invalid_mark_ohlc():
+    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
+    mark = _mark_frame(df.index)
+    mark.loc[df.index[2], "high"] = 98.0
+    c = _mark_config()
+    with pytest.raises(E.DataError, match="inconsistent high"):
+        E.simulate(E.build_positions(df, c), c, mark=mark)
+
+
 def test_mark_price_proxy_uses_mark_low_for_long_trigger_and_traded_low_for_fill():
     df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
     df.loc[df.index[2], "low"] = 95.0
