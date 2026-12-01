@@ -8,6 +8,7 @@ Snapshot levels are aggregated contract quantities, not individual queue orders.
 import argparse
 import csv
 import gzip
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import json
 import math
 import time
@@ -165,6 +166,50 @@ def _validate_snapshot(snapshot):
     }
 
 
+def contracts_for_usdt_notional(snapshot, instrument_spec, target_notional_usdt):
+    """Convert a USDT target notional into a lot-size-aligned linear-swap quantity."""
+    snapshot = _validate_snapshot(snapshot)
+    if not isinstance(instrument_spec, dict):
+        raise OrderBookDataError("instrument risk spec must be an object")
+    if instrument_spec.get("instId") != snapshot["instrument"]:
+        raise OrderBookDataError("risk spec instrument does not match snapshot")
+    instrument = instrument_spec.get("instrument")
+    if not isinstance(instrument, dict):
+        raise OrderBookDataError("risk spec is missing instrument metadata")
+    if instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT":
+        raise OrderBookDataError("only linear USDT-settled contract metadata is supported")
+    base_currency = instrument.get("instFamily", "").split("-")[0]
+    if instrument.get("ctValCcy") != base_currency or not base_currency:
+        raise OrderBookDataError("risk spec contract value currency does not match base currency")
+    try:
+        target = Decimal(str(target_notional_usdt))
+        ct_val = Decimal(str(instrument["ctVal"]))
+        ct_mult = Decimal(str(instrument["ctMult"]))
+        lot_size = Decimal(str(instrument["lotSz"]))
+        min_size = Decimal(str(instrument["minSz"]))
+        mid = Decimal(str(snapshot["mid"]))
+    except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+        raise OrderBookDataError("target notional or contract metadata is missing/invalid") from exc
+    values = (target, ct_val, ct_mult, lot_size, min_size, mid)
+    if any(not value.is_finite() or value <= 0 for value in values):
+        raise OrderBookDataError("target notional and contract metadata must be finite and positive")
+    contract_notional = mid * ct_val * ct_mult
+    raw_contracts = target / contract_notional
+    contracts = (raw_contracts / lot_size).to_integral_value(rounding=ROUND_FLOOR) * lot_size
+    if contracts < min_size:
+        raise OrderBookDataError(
+            f"target notional {target} USDT is below minimum tradable notional "
+            f"{(min_size * contract_notional):.8f} USDT for {snapshot['instrument']}"
+        )
+    return {
+        "size_contracts": float(contracts),
+        "target_notional_usdt": float(target),
+        "modeled_order_notional_usdt": float(contracts * contract_notional),
+        "contract_notional_usdt": float(contract_notional),
+        "lot_size_contracts": float(lot_size),
+    }
+
+
 def replay_snapshot(snapshot, size_contracts):
     """Estimate immediate taker execution against one captured top-five snapshot."""
     snapshot = _validate_snapshot(snapshot)
@@ -230,13 +275,27 @@ def collect(inst, output, seconds, ws_url=WS_URL):
     return count
 
 
-def replay_file(source, output, size_contracts):
+def replay_file(source, output, size_contracts=None, target_notional_usdt=None, risk_spec_dir="data/risk_specs"):
+    if (size_contracts is None) == (target_notional_usdt is None):
+        raise ValueError("provide exactly one of size_contracts or target_notional_usdt")
+    spec_cache = {}
     rows = []
     with gzip.open(source, "rt", encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, 1):
             try:
                 snapshot = json.loads(line)
-                result = replay_snapshot(snapshot, size_contracts)
+                sizing = None
+                row_size = size_contracts
+                if target_notional_usdt is not None:
+                    instrument = snapshot.get("instrument") if isinstance(snapshot, dict) else None
+                    if instrument not in spec_cache:
+                        spec_path = Path(risk_spec_dir) / f"{instrument}_isolated_risk_spec.json"
+                        if not spec_path.is_file():
+                            raise OrderBookDataError(f"missing current risk spec for {instrument}: {spec_path}")
+                        spec_cache[instrument] = json.loads(spec_path.read_text(encoding="utf-8"))
+                    sizing = contracts_for_usdt_notional(snapshot, spec_cache[instrument], target_notional_usdt)
+                    row_size = sizing["size_contracts"]
+                result = replay_snapshot(snapshot, row_size)
             except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
                 raise OrderBookDataError(f"invalid capture row {line_no}: {exc}") from exc
             row = {
@@ -245,7 +304,11 @@ def replay_file(source, output, size_contracts):
                 "received_at_utc": result["received_at_utc"],
                 "spread_bps": result["spread_bps"],
                 "mid": result["mid"],
-                "requested_contracts": size_contracts,
+                "requested_contracts": row_size,
+                "target_notional_usdt": sizing["target_notional_usdt"] if sizing else None,
+                "modeled_order_notional_usdt": sizing["modeled_order_notional_usdt"] if sizing else None,
+                "contract_notional_usdt": sizing["contract_notional_usdt"] if sizing else None,
+                "lot_size_contracts": sizing["lot_size_contracts"] if sizing else None,
                 "buy_filled_contracts": result["buy"]["filled_contracts"],
                 "buy_unfilled_contracts": result["buy"]["unfilled_contracts"],
                 "buy_fill_fraction": result["buy"]["fill_fraction"],
@@ -281,14 +344,19 @@ def main(argv=None):
     replay = sub.add_parser("replay", help="sweep a fixed contract size through captured snapshots")
     replay.add_argument("--input", required=True)
     replay.add_argument("--output", default="results/orderbook_depth_replay.csv")
-    replay.add_argument("--size-contracts", type=float, required=True)
+    sizing = replay.add_mutually_exclusive_group(required=True)
+    sizing.add_argument("--size-contracts", type=float)
+    sizing.add_argument("--notional-usdt", type=float,
+                        help="target USDT notional per snapshot; requires saved current risk specs")
+    replay.add_argument("--risk-spec-dir", default="data/risk_specs")
     args = parser.parse_args(argv)
     if args.command == "capture":
         instruments = args.inst or ["BTC-USDT-SWAP"]
         count = collect(instruments, args.output, args.seconds, args.ws_url)
         print(f"captured {count} snapshots -> {args.output}")
     else:
-        count = replay_file(args.input, args.output, args.size_contracts)
+        count = replay_file(args.input, args.output, args.size_contracts,
+                            args.notional_usdt, args.risk_spec_dir)
         print(f"replayed {count} snapshots -> {args.output}")
     return 0
 
