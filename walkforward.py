@@ -97,7 +97,7 @@ def main():
     cfg = E.load_config(a.strategy)
     df, htf = E.load_data(cfg)
     mark = (E.load_mark_data(cfg, expected_index=df.index)
-            if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+            if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
     per_day = 24 * 60 // E.TF_MINUTES[cfg["data"]["timeframe"]]
     folds = run_walk_forward(df, htf, cfg, DEFAULT_GRID, a.train_days * per_day, a.test_days * per_day,
                              a.step_days * per_day, E.load_funding(cfg), mark=mark)
