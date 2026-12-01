@@ -166,6 +166,114 @@ def test_funding_coverage_reports_share_of_settlements_with_data(series, want):
     assert m["funding_coverage"] == want
 
 
+def test_cached_funding_charges_nonstandard_four_hour_settlements():
+    """Actual cached settlement timestamps, not just 00/08/16, determine funding charges."""
+    c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
+                 "funding": {"mode": "cached_when_available", "fallback_rate_per_8h": 0.0}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 08:00"], tz="UTC"))
+    m, _, _ = run(df, c, series)
+    assert m["total_funding"] == pytest.approx(-20.0)
+    assert m["final_equity"] == pytest.approx(9980.0)
+
+
+def test_flat_before_funding_uses_actual_cached_settlement_times():
+    c = V(execution={"flat_before_funding": {"enabled": True, "bars_before": 1,
+                                             "funding_hours_utc": [0, 8, 16]}})
+    df = frame([100] * 8, target=[1] * 8, start="2026-01-02 03:00")
+    series = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 04:00"], tz="UTC"))
+    p = eng.build_positions(df, c, funding=series)
+    boundary_bar = pd.Timestamp("2026-01-02 03:45", tz="UTC")
+    assert p.loc[boundary_bar, "flat_window"]
+    assert p.loc[boundary_bar, "exec_pos"] == 0
+
+
+def test_cached_required_rejects_missing_funding_cache(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    with pytest.raises(eng.DataError, match="needs a funding cache"):
+        eng.load_funding(c, tmp_path)
+
+
+def test_cached_required_loads_realized_funding_cache(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    path = tmp_path / "BTC-USDT-SWAP_funding_2026.csv.gz"
+    pd.DataFrame({
+        "funding_time_utc": ["2026-01-02T04:00:00Z", "2026-01-02T08:00:00Z"],
+        "funding_rate": [0.0011, 0.0012],
+        "realized_rate": [0.001, 0.001],
+    }).to_csv(path, index=False, compression="gzip")
+    series = eng.load_funding(c, tmp_path)
+    assert series.index.tolist() == list(pd.to_datetime(
+        ["2026-01-02T04:00:00Z", "2026-01-02T08:00:00Z"], utc=True))
+    assert series.tolist() == pytest.approx([0.001, 0.001])
+
+
+def test_cached_required_rejects_estimated_only_funding_cache(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    path = tmp_path / "BTC-USDT-SWAP_funding_2026.csv.gz"
+    pd.DataFrame({
+        "funding_time_utc": ["2026-01-02T04:00:00Z"],
+        "funding_rate": [0.001],
+    }).to_csv(path, index=False, compression="gzip")
+    with pytest.raises(eng.DataError, match="requires realised settlement rates"):
+        eng.load_funding(c, tmp_path)
+
+
+def test_load_funding_deduplicates_identical_rows_from_overlapping_chunks(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    row = {"funding_time_utc": ["2026-01-02T04:00:00Z"], "realized_rate": [0.001]}
+    for tag in ("part_a", "part_b"):
+        pd.DataFrame(row).to_csv(
+            tmp_path / f"BTC-USDT-SWAP_funding_{tag}.csv.gz",
+            index=False, compression="gzip")
+    series = eng.load_funding(c, tmp_path)
+    assert len(series) == 1
+    assert series.iloc[0] == pytest.approx(0.001)
+
+
+def test_load_funding_rejects_conflicting_overlapping_chunk_rates(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    for tag, rate in (("part_a", 0.001), ("part_b", 0.002)):
+        pd.DataFrame({
+            "funding_time_utc": ["2026-01-02T04:00:00Z"],
+            "realized_rate": [rate],
+        }).to_csv(tmp_path / f"BTC-USDT-SWAP_funding_{tag}.csv.gz",
+                  index=False, compression="gzip")
+    with pytest.raises(eng.DataError, match="conflicting duplicate realised funding rates"):
+        eng.load_funding(c, tmp_path)
+
+
+def test_cached_required_validates_actual_variable_interval_series():
+    c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
+                 "funding": {"mode": "cached_required", "fallback_rate_per_8h": 0.0}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 08:00", "2026-01-02 12:00"], tz="UTC"),
+        name="realized_rate")
+    m, _, _ = run(df, c, series)
+    assert m["total_funding"] == pytest.approx(-20.0)
+    assert m["funding_coverage"] == 1.0
+
+
+def test_cached_required_rejects_funding_gaps_over_eight_hours():
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    df = frame([100] * 70, target=[1] * 70, start="2026-01-02 03:00")
+    series = pd.Series([0.001, 0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 20:00", "2026-01-03 00:00"], tz="UTC"),
+        name="realized_rate")
+    with pytest.raises(eng.DataError, match="gap longer than eight hours"):
+        run(df, c, series)
+
+
+def test_funding_events_must_align_with_execution_bar_boundaries():
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
+    series = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 04:05"], tz="UTC"))
+    with pytest.raises(eng.DataError, match="align exactly"):
+        run(df, c, series)
+
+
 def test_leverage_wipeout_floors_equity_at_zero_and_stops_trading():
     """Break caught: negative equity. 20x long, -10% move: 10000 + 200000*(-0.1) < 0 -> liquidated at the mark."""
     c = V(execution={"leverage": 20}, risk={"margin_model": "fixed_mmr_candle_proxy"})

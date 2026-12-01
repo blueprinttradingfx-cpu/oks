@@ -36,17 +36,17 @@ def stitch(returns):
     return total - 1.0
 
 
-def _plan(df, htf, cfg, **signal_overrides):
+def _plan(df, htf, cfg, funding=None, **signal_overrides):
     c = copy.deepcopy(cfg)
     c["signals"].update(signal_overrides)
-    return c, E.build_positions(E.build_signals(df, htf, c), c)
+    return c, E.build_positions(E.build_signals(df, htf, c), c, funding=funding)
 
 
 def run_walk_forward(df, htf, cfg, grid, train, test, step, funding=None, mark=None):
     keys = sorted(grid)
-    plans = {combo: _plan(df, htf, cfg, **dict(zip(keys, combo)))
+    plans = {combo: _plan(df, htf, cfg, funding=funding, **dict(zip(keys, combo)))
              for combo in itertools.product(*(grid[k] for k in keys))}
-    base_cfg, base_plan = _plan(df, htf, cfg, entry_band=0.0, min_hold_bars=0)
+    base_cfg, base_plan = _plan(df, htf, cfg, funding=funding, entry_band=0.0, min_hold_bars=0)
     out = []
     for a, b, c in make_folds(len(df), train, test, step):
         best, best_key = None, None

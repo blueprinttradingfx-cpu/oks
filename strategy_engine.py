@@ -6,8 +6,9 @@ Conventions (all tested in tests/test_engine.py):
 * A signal is computed from bar i's close and filled at bar i+1's open.
 * ``exec_pos[j]`` is the position held over bar j (open[j] -> open[j+1]).
 * Equity is marked to market at every bar open, after fills at that open.
-* Funding settlement handling is currently based on 00/08/16 UTC and is a known limitation for instruments
-  whose funding interval changes. A position pays if it was held over the bar that ENDS at T.
+* Cached funding is applied at its actual UTC settlement timestamps, including 1/2/4/6-hour schedules.
+  The 00/08/16 UTC schedule remains the fallback/reference for legacy coverage and fallback rates. Strict
+  cached_required mode rejects missing data and gaps longer than eight hours.
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
@@ -34,7 +35,7 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 
 TF_MINUTES = {"5m": 5, "15m": 15, "1H": 60}
-FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # OKX perpetual swaps settle funding every 8 hours
+FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # standard 8h reference/fallback; cached settlements may be more frequent
 _TF_ALIAS = {"5m": "5m", "15m": "15m", "1H": "1H", "1h": "1H"}
 
 
@@ -243,7 +244,7 @@ def validate_config(raw):
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
-    one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback"})
+    one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback", "cached_required"})
     num("costs.funding.fallback_rate_per_8h")
     num("validation.out_of_sample_fraction", 0, 1, hi_incl=False)
 
@@ -338,20 +339,29 @@ def load_data(cfg, data_dir=DATA_DIR):
 
 
 def load_funding(cfg, data_dir=DATA_DIR):
-    """Realised funding rate per settlement, indexed by UTC timestamp. Empty if mode is 'none' or no file."""
+    """Load realised rates per UTC settlement; cached_required fails closed when the cache is missing."""
     empty = pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
     if cfg["costs"]["funding"]["mode"] == "none":
         return empty
     files = sorted(Path(data_dir).glob(f"{cfg['data']['instrument']}_funding_*.csv.gz"))
     if not files:
+        if cfg["costs"]["funding"]["mode"] == "cached_required":
+            raise DataError("funding mode cached_required needs a funding cache; missing history is not treated as zero")
         return empty
     x = pd.concat([pd.read_csv(f, compression="gzip") for f in files])
+    if cfg["costs"]["funding"]["mode"] == "cached_required" and "realized_rate" not in x.columns:
+        raise DataError("funding mode cached_required requires realised settlement rates, not estimated fundingRate")
     x["funding_time_utc"] = pd.to_datetime(x["funding_time_utc"], utc=True)
     col = "realized_rate" if "realized_rate" in x.columns else "funding_rate"
     s = x.set_index("funding_time_utc")[col].astype(float).sort_index()
     s.index = _ns_utc_index(s.index)
     if s.index.has_duplicates:
-        raise DataError("duplicate funding timestamps")
+        for ts, group in s.groupby(level=0):
+            if group.nunique(dropna=False) > 1:
+                raise DataError(f"conflicting duplicate realised funding rates at {ts.isoformat()}")
+        s = s[~s.index.duplicated(keep="last")]
+    if not np.isfinite(s.to_numpy(float)).all():
+        raise DataError("funding cache contains non-finite realised rates")
     return s
 
 
@@ -407,8 +417,8 @@ def build_signals(df, htf, cfg):
     return out
 
 
-def build_positions(sig, cfg):
-    """Turn per-bar targets into the position actually held over each bar (the shared execution plan)."""
+def build_positions(sig, cfg, funding=None):
+    """Build the shared execution plan; when available, flat-before-funding uses actual cached settlement times."""
     out = sig.copy()
     t = out["target"].astype(int)
     mode = cfg["execution"]["position_mode"]
@@ -422,9 +432,18 @@ def build_positions(sig, cfg):
     if fb["enabled"]:
         bar = pd.Timedelta(minutes=TF_MINUTES[cfg["data"]["timeframe"]])
         end = out.index.tz_convert("UTC") + bar
-        for m in range(fb["bars_before"]):
-            ts = end + m * bar
-            flat |= np.asarray(ts.hour.isin(fb["funding_hours_utc"]) & (ts.minute == 0))
+        if funding is not None and len(funding):
+            settlement_times = pd.DatetimeIndex(funding.index)
+            if cfg["costs"]["funding"]["mode"] == "cached_with_fallback":
+                fallback_times = end[(end.hour.isin(fb["funding_hours_utc"])) & (end.minute == 0)]
+                settlement_times = settlement_times.union(fallback_times)
+            for m in range(fb["bars_before"]):
+                ts = end + m * bar
+                flat |= np.asarray(ts.isin(settlement_times))
+        else:
+            for m in range(fb["bars_before"]):
+                ts = end + m * bar
+                flat |= np.asarray(ts.hour.isin(fb["funding_hours_utc"]) & (ts.minute == 0))
     pos = pos.where(~flat, 0)
     out["exec_pos"] = pos.astype(int)
     out["flat_window"] = flat
@@ -432,9 +451,10 @@ def build_positions(sig, cfg):
 
 
 def prepare(cfg, data_dir=DATA_DIR):
-    """Single entry point both runners use: data -> signals -> execution plan, plus funding series."""
+    """Single entry point: load funding first, then build the execution plan around actual settlement times."""
     df, htf = load_data(cfg, data_dir)
-    return build_positions(build_signals(df, htf, cfg), cfg), load_funding(cfg, data_dir)
+    funding = load_funding(cfg, data_dir)
+    return build_positions(build_signals(df, htf, cfg), cfg, funding=funding), funding
 
 
 # --------------------------------------------------------------- simulator
@@ -442,21 +462,74 @@ TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "n
               "pnl", "return", "bars_held", "exit_reason"]
 
 
+MAX_FUNDING_INTERVAL = pd.Timedelta(hours=8)
+
+
+def _validate_funding_coverage(bidx, funding):
+    """Fail closed unless cached settlements bracket the run and have no >8h gaps."""
+    if funding is None or not len(funding):
+        raise DataError("funding mode cached_required needs a non-empty funding series")
+    if funding.name != "realized_rate":
+        raise DataError("funding mode cached_required requires a realized_rate series from the funding cache")
+    index = pd.DatetimeIndex(funding.index)
+    if index.tz is None or not index.is_monotonic_increasing or index.has_duplicates:
+        raise DataError("strict funding history must have unique, ordered UTC settlement timestamps")
+    values = funding.to_numpy(float)
+    if not np.isfinite(values).all():
+        raise DataError("strict funding history contains non-finite rates")
+
+    start, end = bidx[0], bidx[-1]
+    after = index[index >= start]
+    before = index[index <= end]
+    if not len(after) or after[0] > start + MAX_FUNDING_INTERVAL:
+        raise DataError("strict funding history does not cover the start of the requested backtest window")
+    if not len(before) or before[-1] < end - MAX_FUNDING_INTERVAL:
+        raise DataError("strict funding history does not cover the end of the requested backtest window")
+
+    left = max(0, index.searchsorted(start, side="left") - 1)
+    right = min(len(index), index.searchsorted(end, side="right") + 1)
+    relevant = index[left:right]
+    if len(relevant) > 1 and (relevant[1:] - relevant[:-1] > MAX_FUNDING_INTERVAL).any():
+        raise DataError("strict funding history contains a gap longer than eight hours")
+
+    in_window = index[(index >= start) & (index <= end)]
+    if len(in_window) and not in_window.isin(bidx).all():
+        raise DataError("funding settlement timestamps must align exactly with execution bar boundaries")
+    return True
+
+
 def _funding_by_boundary(bidx, cfg, funding):
-    """Rate applied at each boundary (0 where nothing settles) and the share of settlements with data."""
+    """Apply actual cached settlement timestamps; 00/08/16 remains the fallback reference schedule."""
     mode = cfg["costs"]["funding"]["mode"]
     n = len(bidx)
     rates = np.zeros(n)
     if mode == "none":
         return rates, None
-    settle = np.asarray(bidx.hour.isin(FUNDING_SETTLEMENT_HOURS_UTC) & (bidx.minute == 0))
-    if not settle.any():
-        return rates, None
+
     have = funding if funding is not None and len(funding) else pd.Series(dtype=float, index=bidx[:0])
-    vals = have.reindex(bidx[settle])
+    if mode == "cached_required":
+        _validate_funding_coverage(bidx, have)
+        in_window = have.loc[(have.index >= bidx[0]) & (have.index <= bidx[-1])]
+        if len(in_window):
+            rates[bidx.get_indexer(in_window.index)] = in_window.to_numpy(float)
+        return rates, 1.0
+
+    # Apply every actual settlement timestamp, including instruments on 1/2/4/6-hour schedules.
+    in_window = have.loc[(have.index >= bidx[0]) & (have.index <= bidx[-1])]
+    if len(in_window):
+        if not in_window.index.isin(bidx).all():
+            raise DataError("funding settlement timestamps must align exactly with execution bar boundaries")
+        rates[bidx.get_indexer(in_window.index)] = in_window.to_numpy(float)
+
+    # Keep the historical coverage metric comparable: it measures the standard 8-hour reference schedule.
+    standard = np.asarray(bidx.hour.isin(FUNDING_SETTLEMENT_HOURS_UTC) & (bidx.minute == 0))
+    if not standard.any():
+        return rates, None
+    vals = have.reindex(bidx[standard])
     covered = vals.notna().to_numpy()
-    fallback = cfg["costs"]["funding"]["fallback_rate_per_8h"] if mode == "cached_with_fallback" else 0.0
-    rates[settle] = np.where(covered, vals.fillna(0.0).to_numpy(), fallback)
+    if mode == "cached_with_fallback":
+        fallback = cfg["costs"]["funding"]["fallback_rate_per_8h"]
+        rates[standard] = np.where(covered, vals.fillna(0.0).to_numpy(), fallback)
     return rates, float(covered.mean())
 
 

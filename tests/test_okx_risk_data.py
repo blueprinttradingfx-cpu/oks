@@ -74,6 +74,8 @@ def test_fetch_mark_range_rejects_gaps_and_missing_start():
 
 def test_parse_funding_preserves_realized_rate_and_sorts():
     df = risk.parse_funding([funding_row(T0 + 8 * 3_600_000), funding_row(T0)])
+    with pytest.raises(ValueError, match="must include fundingTime, fundingRate and realizedRate"):
+        risk.parse_funding([{"fundingTime": str(T0), "fundingRate": "0.0001"}])
     assert df["funding_time_utc"].tolist() == ["2026-01-01T00:00:00Z", "2026-01-01T08:00:00Z"]
     assert df.loc[0, "funding_rate"] == pytest.approx(0.0001)
     assert df.loc[0, "realized_rate"] == pytest.approx(0.00009)
@@ -87,7 +89,15 @@ def test_fetch_funding_range_pages_backwards_and_deduplicates():
     calls = []
     df = risk.fetch_funding_range(funding_pager(ts, calls=calls), ts[0], ts[-1] + 1)
     assert len(df) == len(ts)
-    assert calls[0] == ts[-1] + 1
+    assert calls[0] == ts[-1] + 2
+
+
+def test_fetch_funding_range_includes_settlement_at_end_boundary():
+    end = T0 + 8 * 3_600_000
+    df = risk.fetch_funding_range(funding_pager([T0, end]), T0, end)
+    assert df["funding_time_utc"].tolist() == [
+        "2026-01-01T00:00:00Z", "2026-01-01T08:00:00Z"
+    ]
 
 
 def test_fetch_funding_range_fails_if_requested_start_is_older_than_available_history():

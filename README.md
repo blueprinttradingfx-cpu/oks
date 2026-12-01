@@ -153,3 +153,19 @@ not model OKX tiered maintenance margin, mark-price intrabar path, actual liquid
 depth or exact exchange fill price. It is a better trigger input than using last-traded OHLC as a mark-price
 substitute, but it is **not exchange-accurate**. VectorBT does not support either margin proxy; run
 `python run_all.py --engines quant_lab` for such a config.
+
+
+## Funding settlement handling
+
+Cached funding records are now applied at their actual UTC `funding_time_utc` values, rather than assuming every
+instrument settles only at 00:00, 08:00 and 16:00. The `flat_before_funding` execution window also uses cached
+settlement timestamps when a funding cache is available. The standard 00/08/16 schedule remains the fallback
+reference for legacy configurations and `cached_with_fallback`.
+
+Funding modes:
+- `none`: ignore funding.
+- `cached_when_available`: apply available cached settlements; missing data is not charged.
+- `cached_with_fallback`: apply cached events and use the configured fallback rate at missing standard 8-hour reference settlements.
+- `cached_required`: require a cache containing realised settlement rates (not just estimated fundingRate) and fail the simulation unless the requested window is bracketed by records, timestamps align with bar boundaries, and no gap exceeds eight hours.
+
+For funding-sensitive validation, prefer `cached_required`. Its eight-hour continuity check is a conservative data-integrity gate, not proof that every shorter 1/2/4/6-hour event was captured: a missing 4-hour event can be indistinguishable from a legitimate 8-hour interval in the historical endpoint response. The funding fetcher includes a settlement exactly at the requested `--end` boundary because the simulator can charge funding at the final execution boundary; mark-candle ranges remain end-exclusive. The existing `funding_coverage` metric remains measured against the standard 8-hour reference schedule for non-strict modes. VectorBT reports funding as not modeled and rejects `cached_required`, which it cannot satisfy; use `quant_lab` for funding-sensitive results.

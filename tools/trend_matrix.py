@@ -26,8 +26,9 @@ def main():
                 c["signals"]["slow_ema"] *= scale
                 c["signals"]["higher_timeframe"]["require_alignment"] = bias
                 df, htf = E.load_data(c)
-                plan = E.build_positions(E.build_signals(df, htf, c), c)
-                m = E.simulate(plan, c, E.load_funding(c))[0]
+                fund = E.load_funding(c)
+                plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
+                m = E.simulate(plan, c, fund)[0]
                 z = copy.deepcopy(c)
                 z["costs"]["fee_per_side"] = z["costs"]["slippage_per_side"] = 0.0
                 g = E.simulate(plan, z)[0]

@@ -60,7 +60,7 @@ def _run_window(base, df, raw, atr, a, b, funding, cell, mark=None):
     )
     segment = df.iloc[a:b].copy()
     segment["target"] = target
-    plan = E.build_positions(segment, c)
+    plan = E.build_positions(segment, c, funding=funding)
     # build_positions shifts within this segment, so its first execution bar is flat.
     return E.simulate(plan, c, funding, mark=mark.loc[segment.index] if mark is not None else None)
 

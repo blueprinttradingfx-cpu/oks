@@ -33,7 +33,7 @@ def main():
             c = copy.deepcopy(base)
             if kind == "lock":
                 c["exits"].update(atr_period=96, giveback_atr=float(a), giveback_frac=g)
-            plan = E.build_positions(E.build_signals(df, htf, c), c)
+            plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
             m = E.simulate(plan, c, fund)[0]
             s = copy.deepcopy(c)
             s["costs"]["fee_per_side"] = s["costs"]["slippage_per_side"] = 0.0005

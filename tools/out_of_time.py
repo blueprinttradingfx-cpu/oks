@@ -41,7 +41,7 @@ def monthly_positive(eq):
     return int(sum(r > 0 for r in returns)), len(returns)
 
 
-def _test_plan(cfg, df, htf, start, end):
+def _test_plan(cfg, df, htf, start, end, funding=None):
     """Warm indicators on pre-test history, but reset stateful exits and execution at test start."""
     raw_cfg = copy.deepcopy(cfg)
     raw_cfg["exits"].update(stop_atr=None, trail_atr=None, max_hold_bars=None,
@@ -86,7 +86,7 @@ def _test_plan(cfg, df, htf, start, end):
     )
     segment = df.iloc[a:b].copy()
     segment["target"] = target
-    return E.build_positions(segment, c)
+    return E.build_positions(segment, c, funding=funding)
 
 
 def main():
@@ -115,8 +115,8 @@ def main():
             cfg["data"].update(start=(start - pd.Timedelta(days=a.warmup_days)).isoformat(),
                                end=end.isoformat())
             df, htf = E.load_data(cfg, a.data_dir)
-            plan = _test_plan(cfg, df, htf, start, end)
             fund = E.load_funding(cfg, a.data_dir)
+            plan = _test_plan(cfg, df, htf, start, end, funding=fund)
             mark = (E.load_mark_data(cfg, a.data_dir, expected_index=plan.index)
                     if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
             metrics, _, eq = E.simulate(plan, cfg, fund, mark=mark)
