@@ -12,8 +12,8 @@ Conventions (all tested in tests/test_engine.py):
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
 * Leverage > 1 requires an explicit margin model. The fixed-MMR proxies use a fixed maintenance-margin rate
-  and liquidation fee; the mark-price variant uses mark OHLC for triggering but traded OHLC for fill estimates. Neither is an OKX mark-price,
-  tiered-margin or exact exchange liquidation model.
+  and liquidation fee; the mark-price variant uses mark OHLC for triggering but traded OHLC for fill estimates.
+  Neither proxy reproduces OKX tiered margin, account rules or exact exchange liquidation.
 """
 from __future__ import annotations
 
