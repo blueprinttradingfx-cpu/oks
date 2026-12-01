@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import platform
 import warnings
 from pathlib import Path
@@ -78,7 +79,7 @@ _DEFAULTS = {
                   "pyramiding": False,
                   "flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0, 8, 16]}},
     "risk": {"position_sizing": "equity_fraction", "margin_model": "none",
-             "maintenance_margin_rate": 0.005},
+             "maintenance_margin_rate": 0.005, "margin_spec_dir": "risk_specs"},
     "costs": {"liquidation_fee_rate": 0.005,
               "funding": {"mode": "none", "fallback_rate_per_8h": 0.0}},
     "validation": {"data_source": "local_okx_cache", "out_of_sample_fraction": 0.3},
@@ -234,13 +235,16 @@ def validate_config(raw):
         errors.append("'execution.flat_before_funding.funding_hours_utc' must be a non-empty list of hours 0-23")
 
     one_of("risk.position_sizing", {"equity_fraction"})
-    one_of("risk.margin_model", {"none", "fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"})
+    one_of("risk.margin_model", {"none", "fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy",
+                                 "okx_isolated_tiered_mark_proxy"})
+    if not isinstance(cfg["risk"]["margin_spec_dir"], str) or not cfg["risk"]["margin_spec_dir"].strip():
+        errors.append("'risk.margin_spec_dir' must be a non-empty path string")
     num("risk.equity_fraction", 0, 1, lo_incl=False)
     num("risk.initial_equity", 0, lo_incl=False)
     num("risk.maintenance_margin_rate", 0, 1, lo_incl=False, hi_incl=False)
     if (isinstance(e["leverage"], (int, float)) and not isinstance(e["leverage"], bool)
             and e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none"):
-        errors.append("'risk.margin_model' must be a fixed-MMR proxy when execution.leverage > 1")
+        errors.append("'risk.margin_model' must be a supported margin proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
