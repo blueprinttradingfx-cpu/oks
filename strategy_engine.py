@@ -243,7 +243,7 @@ def validate_config(raw):
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
-    one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback"})
+    one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback", "cached_required"})
     num("costs.funding.fallback_rate_per_8h")
     num("validation.out_of_sample_fraction", 0, 1, hi_incl=False)
 
@@ -344,6 +344,8 @@ def load_funding(cfg, data_dir=DATA_DIR):
         return empty
     files = sorted(Path(data_dir).glob(f"{cfg['data']['instrument']}_funding_*.csv.gz"))
     if not files:
+        if cfg["costs"]["funding"]["mode"] == "cached_required":
+            raise DataError("funding mode cached_required needs a funding cache; missing history is not treated as zero")
         return empty
     x = pd.concat([pd.read_csv(f, compression="gzip") for f in files])
     x["funding_time_utc"] = pd.to_datetime(x["funding_time_utc"], utc=True)
@@ -352,6 +354,8 @@ def load_funding(cfg, data_dir=DATA_DIR):
     s.index = _ns_utc_index(s.index)
     if s.index.has_duplicates:
         raise DataError("duplicate funding timestamps")
+    if not np.isfinite(s.to_numpy(float)).all():
+        raise DataError("funding cache contains non-finite realised rates")
     return s
 
 
@@ -407,7 +411,7 @@ def build_signals(df, htf, cfg):
     return out
 
 
-def build_positions(sig, cfg):
+def build_positions(sig, cfg, funding=None):
     """Turn per-bar targets into the position actually held over each bar (the shared execution plan)."""
     out = sig.copy()
     t = out["target"].astype(int)
@@ -422,9 +426,15 @@ def build_positions(sig, cfg):
     if fb["enabled"]:
         bar = pd.Timedelta(minutes=TF_MINUTES[cfg["data"]["timeframe"]])
         end = out.index.tz_convert("UTC") + bar
-        for m in range(fb["bars_before"]):
-            ts = end + m * bar
-            flat |= np.asarray(ts.hour.isin(fb["funding_hours_utc"]) & (ts.minute == 0))
+        if funding is not None and len(funding):
+            settlement_times = pd.DatetimeIndex(funding.index)
+            for m in range(fb["bars_before"]):
+                ts = end + m * bar
+                flat |= np.asarray(ts.isin(settlement_times))
+        else:
+            for m in range(fb["bars_before"]):
+                ts = end + m * bar
+                flat |= np.asarray(ts.hour.isin(fb["funding_hours_utc"]) & (ts.minute == 0))
     pos = pos.where(~flat, 0)
     out["exec_pos"] = pos.astype(int)
     out["flat_window"] = flat
@@ -434,7 +444,8 @@ def build_positions(sig, cfg):
 def prepare(cfg, data_dir=DATA_DIR):
     """Single entry point both runners use: data -> signals -> execution plan, plus funding series."""
     df, htf = load_data(cfg, data_dir)
-    return build_positions(build_signals(df, htf, cfg), cfg), load_funding(cfg, data_dir)
+    funding = load_funding(cfg, data_dir)
+    return build_positions(build_signals(df, htf, cfg), cfg, funding=funding), funding
 
 
 # --------------------------------------------------------------- simulator
