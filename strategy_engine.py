@@ -356,7 +356,10 @@ def load_funding(cfg, data_dir=DATA_DIR):
     s = x.set_index("funding_time_utc")[col].astype(float).sort_index()
     s.index = _ns_utc_index(s.index)
     if s.index.has_duplicates:
-        raise DataError("duplicate funding timestamps")
+        for ts, group in s.groupby(level=0):
+            if group.nunique(dropna=False) > 1:
+                raise DataError(f"conflicting duplicate realised funding rates at {ts.isoformat()}")
+        s = s[~s.index.duplicated(keep="last")]
     if not np.isfinite(s.to_numpy(float)).all():
         raise DataError("funding cache contains non-finite realised rates")
     return s
