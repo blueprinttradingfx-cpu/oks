@@ -61,8 +61,8 @@ def test_rolling_correlations_are_pairwise_and_omit_incomplete_windows():
     assert len(result) == 3 * 3  # three pairs, three complete rolling windows each
     btc_sol = result[(result["asset_a"] == "BTC") & (result["asset_b"] == "SOL")]
     btc_xrp = result[(result["asset_a"] == "BTC") & (result["asset_b"] == "XRP")]
-    assert (btc_sol["daily_return_correlation"] == pytest.approx(1.0)).all()
-    assert (btc_xrp["daily_return_correlation"] == pytest.approx(-1.0)).all()
+    assert btc_sol["daily_return_correlation"].to_list() == pytest.approx([1.0] * 3)
+    assert btc_xrp["daily_return_correlation"].to_list() == pytest.approx([-1.0] * 3)
     assert result["window_days"].eq(3).all()
 
 
