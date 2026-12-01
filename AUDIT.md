@@ -326,4 +326,28 @@ Raw output: `results/execution_cost_sensitivity.csv`. The slippage inputs are fi
 
 The portfolio proxy allocates 25% of initial capital to each independent strategy/instrument sleeve and holds those weights without periodic rebalancing. Daily return correlations are calculated from normalized sleeve equity curves. This is not a multi-instrument margin account: there is no cross-margin/netting, dynamic risk weighting, funding, or intraday portfolio-level drawdown aggregation.
 
-Outputs are `results/portfolio_metrics_2026.csv` and `results/portfolio_correlation_2026.csv`. Results are pending the CI run; do not infer diversification benefit until the correlation and portfolio metrics are reviewed.
+CI run 46601753606 passed the regression suite and all four research runners. Results are recorded in `results/portfolio_metrics_2026.csv` and `results/portfolio_correlation_2026.csv`.
+
+### Static equal-weight portfolio results
+
+| Frozen strategy | BTC | SOL | BNB | XRP | 4-asset return | Daily MDD | Daily Sharpe |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Breakout slow + giveback | +33.5% | +11.5% | +7.3% | -38.9% | **+3.4%** | -12.0% | 0.33 |
+| Breakout slow baseline | +7.2% | +3.9% | -9.7% | -22.6% | -5.3% | -17.4% | -0.11 |
+| Breakout conservative + giveback | +4.4% | -2.5% | -7.8% | -28.5% | -8.6% | -15.7% | -0.88 |
+| Breakout conservative baseline | +1.7% | +17.1% | -17.5% | -13.7% | -3.1% | -20.5% | -0.02 |
+
+The slow breakout giveback portfolio was positive (+3.4%) and had lower daily drawdown than its baseline in this period. However, XRP lost 38.9%, which erased much of the gains from BTC, SOL and BNB. The conservative giveback portfolio underperformed its baseline despite having lower average cross-asset correlation.
+
+### Average off-diagonal daily return correlations
+
+| Strategy | Average pairwise correlation |
+|---|---:|
+| Breakout slow + giveback | 0.323 |
+| Breakout slow baseline | 0.561 |
+| Breakout conservative + giveback | 0.238 |
+| Breakout conservative baseline | 0.553 |
+
+Lower correlation did not automatically translate into better returns: the conservative giveback portfolio had the lowest average correlation but still lost 8.6%.
+
+Interpretation limits: only nine months of 2026 data; funding disabled; fixed 25% initial sleeve weights; no periodic rebalancing, cross-margin/netting or intraday portfolio liquidation. This is a useful diversification screen, not a validated multi-asset trading portfolio and not a 2025 temporal out-of-time test.
