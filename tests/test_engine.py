@@ -184,8 +184,9 @@ def test_flat_before_funding_uses_actual_cached_settlement_times():
     df = frame([100] * 8, target=[1] * 8, start="2026-01-02 03:00")
     series = pd.Series([0.001], index=pd.DatetimeIndex(["2026-01-02 04:00"], tz="UTC"))
     p = eng.build_positions(df, c, funding=series)
-    assert p.loc["2026-01-02 03:45", "flat_window"]
-    assert p.loc["2026-01-02 03:45", "exec_pos"] == 0
+    boundary_bar = pd.Timestamp("2026-01-02 03:45", tz="UTC")
+    assert p.loc[boundary_bar, "flat_window"]
+    assert p.loc[boundary_bar, "exec_pos"] == 0
 
 
 def test_cached_required_rejects_missing_funding_cache(tmp_path):
