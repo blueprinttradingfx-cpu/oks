@@ -419,7 +419,7 @@ The regime classifier is lagged; the scored day's return cannot influence that d
 is descriptive and does not optimize parameters or allocations. CI is configured to generate the report and
 upload it with the other validation artifacts. No new performance result is claimed until the workflow completes.
 
-Direct-to-main workflow note: CI now also runs on pushes to `main`, matching the repository's direct-commit workflow.
+Direct-to-main workflow note (superseded 2026-12-02): automatic push and pull-request workflow triggers have been disabled at the owner's request. The workflow is now manual-dispatch only to conserve GitHub Actions minutes on the Free tier. Do not describe new commits as CI-validated unless the owner explicitly runs the workflow.
 
 
 ## Prospective OKX order-book capture and depth replay (2026-12-02)
@@ -442,4 +442,4 @@ changes; the 100ms interval is a nominal publication cadence, not a guarantee of
 
 ## Multi-instrument order-book capture extension (2026-12-02)
 
-Extended the prospective `books5` collector to subscribe to multiple linear USDT swaps on one public WebSocket connection. The CLI accepts repeated `--inst` arguments and stores all instrument snapshots in one gzip JSONL stream; replay retains instrument identity for downstream per-symbol grouping. Added a regression test for multi-instrument subscription parsing. This improves capture efficiency but does not change the top-five depth, contract-unit, or execution-model limitations. CI validation is running; no passing status is claimed yet.
+Extended the prospective `books5` collector to subscribe to multiple linear USDT swaps on one public WebSocket connection. The CLI accepts repeated `--inst` arguments and stores all instrument snapshots in one gzip JSONL stream; replay retains instrument identity for downstream per-symbol grouping. Added a regression test for multi-instrument subscription parsing. A follow-up hardens replay by validating instrument identity, timestamp, book ordering/crossing, midpoint and spread against the captured levels before calculating slippage. Added malformed-snapshot regression tests. The replay's fixed contract count is instrument-specific because contract values and multipliers differ; it must not be used as an equal-notional cross-asset comparison. No CI run is claimed: workflow triggers are manual-only at the owner's request, and these changes have not been validated by a new Actions run.
