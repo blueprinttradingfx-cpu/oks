@@ -241,7 +241,7 @@ def validate_config(raw):
     if e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none":
         errors.append("'risk.margin_model' must be fixed_mmr_candle_proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
-    num("costs.slippage_per_side", 0)
+    num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
     one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback"})
     num("costs.funding.fallback_rate_per_8h")
