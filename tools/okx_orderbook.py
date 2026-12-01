@@ -62,9 +62,11 @@ def parse_books5_message(message, expected_inst=None):
             raise OrderBookDataError(f"OKX subscription error: {message}")
         return None
     arg = message.get("arg") or {}
-    if arg.get("channel") != "books5":
+    if not isinstance(arg, dict) or arg.get("channel") != "books5":
         return None
     inst = arg.get("instId")
+    if not isinstance(inst, str) or not inst.strip() or inst != inst.strip():
+        raise OrderBookDataError("books5 instrument id must be a non-empty, trimmed string")
     if expected_inst and inst not in (expected_inst if isinstance(expected_inst, (set, list, tuple)) else {expected_inst}):
         raise OrderBookDataError(f"unexpected instrument: {inst!r}")
     data = message.get("data")
