@@ -31,11 +31,11 @@ SCENARIOS = [
 ]
 
 
-def run_scenario(plan, cfg, funding, fee, slippage):
+def run_scenario(plan, cfg, funding, fee, slippage, mark=None):
     c = copy.deepcopy(cfg)
     c["costs"]["fee_per_side"] = float(fee)
     c["costs"]["slippage_per_side"] = float(slippage)
-    return E.simulate(plan, c, funding)[0]
+    return E.simulate(plan, c, funding, mark=mark)[0]
 
 
 def main():
@@ -47,8 +47,10 @@ def main():
     for name, relative_path in STRATEGIES.items():
         cfg = E.load_config(ROOT / relative_path)
         plan, funding = E.prepare(cfg, a.data_dir)
+        mark = (E.load_mark_data(cfg, a.data_dir, expected_index=plan.index)
+                if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
         for scenario, fee, slippage in SCENARIOS:
-            m = run_scenario(plan, cfg, funding, fee, slippage)
+            m = run_scenario(plan, cfg, funding, fee, slippage, mark=mark)
             row = {
                 "strategy": name, "scenario": scenario,
                 "fee_per_side": fee, "slippage_per_side": slippage,
