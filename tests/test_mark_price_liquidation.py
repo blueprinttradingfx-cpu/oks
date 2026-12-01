@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 import strategy_engine as E
-from helpers import cfg, frame
+from helpers import cfg, frame, write_candles
 from tools.okx_risk_data import write_cache
 
 
@@ -17,11 +17,13 @@ def _mark_frame(index, low=99.0, high=101.0):
 
 
 def _mark_config(**sections):
-    return E.validate_config(cfg(
+    raw = cfg(
         execution={"leverage": 10},
         risk={"margin_model": "fixed_mmr_mark_candle_proxy", "maintenance_margin_rate": 0.005},
-        **sections,
-    ))
+    )
+    for section, values in sections.items():
+        raw[section].update(values)
+    return E.validate_config(raw)
 
 
 def test_mark_price_proxy_requires_matching_mark_data():
@@ -71,9 +73,9 @@ def test_mark_price_loader_requires_exact_confirmed_coverage(tmp_path):
     rows = []
     for ts in df.index[:3]:
         ms = int(ts.value // 1_000_000)
-        rows.append([str(ms), "100", "101", "99", "100", "1"])
+        iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows.append([str(ms), iso, "100", "101", "99", "100", "1"])
     cached = pd.DataFrame(rows, columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"])
-    cached["timestamp_utc"] = pd.to_datetime(cached["ts_ms"], unit="ms", utc=True).dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     write_cache(cached, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
     with pytest.raises(E.DataError, match="does not exactly cover"):
         E.load_mark_data(c, tmp_path, expected_index=df.index)
@@ -89,6 +91,10 @@ def test_mark_price_loader_and_data_fingerprint_use_exact_mark_cache(tmp_path):
     cached = pd.DataFrame(rows, columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"])
     cached["timestamp_utc"] = pd.to_datetime(cached["ts_ms"], unit="ms", utc=True).dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     write_cache(cached, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
+    ts = df.index[0].strftime("%Y-%m-%dT%H:%M:%SZ")
+    row = [(ts, 100, 101, 99, 100, 1)]
+    write_candles(tmp_path / "BTC-USDT-SWAP_15m_2026.csv.gz", row)
+    write_candles(tmp_path / "BTC-USDT-SWAP_1H_2026.csv.gz", row)
     mark = E.load_mark_data(c, tmp_path, expected_index=df.index)
     assert mark.index.equals(df.index)
     assert "BTC-USDT-SWAP_mark_15m_2026.csv.gz" in E.data_fingerprint(c, tmp_path)
