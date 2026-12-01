@@ -1,5 +1,6 @@
 """Tests for the isolated linear-USDT tiered mark-price liquidation proxy."""
 from decimal import Decimal
+import json
 
 import pandas as pd
 import pytest
@@ -69,9 +70,9 @@ def test_load_margin_spec_rejects_wrong_instrument_margin_mode_and_historical_sn
     assert spec["tdMode"] == "isolated"
 
     path = tmp_path / "risk_specs" / "BTC-USDT-SWAP_isolated_risk_spec.json"
-    raw = __import__("json").loads(path.read_text())
+    raw = json.loads(path.read_text())
     raw["tdMode"] = "cross"
-    path.write_text(__import__("json").dumps(raw))
+    path.write_text(json.dumps(raw))
     with pytest.raises(E.DataError, match="requires an isolated"):
         E.load_margin_spec(c, tmp_path)
 
@@ -169,3 +170,35 @@ def test_data_fingerprint_includes_tier_snapshot(tmp_path):
     write_cache(mark_cache, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
     hashes = E.data_fingerprint(c, tmp_path)
     assert "BTC-USDT-SWAP_isolated_risk_spec.json" in hashes
+
+
+
+def test_quant_lab_runner_loads_and_fingerprints_tier_snapshot(tmp_path):
+    import quant_lab_runner
+    from helpers import write_candles
+    from tools.okx_risk_data import write_cache
+
+    c = tiered_config()
+    df = frame([100] * 4, target=[0, 0, 0, 0])
+    write_spec(tmp_path, c)
+    rows = [
+        (ts.strftime("%Y-%m-%dT%H:%M:%SZ"), 100, 101, 99, 100, 1)
+        for ts in df.index
+    ]
+    write_candles(tmp_path / "BTC-USDT-SWAP_15m_2026.csv.gz", rows)
+    htf_rows = [
+        ((df.index[0] + pd.Timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+         100, 101, 99, 100, 1)
+        for i in range(4)
+    ]
+    write_candles(tmp_path / "BTC-USDT-SWAP_1H_2026.csv.gz", htf_rows)
+    mark_cache = pd.DataFrame(
+        [[str(int(ts.value // 1_000_000)), ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+          "100", "101", "99", "100", "1"] for ts in df.index],
+        columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"],
+    )
+    write_cache(mark_cache, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
+
+    metrics, _, _ = quant_lab_runner.run(c, data_dir=tmp_path, write=False)
+    assert metrics["margin_spec_retrieved_at_utc"] == "2026-12-01T00:00:00+00:00"
+    assert "BTC-USDT-SWAP_isolated_risk_spec.json" in metrics["run_info"]["data_sha256"]
