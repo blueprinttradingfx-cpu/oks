@@ -46,6 +46,9 @@ def test_parse_margin_spec_rejects_inverse_or_non_usdt_contracts():
     inverse = {**INSTRUMENT, "ctType": "inverse", "settleCcy": "BTC"}
     with pytest.raises(ValueError, match="only linear USDT-settled"):
         spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [inverse], TIERS)
+    wrong_value_currency = {**INSTRUMENT, "ctValCcy": "USDT"}
+    with pytest.raises(ValueError, match="does not match base currency"):
+        spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [wrong_value_currency], TIERS)
 
 
 def test_parse_margin_spec_rejects_missing_instrument_or_tiers():
