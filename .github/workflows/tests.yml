@@ -1,8 +1,6 @@
 name: Python tests
 
 on:
-  push:
-    branches: [main, "audit/**"]
   pull_request:
   workflow_dispatch:
 
