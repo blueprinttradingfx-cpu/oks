@@ -8,7 +8,7 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 
 - The `fixed_mmr_mark_candle_proxy` now uses mark-price OHLC for its trigger, but still applies a single fixed maintenance-margin rate and estimates liquidation fills from traded OHLC. Neither proxy reproduces OKX instrument-specific risk tiers, account-mode rules, liquidation latency, order-book fills or exact liquidation mechanics.
 - There is no historical order-book / trade replay model for spread, queue position, maker non-fills, partial fills, adverse selection, or market impact.
-- Funding coverage is incomplete for BTC and absent from the ETH/SOL/BNB/XRP holdout caches used in the recent studies.
+- Funding coverage remains incomplete for the existing research caches. The engine now supports actual settlement timestamps and a cached_required mode, but the OKX history endpoint is limited to about three months and an eight-hour maximum-gap check cannot prove that every shorter-interval settlement was captured.
 - 2025 historical candles could not be retrieved; the available cross-instrument tests cover only part of 2026.
 - There is no exchange account reconciliation, order-state machine, or verified kill-switch integration.
 
@@ -25,7 +25,7 @@ This repository is a research/backtesting lab. It must not be connected to a liv
    - Reconcile simulated fills against recorded market events; do not infer maker fills from OHLC candles.
 
 3. **Funding and data completeness**
-   - Require complete funding coverage for the paper period, or make missing coverage an explicit blocking error.
+   - Use cached_required for funding-sensitive runs, fetch a cache spanning the full paper period, and reconcile settlement counts against an independent authoritative source; the current eight-hour gap check alone is not enough to prove shorter-interval completeness.
    - Preserve raw-data hashes and exchange timestamps for every run.
 
 4. **Demo-account adapter only**
