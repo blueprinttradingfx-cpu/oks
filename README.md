@@ -166,6 +166,6 @@ Funding modes:
 - `none`: ignore funding.
 - `cached_when_available`: apply available cached settlements; missing data is not charged.
 - `cached_with_fallback`: apply cached events and use the configured fallback rate at missing standard 8-hour reference settlements.
-- `cached_required`: require a funding cache and fail the simulation unless the requested window is bracketed by records, timestamps align with bar boundaries, and no gap exceeds eight hours.
+- `cached_required`: require a cache containing realised settlement rates (not just estimated fundingRate) and fail the simulation unless the requested window is bracketed by records, timestamps align with bar boundaries, and no gap exceeds eight hours.
 
 For funding-sensitive validation, prefer `cached_required`. Its eight-hour continuity check is a conservative data-integrity gate, not proof that every shorter 1/2/4/6-hour event was captured: a missing 4-hour event can be indistinguishable from a legitimate 8-hour interval in the historical endpoint response. The funding fetcher includes a settlement exactly at the requested `--end` boundary because the simulator can charge funding at the final execution boundary; mark-candle ranges remain end-exclusive. The existing `funding_coverage` metric remains measured against the standard 8-hour reference schedule for non-strict modes. VectorBT reports funding as not modeled and rejects `cached_required`, which it cannot satisfy; use `quant_lab` for funding-sensitive results.
