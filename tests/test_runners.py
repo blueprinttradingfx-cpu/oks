@@ -168,3 +168,11 @@ def test_vectorbt_rejects_fixed_mmr_liquidation_proxies_explicitly(model):
     c["risk"]["margin_model"] = model
     with pytest.raises(NotImplementedError, match="does not model"):
         vectorbt_runner.run(c, write=False)
+
+
+
+def test_vectorbt_rejects_funding_enabled_configs_explicitly():
+    c = _cfg()
+    c["costs"]["funding"]["mode"] = "cached_required"
+    with pytest.raises(NotImplementedError, match="does not model funding"):
+        vectorbt_runner.run(c, write=False)
