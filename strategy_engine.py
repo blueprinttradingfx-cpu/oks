@@ -809,9 +809,14 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
                     position_tier = _tier_for_contracts(contract_count, tiers)
                     leverage = Decimal(str(cfg["execution"]["leverage"]))
                     max_leverage = Decimal(str(position_tier["maxLever"]))
+                    tier_imr = Decimal(str(position_tier["imr"]))
                     if leverage > max_leverage:
                         raise DataError(
                             f"configured leverage {leverage} exceeds OKX tier {position_tier['tier']} maxLever {max_leverage}"
+                        )
+                    if Decimal("1") / leverage < tier_imr:
+                        raise DataError(
+                            f"configured leverage {leverage} does not meet OKX tier {position_tier['tier']} IMR {tier_imr}"
                         )
                     position_mmr = float(Decimal(str(position_tier["mmr"])))
                     N0 = float(contract_count * ct_val * ct_mult * Decimal(str(epx)))
