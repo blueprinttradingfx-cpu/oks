@@ -126,7 +126,7 @@ def test_tiered_model_uses_mark_price_for_unrealized_pnl_and_funding(tmp_path):
         low_values=[99, 99, 99, 104],
         close_values=[100, 100, 100, 105],
     )
-    funding = pd.Series([0.001], index=pd.DatetimeIndex([df.index[3]], tz="UTC"))
+    funding = pd.Series([0.001], index=pd.DatetimeIndex([df.index[3]]))
     metrics, trades, equity = E.simulate(
         E.build_positions(df, c), c, funding=funding, mark=mark, margin_spec=spec
     )
@@ -160,5 +160,12 @@ def test_data_fingerprint_includes_tier_snapshot(tmp_path):
     ts = "2026-01-01T00:00:00Z"
     write_candles(path, [(ts, 100, 101, 99, 100, 1)])
     write_candles(htf, [(ts, 100, 101, 99, 100, 1)])
+    from tools.okx_risk_data import write_cache
+    ms = int(pd.Timestamp(ts).value // 1_000_000)
+    mark_cache = pd.DataFrame(
+        [[str(ms), ts, "100", "101", "99", "100", "1"]],
+        columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"],
+    )
+    write_cache(mark_cache, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
     hashes = E.data_fingerprint(c, tmp_path)
     assert "BTC-USDT-SWAP_isolated_risk_spec.json" in hashes
