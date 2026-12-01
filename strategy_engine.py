@@ -306,7 +306,7 @@ def load_mark_data(cfg, data_dir=DATA_DIR, expected_index=None):
     d = cfg["data"]
     mark = _read_candles(_mark_files(data_dir, d["instrument"], d["timeframe"]),
                          TF_MINUTES[d["timeframe"]])
-    required = {"open", "high", "low", "close"}
+    required = {"open", "high", "low", "close", "confirm"}
     if not required.issubset(mark.columns):
         raise DataError(f"mark-price cache is missing columns: {sorted(required - set(mark.columns))}")
     values = mark[["open", "high", "low", "close"]].to_numpy(float)
