@@ -87,9 +87,9 @@ def test_mark_price_loader_and_data_fingerprint_use_exact_mark_cache(tmp_path):
     rows = []
     for ts in df.index:
         ms = int(ts.value // 1_000_000)
-        rows.append([str(ms), "100", "101", "99", "100", "1"])
+        iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows.append([str(ms), iso, "100", "101", "99", "100", "1"])
     cached = pd.DataFrame(rows, columns=["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"])
-    cached["timestamp_utc"] = pd.to_datetime(cached["ts_ms"], unit="ms", utc=True).dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     write_cache(cached, tmp_path, "BTC-USDT-SWAP", "mark", "2026", "15m")
     ts = df.index[0].strftime("%Y-%m-%dT%H:%M:%SZ")
     row = [(ts, 100, 101, 99, 100, 1)]
