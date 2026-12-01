@@ -118,7 +118,7 @@ def main():
             fund = E.load_funding(cfg, a.data_dir)
             plan = _test_plan(cfg, df, htf, start, end, funding=fund)
             mark = (E.load_mark_data(cfg, a.data_dir, expected_index=plan.index)
-                    if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+                    if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
             metrics, _, eq = E.simulate(plan, cfg, fund, mark=mark)
             stress_cfg = copy.deepcopy(cfg)
             stress_cfg["costs"]["fee_per_side"] = 0.0005
