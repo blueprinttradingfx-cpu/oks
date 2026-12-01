@@ -438,3 +438,8 @@ change remains pending; no local test pass is claimed.
 
 Official feed note: OKX documents `books5` as a public top-five snapshot feed with updates when the book
 changes; the 100ms interval is a nominal publication cadence, not a guarantee of a new message every 100ms.
+
+
+## Multi-instrument order-book capture extension (2026-12-02)
+
+Extended the prospective `books5` collector to subscribe to multiple linear USDT swaps on one public WebSocket connection. The CLI accepts repeated `--inst` arguments and stores all instrument snapshots in one gzip JSONL stream; replay retains instrument identity for downstream per-symbol grouping. Added a regression test for multi-instrument subscription parsing. This improves capture efficiency but does not change the top-five depth, contract-unit, or execution-model limitations. CI validation is running; no passing status is claimed yet.
