@@ -433,7 +433,8 @@ This is a prospective data collection step, not a historical data recovery: it c
 order-book history. The top-five snapshot is insufficient to model full-depth impact, queue priority, maker
 fills, latency, hidden/RPI liquidity or order-induced book response. It must not be treated as a calibrated
 execution simulator. The existing fixed-bps cost stress remains the fallback until sufficient timestamped
-captures are accumulated and compared with actual fills.
+captures are accumulated and compared with actual fills. Automated test execution for this direct-to-main
+change remains pending; no local test pass is claimed.
 
 Official feed note: OKX documents `books5` as a public top-five snapshot feed with updates when the book
 changes; the 100ms interval is a nominal publication cadence, not a guarantee of a new message every 100ms.
