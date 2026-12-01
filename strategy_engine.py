@@ -294,6 +294,37 @@ def _candle_files(data_dir, instrument, tf):
     return files
 
 
+def _mark_files(data_dir, instrument, tf):
+    files = sorted(Path(data_dir).glob(f"{instrument}_mark_{tf}_*.csv.gz"))
+    if not files:
+        raise DataError(f"no mark-price file matching {instrument}_mark_{tf}_*.csv.gz in {data_dir}")
+    return files
+
+
+def load_mark_data(cfg, data_dir=DATA_DIR, expected_index=None):
+    """Load confirmed mark-price OHLC and optionally require exact candle-index alignment."""
+    d = cfg["data"]
+    mark = _read_candles(_mark_files(data_dir, d["instrument"], d["timeframe"]),
+                         TF_MINUTES[d["timeframe"]])
+    required = {"open", "high", "low", "close"}
+    if not required.issubset(mark.columns):
+        raise DataError(f"mark-price cache is missing columns: {sorted(required - set(mark.columns))}")
+    values = mark[["open", "high", "low", "close"]].to_numpy(float)
+    if not np.isfinite(values).all() or (values <= 0).any():
+        raise DataError("mark-price cache contains non-finite or non-positive OHLC values")
+    if (mark["high"] < mark[["open", "low", "close"]].max(axis=1)).any():
+        raise DataError("mark-price cache contains inconsistent high prices")
+    if (mark["low"] > mark[["open", "high", "close"]].min(axis=1)).any():
+        raise DataError("mark-price cache contains inconsistent low prices")
+    if expected_index is not None:
+        expected = pd.DatetimeIndex(expected_index)
+        mark = mark.reindex(expected)
+        if mark[["open", "high", "low", "close"]].isna().any().any():
+            raise DataError("mark-price cache does not exactly cover every traded candle in the execution plan")
+        mark.index = expected
+    return mark
+
+
 def load_data(cfg, data_dir=DATA_DIR):
     d = cfg["data"]
     df = _read_candles(_candle_files(data_dir, d["instrument"], d["timeframe"]), TF_MINUTES[d["timeframe"]])
