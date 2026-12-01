@@ -158,7 +158,7 @@ def main():
         base = E.load_config(ROOT / path)
         df, htf = E.load_data(base)
         mark = (E.load_mark_data(base, expected_index=df.index)
-                if base["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+                if base["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
         result = evaluate(base, df, htf, E.load_funding(base), train_days=a.train_days,
                           test_days=a.test_days, step_days=a.step_days, mark=mark)
         print(f"\n{name}: {len(result['folds'])} fold-reset test windows")
