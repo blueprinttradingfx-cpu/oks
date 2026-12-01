@@ -104,3 +104,13 @@ def test_out_of_time_rejects_candle_gaps_in_warmup_or_test():
         {"open": "first", "high": "max", "low": "min", "close": "last"})
     with pytest.raises(E.DataError, match="contain gaps"):
         oot._test_plan(base, broken, htf_broken, start, end)
+
+
+def test_out_of_time_rejects_a_truncated_test_end():
+    df, htf = _market()
+    base = _base()
+    start = df.index[60 * 96]
+    end = df.index[-1] + pd.Timedelta(minutes=30)
+    base["_warmup_days"] = 60
+    with pytest.raises(E.DataError, match="does not reach the requested end"):
+        oot._test_plan(base, df, htf, start, end)
