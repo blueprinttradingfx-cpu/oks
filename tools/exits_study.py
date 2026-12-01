@@ -30,7 +30,7 @@ def main():
         for label, ex in VARIANTS:
             c = copy.deepcopy(base)
             c["exits"].update(atr_period=96, **ex)
-            plan = E.build_positions(E.build_signals(df, htf, c), c)
+            plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
             m = E.simulate(plan, c, fund)[0]
             s = copy.deepcopy(c)
             s["costs"]["fee_per_side"] = s["costs"]["slippage_per_side"] = 0.0005
