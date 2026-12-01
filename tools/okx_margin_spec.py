@@ -10,7 +10,12 @@ from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
+import sys
 import urllib.parse
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from tools.okx_risk_data import _get_json
 
@@ -108,6 +113,9 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
 
 def fetch_margin_spec(inst_id, td_mode="isolated", base_url="https://www.okx.com", pause=0.25, retries=8):
     """Fetch instrument metadata, then the tier schedule for its instrument family."""
+    if td_mode not in {"isolated", "cross"}:
+        raise ValueError("td_mode must be isolated or cross")
+    base_url = base_url.rstrip("/")
     params = urllib.parse.urlencode({"instType": "SWAP", "instId": inst_id})
     instrument_payload = _get_json(
         f"{base_url}/api/v5/public/instruments?{params}", pause, retries
