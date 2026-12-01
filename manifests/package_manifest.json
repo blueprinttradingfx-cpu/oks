@@ -26,6 +26,9 @@
     "strategies/families/momentum_conservative.yaml",
     "strategies/families/momentum_fast.yaml",
     "strategies/families/momentum_slow.yaml",
+    "strategies/giveback/breakout_conservative.yaml",
+    "strategies/giveback/breakout_slow.yaml",
+    "strategies/giveback/ema_trend_15m_1h_conservative_noflat.yaml",
     "strategies/starters/ema_trend_15m_1h_altbias.yaml",
     "strategies/starters/ema_trend_15m_1h_conservative.yaml",
     "strategies/starters/ema_trend_15m_1h_fast.yaml",
@@ -37,13 +40,18 @@
   ],
   "data_is_local": true,
   "live_trading": false,
-  "version": "2.8.0",
+  "version": "2.12.0",
   "tests": "tests/ (pytest)",
   "notes": "Shared execution plan consumed by both engines; see AUDIT.md",
   "tools": [
     "tools/consistency_screen.py",
+    "tools/drawdown_report.py",
     "tools/exits_study.py",
+    "tools/giveback_grid.py",
+    "tools/giveback_walkforward.py",
     "tools/monthly_stability.py",
+    "tools/out_of_time.py",
+    "tools/reentry_study.py",
     "tools/starters_report.py",
     "tools/trend_matrix.py",
     "tools/turnover_sweep.py"
@@ -52,6 +60,8 @@
   "modules": [
     "strategy_engine.py",
     "signals.py",
-    "walkforward.py"
-  ]
+    "walkforward.py",
+    "okx_fetch.py"
+  ],
+  "validation_script": "run_validation.sh"
 }

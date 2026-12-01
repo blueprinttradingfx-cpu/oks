@@ -23,13 +23,13 @@ def monthly(path):
     return c["strategy_id"], r
 
 
-def main(dirs):
+def main(dirs, out_name="monthly_stability.csv"):
     rows = []
     for d in dirs:
         for p in sorted((ROOT / d).glob("*.yaml")):
             sid, r = monthly(p)
             rows.append((sid, r))
-    out = ROOT / "results" / "monthly_stability.csv"
+    out = ROOT / "results" / out_name
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["strategy"] + [t.strftime("%Y-%m") for t in rows[0][1].index])
@@ -41,4 +41,10 @@ def main(dirs):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["strategies/starters_noflat", "strategies/families"])
+    args = sys.argv[1:]
+    out_name = "monthly_stability.csv"
+    if "--out" in args:                      # e.g. --out monthly_stability_giveback.csv strategies/giveback
+        k = args.index("--out")
+        out_name = args[k + 1]
+        args = args[:k] + args[k + 2:]
+    main(args or ["strategies/starters_noflat", "strategies/families"], out_name)

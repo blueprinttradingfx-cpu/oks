@@ -57,7 +57,8 @@ _ALLOWED = {
     "signals": {"type": None,      # family parameters are added per signals.type (see signals.FAMILIES)
                 "higher_timeframe": {"fast_ema": None, "slow_ema": None, "require_alignment": None,
                                      "mode": None, "max_gap": None}},
-    "exits": {"atr_period": None, "stop_atr": None, "trail_atr": None, "max_hold_bars": None},
+    "exits": {"atr_period": None, "stop_atr": None, "trail_atr": None, "max_hold_bars": None,
+              "giveback_atr": None, "giveback_frac": None},
     "execution": {"signal_execution": None, "position_mode": None, "leverage": None, "pyramiding": None,
                   "flat_before_funding": {"enabled": None, "bars_before": None, "funding_hours_utc": None}},
     "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None},
@@ -70,7 +71,8 @@ _DEFAULTS = {
     "name": "",
     "signals": {"type": "ema_trend",
                 "higher_timeframe": {"require_alignment": True, "mode": "trend_follow", "max_gap": 0.01}},
-    "exits": {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None},
+    "exits": {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None,
+              "giveback_atr": None, "giveback_frac": None},
     "execution": {"signal_execution": "next_bar_open", "position_mode": "long_short", "leverage": 1,
                   "pyramiding": False,
                   "flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0, 8, 16]}},
@@ -200,10 +202,15 @@ def validate_config(raw):
     ex = cfg["exits"]
     if not (isinstance(ex["atr_period"], int) and not isinstance(ex["atr_period"], bool) and ex["atr_period"] >= 1):
         errors.append(f"'exits.atr_period' must be an integer >= 1, got {ex['atr_period']!r}")
-    for key in ("stop_atr", "trail_atr"):
+    for key in ("stop_atr", "trail_atr", "giveback_atr"):
         v = ex[key]
         if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0):
             errors.append(f"'exits.{key}' must be null or a number > 0, got {v!r}")
+    gf = ex["giveback_frac"]
+    if (ex["giveback_atr"] is None) != (gf is None):
+        errors.append("'exits.giveback_atr' and 'exits.giveback_frac' must be set together (or both null)")
+    elif gf is not None and (isinstance(gf, bool) or not isinstance(gf, (int, float)) or not 0 < gf < 1):
+        errors.append(f"'exits.giveback_frac' must be a number strictly between 0 and 1, got {gf!r}")
     mh = ex["max_hold_bars"]
     if mh is not None and not (isinstance(mh, int) and not isinstance(mh, bool) and mh >= 1):
         errors.append(f"'exits.max_hold_bars' must be null or an integer >= 1, got {mh!r}")
@@ -347,13 +354,15 @@ def build_signals(df, htf, cfg):
     raw = sg.FAMILIES[s["type"]].raw_target(out, s, long_ok, short_ok)
     out["raw_target"] = raw
     ex = cfg["exits"]
-    if ex["stop_atr"] is None and ex["trail_atr"] is None and ex["max_hold_bars"] is None:
+    if (ex["stop_atr"] is None and ex["trail_atr"] is None and ex["max_hold_bars"] is None
+            and ex["giveback_atr"] is None):
         out["target"] = raw
     else:
         a = (sg.atr(out["high"], out["low"], out["close"], ex["atr_period"]).to_numpy(float)
-             if (ex["stop_atr"] is not None or ex["trail_atr"] is not None) else np.full(len(out), np.nan))
+             if (ex["stop_atr"] is not None or ex["trail_atr"] is not None or ex["giveback_atr"] is not None)
+             else np.full(len(out), np.nan))
         out["target"] = sg.apply_exits(raw, out["close"].to_numpy(float), a, ex["stop_atr"], ex["trail_atr"],
-                                       ex["max_hold_bars"])
+                                       ex["max_hold_bars"], ex["giveback_atr"], ex["giveback_frac"])
     return out
 
 

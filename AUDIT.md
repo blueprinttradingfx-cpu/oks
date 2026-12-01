@@ -165,6 +165,58 @@ breakout conservative, breakout slow. The best of the rest passes 3 of 7 (EMA sl
 The tests are not independent (same year, same trades under different costs, the 5m run is the same idea rescaled)
 and the three passers are highly correlated, so this is a necessary screen, not evidence of a persistent edge.
 
+## Drawdown profile of the three passers (v2.9)
+`tools/drawdown_report.py`. Max drawdown (open-marked): EMA conservative -23.6% (Feb 6 -> Apr 7, recovered Jun 25),
+breakout slow -22.7% (Feb 6 -> May 26, never recovered), breakout conservative -21.2% (Aug 21 -> Nov 9, recovered Nov
+21); buy-and-hold -42.9% (never recovered). Marking each held bar at its adverse extreme adds only 0.1-0.2 points; the
+5 bp + 5 bp stress deepens it to -23.0% / -24.8% / -24.8%. They spend 54-62% of the year at least 10% below a prior
+peak and 8% (0% for breakout conservative) at least 20% below. Equity peaks were front-loaded: breakout slow has not
+made a new high since Feb 6 (293 days), and all three finish 7-9% below their latest peak. Unlevered notional only;
+leverage would scale these and liquidation is not modelled.
+
+## Out-of-time test, prepared (v2.10)
+No unseen-period data is in the package and the build sandbox cannot resolve www.okx.com or Binance hosts (GitHub
+works). Added `okx_fetch.py` (tested offline: parsing, backwards pagination, gap/tail/start checks, file layout that
+`load_data` reads) and `tools/out_of_time.py` (frozen strategies, no parameter changes, no funding for old periods).
+Smoke test on the 2026 data reproduces the known results exactly (+29.5% / +23.4% / +20.1%). Run order:
+`python okx_fetch.py --start 2025-01-01 --end 2026-01-01 --out data_oot` then
+`python tools/out_of_time.py --data-dir data_oot --start 2025-01-01 --end 2026-01-01`. The first ~2 weeks of the
+period are indicator warm-up (flat), as in the 2026 runs.
+
+## Profit-lock exit (v2.11)
+Goal: lower drawdown on the three passers without paying for it in return. Tested on the signal layer (not sizing): trend-strength
+gate, loss-streak pause, volatility-shock flat, equity-drawdown breaker (flat / half size), volatility-scaled sizing, chop (efficiency
+ratio) gate and a profit lock. Sizing and breaker overlays only trade return for drawdown roughly one for one (return/drawdown stays
+about 1.0-1.2); the chop gate, streak pause and shock rule were worse on at least two of three strategies. The profit lock (`exits.giveback_atr`
+/ `exits.giveback_frac`, `signals.apply_exits`, 4 new test cases + validation cases) was the only change that improved both.
+Setting shipped: ATR(96) period, trigger 4 ATR (about +1.1% since ATR(96) is the average 15m bar range, ~0.28% of price), give back 35%.
+Net / max drawdown, baseline -> lock: EMA conservative +29.5% / -23.6% -> +45.8% / -20.2%; breakout slow +23.4% / -22.7% -> +41.5% /
+-16.9%; breakout conservative +20.1% / -21.2% -> +22.4% / -12.7%. Out-of-sample block: +5.6 / +10.1 / +5.3% -> +11.5 / +27.4 / +7.6%.
+5+5 bp stress net stays positive for all three; win rate rises from about 1/3 to 50-62%; time spent >=10% below a prior peak falls from
+54-62% to 6-28%. Both engines agree (parity gate OK, equity diff < 0.02%).
+Robustness (`tools/giveback_grid.py`, `results/giveback_grid.csv`, 28 cells per strategy): for triggers >= 3 ATR and give-back 35-50% both EMA
+conservative and breakout slow improve over baseline on return and drawdown across the whole block (a plateau, not a spike); breakout conservative
+keeps return about flat with drawdown -12% to -16%. Triggers of 1-2 ATR and a 25% give-back are too tight and lose money. 
+Why it is not just "a trailing stop": the earlier trailing-stop study (v2.7) trailed from the first bar of every trade; this exit is inactive until
+a real move exists and then gives back a share of the gain, not a fixed distance. Correction to v2.7: ATR(96) is a 15m bar range, not a daily range.
+Limits: the idea was chosen after seeing the first results (84 grid trials + about 9 earlier mechanic trials), one instrument and one year, and
+the unlevered notional only. The shipped cell is a central one, not the best (best cells reach about +50%). Run `tools/out_of_time.py` on
+unseen data before trusting it; this is a screen, not evidence of a persistent edge.
+
+## Profit lock: walk-forward and re-entry (v2.12)
+Walk-forward (`tools/giveback_walkforward.py`, 120d train / 30d test / 30d step, 7 test windows, pick the best of the 28 cells by train
+return/drawdown, score on the next unseen window). Compounded test return, walk-forward pick / fixed 4-0.35 / no lock: EMA conservative
++16.8% / +33.6% / +19.3%; breakout slow +26.0% / +46.8% / +15.6%; breakout conservative +2.4% / +5.5% / +12.3%. The picks move around
+(trigger 1-6, give-back 25-65%), i.e. re-optimising the lock window by window does not work: do NOT re-tune it. Worst in-window drawdown with
+a lock (pick or fixed) is lower than without in all three (-9.4/-6.9/-6.6% vs -15.3/-9.1/-10.1% for the pick), so the drawdown benefit is the
+more robust part. The fixed-cell column is optimistic (4/0.35 was looked at on the same year) and breakout conservative gave up return in
+these windows (+5.5% vs +12.3%). Net: drawdown reduction looks real here, the return gain is NOT confirmed.
+Re-entry after a lock exit (`tools/reentry_study.py`, rejected): re-entering on a fresh 48/96/192-bar closing extreme roughly doubles trades and
+worsens drawdown on 2 of 3 (EMA conservative +45.8% / -20.2% -> -13.5% / -40.8% at N=96; breakout slow +41.5% / -16.9% -> +16.4% / -27.8%);
+only breakout conservative gained net return (+22.4% -> +37.4%) but with a deeper drawdown (-12.7% -> -22.6%). Not adopted.
+Out-of-time (BTC 2025) and second-instrument (ETH) tests could not be run in the build sandbox (exchange hosts blocked): `run_validation.sh`
+runs all three, `tools/out_of_time.py` now takes `--inst` and includes the v3 strategies. Smoke test on the 2026 data reproduces the known numbers.
+
 ## Open items
 - A second instrument/period, and signal ideas beyond cost reduction (the gross edge is real but thin).
 - Limit orders (maker fees) change fill assumptions (non-fills, adverse selection) and are not modelled.

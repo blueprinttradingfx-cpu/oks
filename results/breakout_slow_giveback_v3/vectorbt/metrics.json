@@ -1,0 +1,55 @@
+{
+  "strategy_id": "breakout_slow_giveback_v3",
+  "start": "2026-01-01T00:00:00+00:00",
+  "end": "2026-11-27T00:15:00+00:00",
+  "bars": 31681,
+  "initial_equity": 10000.0,
+  "final_equity": 14138.27077,
+  "net_return": 0.41382708,
+  "max_drawdown": -0.16894622,
+  "sharpe": 1.67318605,
+  "sortino": 2.48163603,
+  "buy_and_hold_return": -0.30910118,
+  "trades": 114,
+  "win_rate": 0.52631579,
+  "profit_factor": 1.45403759,
+  "avg_trade_return": 0.0034601,
+  "avg_bars_held": 77.51,
+  "exposure": 0.27890534,
+  "turnover_x": 251.1799,
+  "total_fees": 1255.899556,
+  "total_funding": 0.0,
+  "funding_mode": "not_modeled",
+  "funding_coverage": null,
+  "in_sample": {
+    "bars": 22177,
+    "net_return": 0.11103901,
+    "max_drawdown": -0.16894622,
+    "sharpe": 0.82842968,
+    "sortino": 1.22775226,
+    "buy_and_hold_return": -0.20604729
+  },
+  "out_of_sample": {
+    "bars": 9504,
+    "net_return": 0.27252695,
+    "max_drawdown": -0.13157818,
+    "sharpe": 3.35900347,
+    "sortino": 4.98842555,
+    "buy_and_hold_return": -0.12979853
+  },
+  "engine_assumptions": "VectorBT from_signals replaying the shared execution plan; funding not modeled",
+  "engine": "vectorbt",
+  "funding_modeled": false,
+  "run_info": {
+    "python": "3.13.18",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3",
+    "data_sha256": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a",
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd",
+      "BTC-USDT-SWAP_funding_2026.csv.gz": "9e020fb68b6ff13b45cc28eb6bb674245d7fa458fd97f7cef18dc5afb7a328b6"
+    },
+    "vectorbt": "1.2.2"
+  },
+  "config_sha256": "d8c8923ec9bde829b6af2dfaff52c90b81f4cba82699ffd525a16d4af54f1d5d"
+}

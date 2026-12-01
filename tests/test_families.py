@@ -84,6 +84,12 @@ def test_apply_state(name, le, se, lx, sx, lok, sok, want):
     ("time_exit", [1] * 5, [100] * 5, dict(max_hold=3), [1, 1, 1, 0, 0]),
     ("short_stop", [-1] * 4, [100, 100, 103, 100], dict(stop_atr=1.0), [-1, -1, 0, 0]),             # 100+2=102
     ("no_exits_configured_is_identity", [1, 1, 0, -1], [100, 99, 98, 97], {}, [1, 1, 0, -1]),
+    # profit lock: ATR 2, trigger 1 ATR (gain 2), give back 50% of peak
+    ("giveback_exit", [1] * 6, [100, 102, 106, 105, 103, 102], dict(giveback_atr=1.0, giveback_frac=0.5), [1, 1, 1, 1, 0, 0]),   # peak 3 ATR, gain<=1.5 ATR at 103
+    ("giveback_inactive_below_trigger", [1] * 4, [100, 101, 100, 99], dict(giveback_atr=2.0, giveback_frac=0.3), [1, 1, 1, 1]),
+    ("giveback_short", [-1] * 5, [100, 98, 94, 95, 97], dict(giveback_atr=1.0, giveback_frac=0.5), [-1, -1, -1, -1, 0]),
+    ("giveback_blocks_reentry_until_signal_resets", [1, 1, 1, 1, 0, 1], [100, 106, 103, 110, 100, 100],
+     dict(giveback_atr=1.0, giveback_frac=0.5), [1, 1, 0, 0, 0, 1]),
     ("flip_resets_reference", [1, 1, -1, -1], [100, 100, 100, 100], dict(stop_atr=1.0), [1, 1, -1, -1]),
 ])
 def test_apply_exits(name, raw, close, kw, want):
@@ -232,6 +238,9 @@ def test_family_config_is_validated(signals, needle):
 @pytest.mark.parametrize("exits,needle", [
     ({"stop_atr": -1.0}, "stop_atr"), ({"trail_atr": 0.0}, "trail_atr"), ({"max_hold_bars": 2.5}, "max_hold_bars"),
     ({"atr_period": 0}, "atr_period"), ({"bogus": 1}, "bogus"),
+    ({"giveback_atr": 3.0}, "set together"), ({"giveback_frac": 0.5}, "set together"),
+    ({"giveback_atr": 3.0, "giveback_frac": 1.0}, "giveback_frac"), ({"giveback_atr": 3.0, "giveback_frac": 0.0}, "giveback_frac"),
+    ({"giveback_atr": -1.0, "giveback_frac": 0.5}, "giveback_atr"),
 ])
 def test_exit_config_is_validated(exits, needle):
     c = copy.deepcopy(BASE_CFG)
@@ -242,7 +251,8 @@ def test_exit_config_is_validated(exits, needle):
 
 def test_exits_default_to_off_and_existing_configs_are_unchanged():
     c = eng.validate_config(copy.deepcopy(BASE_CFG))
-    assert c["exits"] == {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None}
+    assert c["exits"] == {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None,
+                          "giveback_atr": None, "giveback_frac": None}
     assert c["signals"]["higher_timeframe"]["mode"] == "trend_follow"
 
 

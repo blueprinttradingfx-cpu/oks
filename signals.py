@@ -101,17 +101,25 @@ def apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_o
     return out
 
 
-def apply_exits(raw, close, atr_values, stop_atr=None, trail_atr=None, max_hold=None):
-    """Overlay stop / trailing stop / time exits on a raw target.
+def apply_exits(raw, close, atr_values, stop_atr=None, trail_atr=None, max_hold=None,
+                giveback_atr=None, giveback_frac=None):
+    """Overlay stop / trailing stop / time / profit-lock exits on a raw target.
+
+    Profit lock ("giveback"): once the best close so far is at least ``giveback_atr`` ATRs in favour of the entry
+    close, the trade exits as soon as the open gain has fallen to ``(1 - giveback_frac)`` of that best gain. Unlike
+    a trailing stop it is inactive until a real move exists and it gives back only a share of the gain, not a fixed
+    distance. The exit is a bar-close decision (fills at the next open) and, like the others, blocks re-entry in the
+    same raw direction until the raw signal changes.
 
     The reference for a trade is the close (and ATR) of the bar where it was decided. After an exit the same
     raw direction stays blocked until the raw signal changes, so a still-active signal cannot re-enter at once."""
     raw = np.asarray(raw, dtype=int)
-    if stop_atr is None and trail_atr is None and max_hold is None:
+    if stop_atr is None and trail_atr is None and max_hold is None and giveback_atr is None:
         return raw.copy()
     n = len(raw)
     out = np.zeros(n, dtype=int)
     cur, entry_i, ref, a0, extreme, blocked = 0, 0, 0.0, np.nan, 0.0, 0
+    peak = 0.0
     for i in range(n):
         r = int(raw[i])
         if blocked and r != blocked:
@@ -119,7 +127,7 @@ def apply_exits(raw, close, atr_values, stop_atr=None, trail_atr=None, max_hold=
         if cur != 0 and r != cur:
             cur = 0
         if cur == 0 and r != 0 and r != blocked:
-            cur, entry_i, ref, a0, extreme = r, i, close[i], atr_values[i], close[i]
+            cur, entry_i, ref, a0, extreme, peak = r, i, close[i], atr_values[i], close[i], 0.0
         elif cur != 0:
             c = close[i]
             extreme = max(extreme, c) if cur == 1 else min(extreme, c)
@@ -129,6 +137,11 @@ def apply_exits(raw, close, atr_values, stop_atr=None, trail_atr=None, max_hold=
                     hit = hit or (c <= ref - stop_atr * a0 if cur == 1 else c >= ref + stop_atr * a0)
                 if trail_atr is not None:
                     hit = hit or (c <= extreme - trail_atr * a0 if cur == 1 else c >= extreme + trail_atr * a0)
+            if giveback_atr is not None and not np.isnan(a0) and a0 > 0:
+                gain = cur * (c - ref) / a0                    # open gain in ATRs of the entry bar
+                peak = max(peak, gain)
+                if peak >= giveback_atr and gain <= peak * (1.0 - giveback_frac):
+                    hit = True
             if max_hold is not None and i - entry_i >= max_hold:
                 hit = True
             if hit:

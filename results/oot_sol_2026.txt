@@ -1,0 +1,22 @@
+strategy                                    net%    MDD%   Shrp   trd  stress%  months+  winner?
+breakout_conservative_v1                    49.3   -31.2   1.23    60     44.0     7/11  <- frozen
+ema_trend_15m_1h_slow_noflat_v2             38.9   -41.6   0.98   180     24.7     6/11  
+breakout_slow_v1                            31.5   -33.4   0.90   116     22.6     7/11  <- frozen
+breakout_slow_giveback_v3                   29.5   -28.0   1.03   116     20.8     6/11  <- frozen + lock
+ema_trend_15m_1h_conservative_noflat_v2     29.2   -44.0   0.82   117     20.4     8/11  <- frozen
+ema_trend_15m_1h_conservative_noflat_giveback_v3    27.5   -20.7   1.06   117     18.9     6/11  <- frozen + lock
+breakout_conservative_giveback_v3           15.9   -25.0   0.80    60     11.9     8/11  <- frozen + lock
+meanrev_conservative_v1                     -6.8   -12.2  -0.78    18     -7.8     4/11  
+breakout_altbias_v1                         -8.7   -42.0   0.02   231    -20.5     4/11  
+momentum_conservative_v1                   -18.9   -43.0  -0.42   189    -27.6     4/11  
+meanrev_slow_v1                            -20.0   -25.5  -1.17    82    -23.9     2/11  
+ema_trend_15m_1h_altbias_noflat_v2         -20.7   -44.7  -0.24   356    -36.0     4/11  
+meanrev_fast_v1                            -28.9   -29.2  -1.70   324    -41.5     1/11  
+ema_trend_15m_1h_fast_noflat_v2            -36.4   -62.2  -0.77   577    -55.0     3/11  
+breakout_fast_v1                           -38.9   -58.1  -1.00   447    -53.3     4/11  
+momentum_slow_v1                           -38.9   -48.7  -1.31   342    -50.3     5/11  
+meanrev_altbias_v1                         -40.4   -41.5  -2.52   157    -45.7     1/11  
+momentum_altbias_v1                        -59.2   -62.6  -2.55   594    -71.5     3/11  
+momentum_fast_v1                           -63.9   -70.1  -3.39   834    -78.1     1/11  
+
+buy & hold over the same period: -43.0%

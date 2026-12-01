@@ -1,4 +1,4 @@
-# BTC-USDT Strategy Lab (v2)
+# BTC-USDT Strategy Lab (v2.11)
 
 Config-driven research package for BTC-USDT perpetual-swap backtests on locally cached OKX data. One shared
 execution plan feeds two engines (a built-in marked-to-market simulator and VectorBT), so they cannot drift apart.
@@ -11,12 +11,17 @@ See `AUDIT.md` for what changed from v1 and why.
 - `run_all.py` – runs every `strategies/*.yaml` through both engines, then gates on parity.
 - `tests/` – pytest suite (`pytest` from this directory). Warnings are errors.
 - `walkforward.py` – rolling train/test evaluation: picks `entry_band`/`min_hold_bars` on each train window only, scores the next unseen window (tested).
+- `okx_fetch.py` – downloads OKX swap candles into the `data/` layout (`python okx_fetch.py --start 2025-01-01 --end 2026-01-01 --out data_oot`). Needs network access to www.okx.com; HTTP layer untested, everything else tested. No funding (OKX serves only ~3 months).
+- `tools/out_of_time.py` – runs all frozen strategies on another period/data folder with no parameter changes.
 - `signals.py` – indicators, entry/exit state machines, the exit layer and the signal-family registry.
 - `strategies/families/` – breakout, mean-reversion and momentum strategies in the four starter roles (fast/slow/conservative/altbias); parameters fixed up front, untuned.
 - `strategies/starters/` – the four v1 starters migrated as authored (flat window at the 00:00 settlement); `strategies/starters_noflat/` – same signals without it.
 - `tools/starters_report.py` – side-by-side metrics + cost sensitivity for strategy folders (writes `results/starters_report.csv`).
+- `tools/drawdown_report.py` – drawdown depth/dates/recovery/time underwater (incl. intrabar-adjusted) for the three passers.
 - `tools/consistency_screen.py` – 7-test pass/fail screen across strategy folders.
 - `tools/exits_study.py` – ATR stop/trail study on the winners; `tools/monthly_stability.py` – month-by-month returns for strategy folders. Untested scripts.
+- `strategies/giveback/` – the three passers plus the profit-lock exit (`exits.giveback_atr` / `giveback_frac`); `tools/giveback_grid.py` – 7x4 sensitivity grid of that exit (`results/giveback_grid.csv`); `python tools/drawdown_report.py --giveback`; `python tools/monthly_stability.py --out monthly_stability_giveback.csv strategies/giveback`.
+- `run_validation.sh` – BTC 2025 out-of-time + ETH 2026/2025 second-instrument runs of every frozen strategy (needs www.okx.com); `tools/giveback_walkforward.py` – walk-forward test of the lock settings; `tools/reentry_study.py` – rejected re-entry idea, kept for the record.
 - `tools/trend_matrix.py` – plan matrix for the EMA family: 15m/5m x with/without 1h bias (5m spans scaled x3). Writes `results/trend_matrix.csv`.
 - `tools/turnover_sweep.py` – exploratory sweep of `entry_band` × `min_hold_bars` (in-sample selection; untested script).
 - `data/` – cached OKX 5m / 15m / 1H candles and partial funding history (Aug 26 → Nov 27 only).
@@ -26,7 +31,7 @@ See `AUDIT.md` for what changed from v1 and why.
 ## Run
 ```bash
 pip install -r requirements.txt
-pytest                      # 164 tests
+pytest                      # 186 tests (needs vectorbt installed for the engine-parity tests)
 python run_all.py           # both engines + parity gate (exit 1 on any failure/mismatch)
 python run_all.py --strategy-dir strategies/starters_noflat   # a different strategy folder
 python run_all.py --engines quant_lab   # without VectorBT (no parity gate, none claimed)
@@ -59,7 +64,7 @@ the top of `strategy_engine.py`.
 
 `signals.higher_timeframe.mode`: `trend_follow` (longs need a bullish 1h bias, shorts a bearish one) or `range_only`
 (trade only while the 1h EMA gap is within `max_gap`); `require_alignment: false` switches the 1h gate off.
-Optional `exits:` `atr_period`, `stop_atr`, `trail_atr`, `max_hold_bars` (bar-close checks, next-open fills).
+Optional `exits:` `atr_period`, `stop_atr`, `trail_atr`, `max_hold_bars`, and the profit lock `giveback_atr` + `giveback_frac` (set together: once the best close is >= `giveback_atr` ATRs in favour, exit when the open gain falls to `1 - giveback_frac` of that best gain). All are bar-close checks with next-open fills.
 Volume uses the `vol_contracts` column.
 
 ## Config notes
@@ -80,3 +85,7 @@ Copy the YAML, change `strategy_id` and parameters, run `python run_all.py`. A n
 ## Caveats
 Hypothetical backtests on one instrument and one year. Funding cache covers ~28% of settlements. Next-open fills
 are taker orders. Re-test fees, slippage and parameters out of sample before any paper or live use.
+
+## Additional 2026 validation datasets
+
+The repository also includes 2026 OKX 5m, 15m, and 1H data for `SOL-USDT-SWAP`, `BNB-USDT-SWAP`, and `XRP-USDT-SWAP` under `data_sol/`, `data_bnb/`, and `data_xrp/`. Their frozen-strategy validation logs are in `results/oot_sol_2026.txt`, `results/oot_bnb_2026.txt`, and `results/oot_xrp_2026.txt`. These datasets were fetched through the reachable OKX regional API host `eea.okx.com`; no strategy parameters were changed.
