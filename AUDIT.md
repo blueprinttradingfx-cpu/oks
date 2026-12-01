@@ -406,3 +406,17 @@ This does **not** make historical liquidations exact: the public tier endpoint s
 not historical effective dates. The model also omits cross/portfolio margin, collateral haircuts, partial
 liquidation, ADL, exchange latency and order-book execution. See `MARGIN_MODEL_DESIGN.md` and
 `PAPER_TRADING_READINESS.md`. The paper-trading status remains **NOT READY**.
+
+
+## Causal portfolio regime robustness experiment (2026-12-02)
+
+Added `tools/portfolio_regime_robustness.py` and regression tests for causal regime labels and regime-sliced
+portfolio metrics. It segments frozen BTC/SOL/BNB/XRP sleeve returns using only prior information: the sign of
+BTC's trailing 30-day return and trailing 30-day realized volatility relative to its expanding historical median.
+It reports the four-asset equal-weight basket, the same basket excluding XRP, and individual sleeves by regime.
+
+The regime classifier is lagged; the scored day's return cannot influence that day's classification. The report
+is descriptive and does not optimize parameters or allocations. CI is configured to generate the report and
+upload it with the other validation artifacts. No new performance result is claimed until the workflow completes.
+
+Direct-to-main workflow note: CI now also runs on pushes to `main`, matching the repository's direct-commit workflow.
