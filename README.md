@@ -75,16 +75,24 @@ Volume uses the `vol_contracts` column.
 - `validation.out_of_sample_fraction` produces `in_sample` / `out_of_sample` blocks. Parameters are not tuned
   on the first block, so treat it as a stability check, not proof of an edge.
 - `signals.entry_band` (EMA-gap entry threshold, hysteresis on exit) and `signals.min_hold_bars` cut turnover; both default to 0 (plain crossover).
-- `leverage` only scales size; liquidation prices and margin are not modelled (a trade that loses all equity is
-  floored at zero). The VectorBT cross-check supports `equity_fraction × leverage ≤ 1`.
+- Leverage above 1 requires an explicit `risk.margin_model: fixed_mmr_candle_proxy`. This proxy checks the adverse
+  candle low/high against a fixed maintenance-margin rate and charges a configurable liquidation fee. It is **not**
+  an exact OKX model: it does not use mark-price candles, tiered maintenance margin, account-specific margin rules,
+  or exchange liquidation-price formulas. Set rates from current instrument-specific exchange rules before relying
+  on it. VectorBT cannot model this proxy; use the quant_lab engine for those runs.
+- `costs.slippage_per_side` is a fixed adverse fill-price assumption, not a measured spread. Cost-sensitivity
+  scenarios are available through `tools/execution_cost_sensitivity.py`.
 
 ## Adding a strategy
 Copy the YAML, change `strategy_id` and parameters, run `python run_all.py`. A new signal type needs code in
 `build_signals` plus a schema entry; the YAML stays declarative.
 
 ## Caveats
-Hypothetical backtests on one instrument and one year. Funding cache covers ~28% of settlements. Next-open fills
-are taker orders. Re-test fees, slippage and parameters out of sample before any paper or live use.
+Hypothetical backtests. Funding cache coverage is incomplete. Next-open fills are taker orders with fixed fees and
+slippage. OHLC candles cannot reproduce spread changes, order-book depth, market impact, maker queue position,
+partial fills or non-fills. The fixed-MMR candle proxy is only a risk approximation, not exchange-accurate
+liquidation. Do not treat these results as paper/live-ready; a validated exchange-aware fill model and paper-trading
+period are still required.
 
 ## Additional 2026 validation datasets
 
