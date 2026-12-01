@@ -50,6 +50,8 @@ def test_parse_mark_candles_rejects_invalid_ohlc_and_confirmation():
         risk.parse_mark_candles([mark_row(T0, h="98")])
     with pytest.raises(ValueError, match="confirmation"):
         risk.parse_mark_candles([mark_row(T0, confirm="2")])
+    with pytest.raises(ValueError, match="conflicting duplicate mark candle"):
+        risk.parse_mark_candles([mark_row(T0), mark_row(T0, c="100.5")])
 
 
 def test_fetch_mark_range_pages_backwards_and_requires_full_confirmed_coverage():
@@ -76,6 +78,8 @@ def test_parse_funding_preserves_realized_rate_and_sorts():
     assert df.loc[0, "funding_rate"] == pytest.approx(0.0001)
     assert df.loc[0, "realized_rate"] == pytest.approx(0.00009)
     assert df.loc[0, "method"] == "current_period"
+    with pytest.raises(ValueError, match="conflicting duplicate funding record"):
+        risk.parse_funding([funding_row(T0), funding_row(T0, rate="0.0002")])
 
 
 def test_fetch_funding_range_pages_backwards_and_deduplicates():
