@@ -25,3 +25,16 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Run regression suite
         run: python -m pytest -q
+      - name: Run corrected BTC profit-lock walk-forward
+        run: python tools/giveback_walkforward.py --output results/giveback_walkforward_corrected.csv
+      - name: Run warmed ETH cross-instrument validation
+        run: |
+          python tools/out_of_time.py --data-dir data_eth --start 2026-03-02 --end 2026-11-27 \
+            --inst ETH-USDT-SWAP --warmup-days 60 | tee results/oot_eth_2026_warmed.txt
+      - name: Upload validation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-validation-reports
+          path: |
+            results/giveback_walkforward_corrected.csv
+            results/oot_eth_2026_warmed.txt
