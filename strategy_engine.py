@@ -667,14 +667,17 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
         "funding_mode": cfg["costs"]["funding"]["mode"],
         "funding_coverage": _r(coverage),
         "margin_model": cfg["risk"]["margin_model"],
-        "maintenance_margin_rate": cfg["risk"]["maintenance_margin_rate"],
+        "maintenance_margin_rate": (None if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy"
+                                    else cfg["risk"]["maintenance_margin_rate"]),
         "liquidation_fee_rate": cfg["costs"]["liquidation_fee_rate"],
         "in_sample": _block(eq, P, 0, split, ppy) if has_split else None,
         "out_of_sample": _block(eq, P, split, n, ppy) if has_split else None,
         "engine_assumptions": (
             "next-bar-open fills; fee+slippage per side on fill notional; marked-to-market equity; "
             "fixed notional per trade; open position closed at last close; "
-            + ("fixed MMR trigger from mark-price candle low/high with traded-candle OHLC fill proxy; not tiered or account-aware OKX liquidation"
+            + ("current isolated OKX tier snapshot; contract size rounded to lotSz; tier MMR; isolated margin balance; mark-price OHLC trigger with traded-candle OHLC fill proxy; current tier table is not historical and fills are not order-book replay"
+               if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy"
+               else "fixed MMR trigger from mark-price candle low/high with traded-candle OHLC fill proxy; not tiered or account-aware OKX liquidation"
                if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy"
                else "fixed MMR liquidation proxy triggered by traded candle low/high, not exchange mark price or tiered margin"
                if cfg["risk"]["margin_model"] == "fixed_mmr_candle_proxy"
@@ -877,6 +880,9 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
 
     tdf = pd.DataFrame(trades, columns=TRADE_COLS)
     metrics = summarize(cfg, bidx, P, eq, held, tdf, coverage)
+    if margin_model == "okx_isolated_tiered_mark_proxy":
+        metrics["margin_spec_retrieved_at_utc"] = margin_spec["retrieved_at_utc"]
+        metrics["margin_spec_historical"] = False
     equity = pd.DataFrame({"timestamp": [t.isoformat() for t in bidx], "equity": eq, "position": held})
     return metrics, tdf, equity
 
