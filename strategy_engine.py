@@ -238,7 +238,8 @@ def validate_config(raw):
     num("risk.equity_fraction", 0, 1, lo_incl=False)
     num("risk.initial_equity", 0, lo_incl=False)
     num("risk.maintenance_margin_rate", 0, 1, lo_incl=False, hi_incl=False)
-    if e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none":
+    if (isinstance(e["leverage"], (int, float)) and not isinstance(e["leverage"], bool)
+            and e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none"):
         errors.append("'risk.margin_model' must be fixed_mmr_candle_proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
