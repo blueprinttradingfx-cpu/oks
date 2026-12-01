@@ -135,3 +135,21 @@ unconfirmed mark candles and conflicting duplicates, and never synthesizes fundi
 historical mark-price candles as available from recent years, while its public funding-rate-history endpoint
 only returns up to three months. Thus this tool cannot recover 2025 funding history. It currently downloads
 and validates data only; the simulator does **not yet** consume mark-price candles for liquidation triggers.
+
+
+## Mark-price liquidation research proxy
+
+For strategies that explicitly opt in, set `risk.margin_model: fixed_mmr_mark_candle_proxy`. The reference
+`quant_lab` runner then loads `<instrument>_mark_<timeframe>_*.csv.gz` and requires every mark-price candle
+timestamp to match the traded execution plan exactly. Fetch the cache with the companion tool, for example:
+
+```bash
+python tools/okx_risk_data.py --kind mark --inst BTC-USDT-SWAP --bar 15m --start 2026-01-01 --end 2026-12-01 --out data
+```
+
+This proxy uses the mark-price candle low/high to test the fixed-MMR maintenance threshold, but estimates the
+liquidation fill using the adverse traded-candle low/high plus configured slippage and liquidation fee. It does
+not model OKX tiered maintenance margin, mark-price intrabar path, actual liquidation engine latency, order-book
+depth or exact exchange fill price. It is a better trigger input than using last-traded OHLC as a mark-price
+substitute, but it is **not exchange-accurate**. VectorBT does not support either margin proxy; run
+`python run_all.py --engines quant_lab` for such a config.
