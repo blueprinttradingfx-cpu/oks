@@ -212,6 +212,22 @@ parameters, or establish a tradable regime filter. Early observations without su
 excluded. Output: `results/portfolio_regime_robustness_2026.csv`.
 
 
+## Reproducible multi-instrument depth study
+
+For the standard BTC/ETH/SOL/BNB comparison, the study runner fetches matching current isolated risk specs,
+captures one prospective books5 stream, replays each snapshot at $100, $500 and $1,000 USDT, and writes a
+timestamped study folder with raw capture, metadata, per-notional replay CSVs, a summary CSV, report and
+SHA-256 provenance manifest:
+
+```bash
+python tools/okx_orderbook_study.py --seconds 3600
+```
+
+The default run takes about one hour plus metadata/replay time. For a short connectivity smoke test, use
+`--seconds 60`; do not treat a short sample as a representative liquidity study. Output is written under
+`data/orderbook/studies/<UTC timestamp>/`. All four instruments must appear in the capture or the study
+fails closed rather than silently producing an incomplete cross-asset comparison.
+
 ## OKX order-book capture and depth replay
 
 The public WebSocket collector records prospective `books5` top-five snapshots (no API key required):
@@ -238,7 +254,7 @@ python tools/okx_orderbook.py replay --input data/orderbook/major_swaps_books5.j
 ```
 
 The `--notional-usdt` mode uses each snapshot midpoint and its matching saved metadata
-(`ctVal`, `ctMult`, `ctValCcy`, `settleCcy`, `lotSz`, and `minSz)) to convert target USDT notional
+(`ctVal`, `ctMult`, `ctValCcy`, `settleCcy`, `lotSz`, and `minSz`) to convert target USDT notional
 into contracts. It rounds down to the permitted lot size, rejects orders below minimum size, and records
 both target and modeled notional in the output, plus the risk-spec retrieval timestamp and margin mode used.
 A small residual below the target is expected due to lot-size rounding. This normalizes starting notional,
