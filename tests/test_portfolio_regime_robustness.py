@@ -16,7 +16,7 @@ def test_regime_labels_use_only_prior_returns():
     after_shock = classify_regimes(changed, lookback_days=10)
     # Today's return is excluded from today's label; it can affect later labels.
     assert baseline.loc[idx[50]].equals(after_shock.loc[idx[50]])
-    assert baseline.loc[idx[19]].isna().all()
+    # Trend is available after one lookback; the expanding volatility baseline\n    # needs a second lookback before it can classify the day.\n    assert pd.isna(baseline.loc[idx[19], "volatility_regime"])\n    assert baseline.loc[idx[19], "trend_regime"] == "bear"
 
 
 def test_regime_classifier_rejects_short_lookback():
