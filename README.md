@@ -210,3 +210,22 @@ four-asset basket, the same basket excluding XRP, and each individual asset acro
 This is descriptive conditional-performance analysis only. It does not optimize weights, change strategy
 parameters, or establish a tradable regime filter. Early observations without sufficient lagged history are
 excluded. Output: `results/portfolio_regime_robustness_2026.csv`.
+
+
+## OKX order-book capture and depth replay
+
+The public WebSocket collector records prospective `books5` top-five snapshots (no API key required):
+
+```bash
+python tools/okx_orderbook.py capture --inst BTC-USDT-SWAP --seconds 3600 \
+  --output data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz
+python tools/okx_orderbook.py replay --input data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz \
+  --size-contracts 10 --output results/orderbook_depth_replay.csv
+```
+
+The replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
+unfilled quantity, quoted spread and slippage versus mid. It is an immediate taker-depth diagnostic, not
+a complete execution simulator: top-five depth omits deeper liquidity, queue position, latency, partial
+fills over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective;
+they do not reconstruct 2025 order books. OKX documents `books5` as a public full top-five snapshot channel
+updated when the book changes (nominal 100ms cadence); no update is sent when there is no book change.
