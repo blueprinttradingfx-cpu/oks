@@ -343,19 +343,22 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
         spec = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise DataError(f"cannot read OKX risk-spec snapshot {path}: {exc}") from exc
-    if spec.get("schema_version") != 1 or spec.get("snapshot_type") != "current_public_risk_spec":
+    if not isinstance(spec, dict) or spec.get("schema_version") != 1 or spec.get("snapshot_type") != "current_public_risk_spec":
         raise DataError(f"unsupported OKX risk-spec schema in {path}")
     if spec.get("instId") != cfg["data"]["instrument"]:
         raise DataError("OKX risk-spec instrument does not match data.instrument")
     if spec.get("tdMode") != "isolated":
         raise DataError("okx_isolated_tiered_mark_proxy requires an isolated position-tier snapshot")
-    instrument = spec.get("instrument", {})
+    instrument = spec.get("instrument")
+    if not isinstance(instrument, dict):
+        raise DataError(f"invalid instrument section in OKX risk-spec snapshot {path}")
+    source = spec.get("source")
+    if not isinstance(source, dict) or source.get("tier_schedule_is_historical") is not False:
+        raise DataError("tiered margin snapshot must be explicitly marked as a current, non-historical schedule")
     if (instrument.get("instId") != cfg["data"]["instrument"] or instrument.get("instType") != "SWAP"
             or instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT"
             or instrument.get("state") != "live"):
         raise DataError("tiered margin snapshot must describe a live linear USDT-settled SWAP")
-    if spec.get("source", {}).get("tier_schedule_is_historical") is not False:
-        raise DataError("tiered margin snapshot must be explicitly marked as a current, non-historical schedule")
     if not instrument.get("instFamily") or not instrument.get("ctValCcy") or instrument.get("ctValCcy") != instrument.get("instFamily", "").split("-")[0]:
         raise DataError("tiered margin snapshot has inconsistent linear contract value currency")
     try:
@@ -364,7 +367,7 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
             if not value.is_finite() or value <= 0:
                 raise ValueError(field)
         tiers = spec["tiers"]
-        if not tiers:
+        if not isinstance(tiers, list) or not tiers:
             raise ValueError("tiers")
         previous = None
         previous_tier_no = None
@@ -392,8 +395,8 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
             previous = {"minSz": minimum, "maxSz": maximum, "mmr": mmr,
                         "imr": imr, "maxLever": max_lever}
         stamp = pd.Timestamp(spec["retrieved_at_utc"])
-        if stamp.tzinfo is None:
-            raise ValueError("snapshot timestamp must be timezone-aware")
+        if stamp.tzinfo is None or stamp.utcoffset() != pd.Timedelta(0):
+            raise ValueError("snapshot timestamp must be UTC and timezone-aware")
     except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
         raise DataError(f"invalid OKX risk-spec snapshot {path}: {exc}") from exc
     return spec
