@@ -354,7 +354,9 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
             or instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT"
             or instrument.get("state") != "live"):
         raise DataError("tiered margin snapshot must describe a live linear USDT-settled SWAP")
-    if instrument.get("ctValCcy") != instrument.get("instFamily", "").split("-")[0]:
+    if spec.get("source", {}).get("tier_schedule_is_historical") is not False:
+        raise DataError("tiered margin snapshot must be explicitly marked as a current, non-historical schedule")
+    if not instrument.get("instFamily") or not instrument.get("ctValCcy") or instrument.get("ctValCcy") != instrument.get("instFamily", "").split("-")[0]:
         raise DataError("tiered margin snapshot has inconsistent linear contract value currency")
     try:
         for field in ("ctVal", "ctMult", "lotSz", "minSz", "tickSz"):
@@ -439,8 +441,13 @@ def data_fingerprint(cfg, data_dir=DATA_DIR):
     files += list(_candle_files(data_dir, d["instrument"], d["higher_timeframe"]))
     if cfg["costs"]["funding"]["mode"] != "none":
         files += sorted(Path(data_dir).glob(f"{d['instrument']}_funding_*.csv.gz"))
-    if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy":
+    if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"}:
         files += _mark_files(data_dir, d["instrument"], d["timeframe"])
+    if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy":
+        spec_path = _margin_spec_path(cfg, data_dir)
+        if not spec_path.is_file():
+            raise DataError(f"tiered margin model requires an OKX risk-spec snapshot: {spec_path}")
+        files.append(spec_path)
     return {f.name: file_sha256(f) for f in sorted(set(files))}
 
 
