@@ -532,8 +532,8 @@ def prepare(cfg, data_dir=DATA_DIR):
 
 
 # --------------------------------------------------------------- simulator
-TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "notional", "fees", "funding",
-              "pnl", "return", "bars_held", "exit_reason"]
+TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "notional", "contracts", "tier",
+              "maintenance_margin_rate", "fees", "funding", "pnl", "return", "bars_held", "exit_reason"]
 
 
 MAX_FUNDING_INTERVAL = pd.Timedelta(hours=8)
@@ -683,7 +683,18 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
     }
 
 
-def simulate(plan, cfg, funding=None, mark=None):
+def _tier_for_contracts(contracts, tiers):
+    """Choose the highest matching tier at shared boundaries (conservative MMR)."""
+    matches = []
+    for tier in tiers:
+        if Decimal(str(tier["minSz"])) <= contracts <= Decimal(str(tier["maxSz"])):
+            matches.append(tier)
+    if not matches:
+        raise DataError(f"contract count {contracts} is outside the supplied OKX position tiers")
+    return matches[-1]
+
+
+def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     n = len(plan)
     idx = plan.index
     minutes = TF_MINUTES[cfg["data"]["timeframe"]]
