@@ -224,7 +224,11 @@ python tools/okx_orderbook.py replay --input data/orderbook/BTC-USDT-SWAP_books5
 ```
 
 One WebSocket subscription can capture multiple instruments into the same timestamped JSONL file; use repeated\n`--inst` arguments. Replay preserves the instrument column, so per-instrument statistics can be grouped downstream.\nThe replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
-unfilled quantity, quoted spread and slippage versus mid. It is an immediate taker-depth diagnostic, not
+unfilled quantity, quoted spread and slippage versus mid. Contract counts are instrument-specific: `ctVal`,
+`ctMult` and contract denomination differ, so the same `--size-contracts` value is not an equal-notional
+comparison across BTC, ETH, SOL or BNB. Use the matching `data/risk_specs/<instrument>_isolated_risk_spec.json`
+metadata to convert contracts to notional before comparing instruments. The replay does not yet perform this
+normalization. It is an immediate taker-depth diagnostic, not
 a complete execution simulator: top-five depth omits deeper liquidity, queue position, latency, partial
 fills over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective;
 they do not reconstruct 2025 order books. OKX documents `books5` as a public full top-five snapshot channel
