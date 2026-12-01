@@ -367,12 +367,16 @@ def load_margin_spec(cfg, data_dir=DATA_DIR):
         if not tiers:
             raise ValueError("tiers")
         previous = None
+        previous_tier_no = None
         seen = set()
         for row in tiers:
             tier_no = int(row["tier"])
             if tier_no in seen:
                 raise ValueError("duplicate tier")
+            if previous_tier_no is not None and tier_no <= previous_tier_no:
+                raise ValueError("tier numbers are not strictly increasing")
             seen.add(tier_no)
+            previous_tier_no = tier_no
             minimum, maximum = Decimal(str(row["minSz"])), Decimal(str(row["maxSz"]))
             mmr, imr = Decimal(str(row["mmr"])), Decimal(str(row["imr"]))
             max_lever = Decimal(str(row["maxLever"]))
