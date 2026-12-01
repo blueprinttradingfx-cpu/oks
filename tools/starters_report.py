@@ -25,7 +25,7 @@ def evaluate(path):
         c = copy.deepcopy(cfg)
         if fee is not None:
             c["costs"]["fee_per_side"], c["costs"]["slippage_per_side"] = fee, slip
-        return E.simulate(E.build_positions(sig, c), c, fund)[0]
+        return E.simulate(E.build_positions(sig, c, funding=fund), c, fund)[0]
 
     m = run()
     row = {"strategy": cfg["strategy_id"], "net": m["net_return"], "maxdd": m["max_drawdown"],
