@@ -32,12 +32,12 @@ def test_parse_margin_spec_normalizes_contract_metadata_and_tiers():
         "BTC-USDT-SWAP", "isolated", [INSTRUMENT], TIERS,
         retrieved_at_utc="2026-12-01T00:00:00+00:00",
     )
-    assert result["instrument"]["ctVal"] == pytest.approx(0.01)
-    assert result["instrument"]["ctMult"] == pytest.approx(1.0)
-    assert result["instrument"]["lotSz"] == pytest.approx(0.01)
+    assert float(result["instrument"]["ctVal"]) == pytest.approx(0.01)
+    assert float(result["instrument"]["ctMult"]) == pytest.approx(1.0)
+    assert float(result["instrument"]["lotSz"]) == pytest.approx(0.01)
     assert result["instrument"]["instFamily"] == "BTC-USDT"
     assert [row["tier"] for row in result["tiers"]] == [1, 2]
-    assert result["tiers"][1]["mmr"] == pytest.approx(0.01)
+    assert float(result["tiers"][1]["mmr"]) == pytest.approx(0.01)
     assert result["tdMode"] == "isolated"
     assert result["source"]["tier_schedule_is_historical"] is False
 
@@ -114,4 +114,4 @@ def test_write_margin_spec_creates_json_snapshot(tmp_path):
     loaded = json.loads(path.read_text())
     assert path.name == "BTC-USDT-SWAP_isolated_risk_spec.json"
     assert loaded["instId"] == "BTC-USDT-SWAP"
-    assert loaded["tiers"][0]["maxSz"] == pytest.approx(100.0)
+    assert float(loaded["tiers"][0]["maxSz"]) == pytest.approx(100.0)
