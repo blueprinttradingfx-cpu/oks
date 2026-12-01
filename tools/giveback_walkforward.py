@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Walk-forward check of the profit-lock settings: on each rolling window pick (giveback_atr, giveback_frac) from the 28-cell grid
-using ONLY the train window (best return / max drawdown), then score the next unseen test window with that pick. Compared with the
-fixed shipped cell (4 / 0.35) and with no lock, over the same concatenated test windows. 120d train / 30d test / 30d step.
-Each cell's equity curve comes from one full-period run (a trade's lock logic depends only on its own price path), and windows are
-sliced from it. Untested script; writes results/giveback_walkforward.csv."""
+"""Fold-reset walk-forward validation for profit-lock exit parameters.
+
+Each train and test window is simulated independently from flat with fresh equity.
+Signals and ATR are calculated causally using historical candles; the stateful exit
+overlay is restarted at each window boundary. This is deliberately a fold-reset
+experiment, not a continuous live portfolio simulation across parameter switches.
+"""
 import copy
 import csv
 import sys
@@ -16,60 +18,147 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import strategy_engine as E  # noqa: E402
 
-BASES = {"ema_conservative": "strategies/starters_noflat/ema_trend_15m_1h_conservative.yaml",
-         "breakout_slow": "strategies/families/breakout_slow.yaml",
-         "breakout_conservative": "strategies/families/breakout_conservative.yaml"}
+BASES = {
+    "ema_conservative": "strategies/starters_noflat/ema_trend_15m_1h_conservative.yaml",
+    "breakout_slow": "strategies/families/breakout_slow.yaml",
+    "breakout_conservative": "strategies/families/breakout_conservative.yaml",
+}
 GRID = [(a, g) for a in (1, 2, 3, 4, 5, 6, 8) for g in (0.25, 0.35, 0.5, 0.65)]
 TRAIN, TEST, STEP = 120, 30, 30
 
 
-def curve(base, df, htf, fund, cell):
+def _features(base, df, htf):
+    """Calculate causal raw signals and ATR once; no stateful exit is applied here."""
     c = copy.deepcopy(base)
-    if cell:
-        c["exits"].update(atr_period=96, giveback_atr=float(cell[0]), giveback_frac=cell[1])
-    plan = E.build_positions(E.build_signals(df, htf, c), c)
-    _, _, eq = E.simulate(plan, c, fund)
-    return pd.Series(eq["equity"].to_numpy(), index=pd.to_datetime(eq["timestamp"], utc=True))
+    c["exits"].update(stop_atr=None, trail_atr=None, max_hold_bars=None,
+                      giveback_atr=None, giveback_frac=None)
+    sig = E.build_signals(df, htf, c)
+    period = int(base["exits"]["atr_period"])
+    atr = E.sg.atr(df["high"], df["low"], df["close"], period).to_numpy(float)
+    return sig["raw_target"].to_numpy(int), atr
 
 
-def window(eq, a, b):
-    w = eq[(eq.index >= a) & (eq.index < b)]
-    return float(w.iloc[-1] / w.iloc[0] - 1), float((w / w.cummax() - 1).min())
+def _run_window(base, df, raw, atr, a, b, funding, cell):
+    """Run [a,b) from flat. Indicators retain prior history; trade/exit state does not."""
+    if b <= a:
+        raise ValueError("walk-forward window must contain at least one bar")
+    c = copy.deepcopy(base)
+    c["exits"]["giveback_atr"] = None if cell is None else float(cell[0])
+    c["exits"]["giveback_frac"] = None if cell is None else float(cell[1])
+    target = E.sg.apply_exits(
+        raw[a:b],
+        df["close"].to_numpy(float)[a:b],
+        atr[a:b],
+        c["exits"]["stop_atr"],
+        c["exits"]["trail_atr"],
+        c["exits"]["max_hold_bars"],
+        c["exits"]["giveback_atr"],
+        c["exits"]["giveback_frac"],
+    )
+    segment = df.iloc[a:b].copy()
+    segment["target"] = target
+    plan = E.build_positions(segment, c)
+    # build_positions shifts within this segment, so its first execution bar is flat.
+    return E.simulate(plan, c, funding)
+
+
+def _window_score(metrics):
+    dd = abs(float(metrics["max_drawdown"] or 0.0))
+    return float(metrics["net_return"] or 0.0) / max(dd, 0.01)
+
+
+def make_folds(index, train_days=TRAIN, test_days=TEST, step_days=STEP):
+    """Return complete (train_start, train_end, test_end) positional folds."""
+    if min(train_days, test_days, step_days) <= 0:
+        raise ValueError("train_days, test_days and step_days must be positive")
+    start, end = index[0], index[-1] + (index[-1] - index[-2] if len(index) > 1 else pd.Timedelta(minutes=15))
+    folds = []
+    cursor = start
+    while cursor + pd.Timedelta(days=train_days + test_days) <= end:
+        train_end = cursor + pd.Timedelta(days=train_days)
+        test_end = train_end + pd.Timedelta(days=test_days)
+        a = int(index.searchsorted(cursor, side="left"))
+        b = int(index.searchsorted(train_end, side="left"))
+        c = int(index.searchsorted(test_end, side="left"))
+        if b > a and c > b:
+            folds.append((a, b, c))
+        cursor += pd.Timedelta(days=step_days)
+    return folds
+
+
+def _compound_path(returns):
+    values = [1.0]
+    for r in returns:
+        values.append(values[-1] * (1.0 + float(r)))
+    curve = np.asarray(values, dtype=float)
+    dd = curve / np.maximum.accumulate(curve) - 1.0
+    return float(curve[-1] - 1.0), float(dd.min())
+
+
+def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST, step_days=STEP):
+    raw, atr = _features(base, df, htf)
+    folds = make_folds(df.index, train_days, test_days, step_days)
+    if not folds:
+        raise ValueError("not enough data for one complete train/test fold")
+    variants = {"walk-forward pick": [], "fixed 4/0.35": [], "no lock": []}
+    details = []
+    for fold_no, (a, b, c) in enumerate(folds, 1):
+        scores = {}
+        for cell in grid:
+            m = _run_window(base, df, raw, atr, a, b, funding, cell)[0]
+            scores[cell] = _window_score(m)
+        best = max(scores, key=scores.get)
+        fold = {"fold": fold_no, "train_start": df.index[a].isoformat(),
+                "train_end": df.index[b - 1].isoformat(), "test_start": df.index[b].isoformat(),
+                "test_end": df.index[c - 1].isoformat(), "chosen_atr": best[0],
+                "chosen_giveback_frac": best[1], "train_score": scores[best]}
+        for label, cell in (("walk-forward pick", best), ("fixed 4/0.35", (4, 0.35)), ("no lock", None)):
+            m, _, eq = _run_window(base, df, raw, atr, b, c, funding, cell)
+            variants[label].append(float(m["net_return"] or 0.0))
+            fold[label] = {"return": m["net_return"], "max_drawdown": m["max_drawdown"],
+                           "trades": m["trades"], "start_equity": float(eq["equity"].iloc[0]),
+                           "end_equity": float(eq["equity"].iloc[-1])}
+        details.append(fold)
+    summary = {}
+    for label, returns in variants.items():
+        compounded, stitched_dd = _compound_path(returns)
+        summary[label] = {"folds": len(returns), "compounded_test_return": compounded,
+                          "stitched_fold_equity_max_drawdown": stitched_dd,
+                          "positive_folds": sum(r > 0 for r in returns)}
+    return {"summary": summary, "folds": details}
 
 
 def main():
-    out = []
+    import argparse
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--train-days", type=int, default=TRAIN)
+    p.add_argument("--test-days", type=int, default=TEST)
+    p.add_argument("--step-days", type=int, default=STEP)
+    p.add_argument("--output", default="results/giveback_walkforward.csv")
+    a = p.parse_args()
+    rows = []
     for name, path in BASES.items():
         base = E.load_config(ROOT / path)
         df, htf = E.load_data(base)
-        fund = E.load_funding(base)
-        eqs = {cell: curve(base, df, htf, fund, cell) for cell in [None] + GRID}
-        t0, t1 = eqs[None].index[0], eqs[None].index[-1]
-        picks, rets = [], {"walk-forward pick": [], "fixed 4/0.35": [], "no lock": []}
-        start = t0
-        while start + pd.Timedelta(days=TRAIN + TEST) <= t1:
-            tr_a, tr_b = start, start + pd.Timedelta(days=TRAIN)
-            te_b = tr_b + pd.Timedelta(days=TEST)
-            score = {}
-            for cell in GRID:
-                r, dd = window(eqs[cell], tr_a, tr_b)
-                score[cell] = r / max(abs(dd), 0.01)
-            best = max(score, key=score.get)
-            picks.append(best)
-            rets["walk-forward pick"].append(window(eqs[best], tr_b, te_b))
-            rets["fixed 4/0.35"].append(window(eqs[(4, 0.35)], tr_b, te_b))
-            rets["no lock"].append(window(eqs[None], tr_b, te_b))
-            start += pd.Timedelta(days=STEP)
-        print(f"\n{name}: {len(picks)} test windows; picks (trigger/give%): " + ", ".join(f"{a}/{int(g*100)}" for a, g in picks))
-        for lab, rs in rets.items():
-            comp = np.prod([1 + r for r, _ in rs]) - 1
-            worst = min(d for _, d in rs)
-            print(f"  {lab:18s} compounded test return {comp*100:6.1f}%   worst in-window drawdown {worst*100:6.1f}%   windows+ {sum(r > 0 for r, _ in rs)}/{len(rs)}")
-            out.append([name, lab, round(comp, 4), round(worst, 4), sum(r > 0 for r, _ in rs), len(rs)])
-    with open(ROOT / "results" / "giveback_walkforward.csv", "w", newline="") as fh:
+        result = evaluate(base, df, htf, E.load_funding(base), train_days=a.train_days,
+                          test_days=a.test_days, step_days=a.step_days)
+        print(f"\n{name}: {len(result['folds'])} fold-reset test windows")
+        for label, m in result["summary"].items():
+            print(f"  {label:18s} return {m['compounded_test_return'] * 100:7.2f}%  "
+                  f"stitched DD {m['stitched_fold_equity_max_drawdown'] * 100:7.2f}%  "
+                  f"positive {m['positive_folds']}/{m['folds']}")
+            rows.append([name, label, m["compounded_test_return"],
+                         m["stitched_fold_equity_max_drawdown"], m["positive_folds"], m["folds"]])
+        for f in result["folds"]:
+            print(f"  fold {f['fold']}: {f['test_start'][:10]} -> {f['test_end'][:10]} "
+                  f"selected {f['chosen_atr']}/{f['chosen_giveback_frac']:.2f}")
+    output = ROOT / a.output
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["strategy", "variant", "compounded_test_return", "worst_window_drawdown", "windows_positive", "windows"])
-        w.writerows(out)
+        w.writerow(["strategy", "variant", "compounded_test_return",
+                    "stitched_fold_equity_max_drawdown", "positive_folds", "folds"])
+        w.writerows(rows)
 
 
 if __name__ == "__main__":
