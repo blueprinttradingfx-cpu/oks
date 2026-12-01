@@ -63,7 +63,7 @@ _ALLOWED = {
     "execution": {"signal_execution": None, "position_mode": None, "leverage": None, "pyramiding": None,
                   "flat_before_funding": {"enabled": None, "bars_before": None, "funding_hours_utc": None}},
     "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None,
-             "margin_model": None, "maintenance_margin_rate": None},
+             "margin_model": None, "maintenance_margin_rate": None, "margin_spec_dir": None},
     "costs": {"fee_per_side": None, "slippage_per_side": None, "liquidation_fee_rate": None,
               "funding": {"mode": None, "fallback_rate_per_8h": None}},
     "validation": {"data_source": None, "out_of_sample_fraction": None},
