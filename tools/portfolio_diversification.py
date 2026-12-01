@@ -50,6 +50,14 @@ def daily_returns(curve):
     return r
 
 
+def static_equal_weight_curve(curves):
+    """Combine normalized sleeve equity curves using fixed initial weights."""
+    frame = curves if isinstance(curves, pd.DataFrame) else pd.DataFrame(curves)
+    if frame.empty or frame.isna().any().any():
+        raise ValueError("all portfolio sleeves must have identical complete daily coverage")
+    return frame.mean(axis=1)
+
+
 def _curve_metrics(curve):
     initial = pd.Series([1.0], index=[curve.index[0] - pd.Timedelta(days=1)])
     full = pd.concat([initial, curve])
@@ -82,11 +90,11 @@ def build_study(strategy_path, start, end, warmup_days):
         curve = daily_curve(equity, cfg["risk"]["initial_equity"])
         curves[instrument] = curve
         asset_metrics[instrument] = metrics
-    frame = pd.DataFrame(curves).dropna()
+    frame = pd.DataFrame(curves)
     if frame.empty or len(frame.columns) != len(ASSETS):
         raise ValueError("could not align daily returns across all four instruments")
+    portfolio_curve = static_equal_weight_curve(frame)  # fixed initial 25% weights; no daily rebalancing
     returns = frame.apply(daily_returns)
-    portfolio_curve = frame.mean(axis=1)  # fixed initial 25% sleeve weights; no daily rebalancing
     portfolio = _curve_metrics(portfolio_curve)
     return {
         "curves": frame,
