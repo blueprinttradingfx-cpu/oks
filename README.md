@@ -198,3 +198,15 @@ A research-only model is available as `risk.margin_model: okx_isolated_tiered_ma
 The simulator rounds target size down to OKX `lotSz`, selects the tier by contract count, enforces the tier's `maxLever`, uses the tier MMR, tracks isolated margin separately from free account cash, and uses mark prices for unrealised PnL, funding and liquidation triggers. Liquidation fills still use traded-candle OHLC plus configured fees/slippage; there is no order-book replay.
 
 The current public tier snapshot is not historical. Metrics record its retrieval timestamp and explicitly mark it as non-historical. Therefore this model is a **current-rules stress proxy over historical price data**, not historically exact liquidation simulation. The fixed-MMR proxy remains available for comparison. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the formula and limitations.
+
+
+## Causal portfolio regime robustness
+
+Run `python tools/portfolio_regime_robustness.py` to segment the frozen cross-asset study by BTC's prior
+30-day return direction and prior 30-day realized volatility versus its expanding historical median. Regime
+labels are lagged so the scored day's return cannot determine its own regime. The report compares the equal-weight
+four-asset basket, the same basket excluding XRP, and each individual asset across trend/volatility regimes.
+
+This is descriptive conditional-performance analysis only. It does not optimize weights, change strategy
+parameters, or establish a tradable regime filter. Early observations without sufficient lagged history are
+excluded. Output: `results/portfolio_regime_robustness_2026.csv`.
