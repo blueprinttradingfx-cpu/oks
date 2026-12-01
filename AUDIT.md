@@ -221,7 +221,7 @@ runs all three, `tools/out_of_time.py` now takes `--inst` and includes the v3 st
 - Exchange-accurate liquidation using mark-price candles, instrument-specific risk tiers, maintenance-margin ladders and exchange liquidation fees. The new fixed-MMR candle proxy is not a substitute.
 - Limit-order fills, maker queue position, non-fills, partial fills, spread variation and market impact; OHLC data cannot reconstruct these.
 - Complete funding history (the BTC cache is partial and the ETH cache used in the holdout has no funding file).
-- Portfolio-level risk aggregation and correlation across simultaneously held instruments.
+- Exchange-aware multi-instrument margin/netting, dynamic weights and a longer multi-year cross-asset sample; the new study is fixed-weight, funding-disabled and does not model cross-margin.
 - A paper-trading harness with live market data and realistic order/fill simulation. No live trading is enabled or recommended.
 
 ## Validation methodology correction (2026-12)
@@ -318,3 +318,12 @@ Frozen 2026 BTC execution plans replayed with five fee/slippage assumptions (bas
 The giveback variants retain positive full-period returns through the 5bp fee / 10bp slippage scenario, but all six variants turn negative at 10bp fee / 20bp slippage. The edge is therefore sensitive to execution quality. Funding coverage is only 28.1% of settlements, so these figures are not complete net-of-funding estimates.
 
 Raw output: `results/execution_cost_sensitivity.csv`. The slippage inputs are fixed adverse fill assumptions, not observed spreads or market impact.
+
+
+## Cross-asset portfolio study (2026)
+
+`tools/portfolio_diversification.py` evaluates frozen slow and conservative breakout variants across BTC, SOL, BNB and XRP. Each instrument has its own 60-day lower/higher-timeframe warm-up; scoring is 2026-03-02 through 2026-11-26. Funding is disabled in every sleeve so missing/partial funding caches do not create inconsistent cross-asset comparisons.
+
+The portfolio proxy allocates 25% of initial capital to each independent strategy/instrument sleeve and holds those weights without periodic rebalancing. Daily return correlations are calculated from normalized sleeve equity curves. This is not a multi-instrument margin account: there is no cross-margin/netting, dynamic risk weighting, funding, or intraday portfolio-level drawdown aggregation.
+
+Outputs are `results/portfolio_metrics_2026.csv` and `results/portfolio_correlation_2026.csv`. Results are pending the CI run; do not infer diversification benefit until the correlation and portfolio metrics are reviewed.
