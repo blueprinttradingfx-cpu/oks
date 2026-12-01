@@ -240,8 +240,9 @@ python tools/okx_orderbook.py replay --input data/orderbook/major_swaps_books5.j
 The `--notional-usdt` mode uses each snapshot midpoint and its matching saved metadata
 (`ctVal`, `ctMult`, `ctValCcy`, `settleCcy`, `lotSz`, and `minSz)) to convert target USDT notional
 into contracts. It rounds down to the permitted lot size, rejects orders below minimum size, and records
-both target and modeled notional in the output. A small residual below the target is expected due to lot-size
-rounding. This normalizes starting notional, not liquidity or execution quality.
+both target and modeled notional in the output, plus the risk-spec retrieval timestamp and margin mode used.
+A small residual below the target is expected due to lot-size rounding. This normalizes starting notional,
+not liquidity or execution quality.
 
 Risk-spec files are point-in-time public snapshots, not historical contract metadata or historical tier schedules.
 Refresh them before a new capture/replay study and retain the retrieval timestamp. Do not use today's metadata
