@@ -26,6 +26,7 @@ BAR_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
           "1H": 3_600_000, "2H": 7_200_000, "4H": 14_400_000}
 MARK_COLUMNS = ["ts_ms", "timestamp_utc", "open", "high", "low", "close", "confirm"]
 FUNDING_COLUMNS = ["funding_time_utc", "funding_rate", "realized_rate", "formula_type", "method"]
+MAX_FUNDING_INTERVAL_MS = 8 * 60 * 60 * 1000
 
 
 class DataGapError(ValueError):
@@ -148,10 +149,16 @@ def fetch_funding_range(pager, start_ms, end_ms):
         raise DataGapError("no funding history returned; OKX public funding history is limited to about three months")
     df = parse_funding(list(got.values()))
     first = _utc_ms(df["funding_time_utc"].iloc[0])
-    if first > start_ms:
+    last = _utc_ms(df["funding_time_utc"].iloc[-1])
+    if first > start_ms + MAX_FUNDING_INTERVAL_MS:
         raise DataGapError(
-            f"funding history starts at {df['funding_time_utc'].iloc[0]}, after requested start; "
-            "OKX public funding history is limited to about three months"
+            f"funding history starts at {df['funding_time_utc'].iloc[0]}, more than one maximum settlement "
+            "interval after requested start; OKX public funding history is limited to about three months"
+        )
+    if last < end_ms - MAX_FUNDING_INTERVAL_MS:
+        raise DataGapError(
+            f"funding history ends at {df['funding_time_utc'].iloc[-1]}, more than one maximum settlement "
+            "interval before requested end"
         )
     return df
 
