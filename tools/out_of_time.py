@@ -119,11 +119,13 @@ def main():
             plan = _test_plan(cfg, df, htf, start, end, funding=fund)
             mark = (E.load_mark_data(cfg, a.data_dir, expected_index=plan.index)
                     if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
-            metrics, _, eq = E.simulate(plan, cfg, fund, mark=mark)
+            margin_spec = (E.load_margin_spec(cfg, a.data_dir)
+                           if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None)
+            metrics, _, eq = E.simulate(plan, cfg, fund, mark=mark, margin_spec=margin_spec)
             stress_cfg = copy.deepcopy(cfg)
             stress_cfg["costs"]["fee_per_side"] = 0.0005
             stress_cfg["costs"]["slippage_per_side"] = 0.0005
-            stress = E.simulate(plan, stress_cfg, fund, mark=mark)[0]["net_return"]
+            stress = E.simulate(plan, stress_cfg, fund, mark=mark, margin_spec=margin_spec)[0]["net_return"]
             positive, months = monthly_positive(eq)
             rows.append((cfg["strategy_id"], metrics, stress, positive, months))
     rows.sort(key=lambda r: -(r[1]["net_return"] if r[1]["net_return"] is not None else -float("inf")))
