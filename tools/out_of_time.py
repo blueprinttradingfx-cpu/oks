@@ -61,6 +61,9 @@ def _test_plan(cfg, df, htf, start, end):
         )
     if start not in df.index:
         raise E.DataError(f"test start {start} is not an exact candle boundary in the supplied data")
+    expected_last = end - bar
+    if expected_last not in df.index:
+        raise E.DataError(f"test data does not reach the requested end; expected final candle {expected_last}")
     if df.index.to_series().diff().dropna().ne(bar).any():
         raise E.DataError("warm-up/test candles contain gaps; repair the data before out-of-time evaluation")
     period = int(cfg["exits"]["atr_period"])
