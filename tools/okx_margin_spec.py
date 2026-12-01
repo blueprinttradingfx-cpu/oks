@@ -57,6 +57,9 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
         instrument[field] = _positive(raw, field, allow_zero=False)
     if not instrument["ctValCcy"]:
         raise ValueError("linear swap instrument is missing ctValCcy")
+    base_currency = family.split("-")[0]
+    if instrument["ctValCcy"] != base_currency:
+        raise ValueError(f"linear contract value currency {instrument['ctValCcy']} does not match base currency {base_currency}")
 
     if not tier_rows:
         raise ValueError(f"OKX returned no {td_mode} position tiers for {family}")
