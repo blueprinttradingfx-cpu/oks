@@ -1,0 +1,73 @@
+import pytest
+
+from tools.okx_orderbook import (
+    OrderBookDataError, parse_books5_message, replay_snapshot, sweep_book,
+)
+
+
+def book_message(bids=None, asks=None):
+    return {
+        "arg": {"channel": "books5", "instId": "BTC-USDT-SWAP"},
+        "data": [{
+            "ts": "1796169600000",
+            "bids": bids if bids is not None else [["100", "4", "0", "1"], ["99", "6", "0", "1"]],
+            "asks": asks if asks is not None else [["101", "3", "0", "1"], ["102", "8", "0", "1"]],
+        }],
+    }
+
+
+def test_parse_books5_snapshot_and_spread():
+    snapshot = parse_books5_message(book_message(), "BTC-USDT-SWAP")
+    assert snapshot["best_bid"] == 100
+    assert snapshot["best_ask"] == 101
+    assert snapshot["spread_bps"] == pytest.approx(10000 / 100.5)
+    assert snapshot["bids"] == [[100.0, 4.0], [99.0, 6.0]]
+
+
+def test_parser_ignores_subscription_ack():
+    assert parse_books5_message({"event": "subscribe"}) is None
+
+
+def test_parser_rejects_wrong_instrument_and_crossed_book():
+    with pytest.raises(OrderBookDataError, match="unexpected instrument"):
+        parse_books5_message(book_message(), "ETH-USDT-SWAP")
+    with pytest.raises(OrderBookDataError, match="crossed"):
+        parse_books5_message(book_message(
+            bids=[["101", "1"]], asks=[["101", "1"]]
+        ))
+
+
+def test_parser_rejects_unsorted_or_negative_levels():
+    with pytest.raises(OrderBookDataError, match="not price sorted"):
+        parse_books5_message(book_message(
+            bids=[["99", "1"], ["100", "1"]]
+        ))
+    with pytest.raises(OrderBookDataError, match="invalid"):
+        parse_books5_message(book_message(
+            asks=[["101", "-1"]]
+        ))
+
+
+def test_sweep_book_calculates_vwap_and_partial_fill():
+    result = sweep_book([(101, 2), (102, 3)], "buy", 4)
+    assert result["filled_contracts"] == 4
+    assert result["unfilled_contracts"] == 0
+    assert result["vwap"] == pytest.approx((2 * 101 + 2 * 102) / 4)
+    partial = sweep_book([(101, 2)], "buy", 5)
+    assert partial["fill_fraction"] == pytest.approx(0.4)
+    assert partial["unfilled_contracts"] == 3
+
+
+def test_sweep_book_validates_side_and_size():
+    with pytest.raises(ValueError, match="side"):
+        sweep_book([], "hold", 1)
+    with pytest.raises(ValueError, match="positive"):
+        sweep_book([], "buy", 0)
+
+
+def test_replay_estimates_buy_sell_slippage_from_mid():
+    snapshot = parse_books5_message(book_message())
+    result = replay_snapshot(snapshot, 5)
+    assert result["buy"]["slippage_bps_vs_mid"] > 0
+    assert result["sell"]["slippage_bps_vs_mid"] > 0
+    assert result["buy"]["fill_fraction"] == 1
