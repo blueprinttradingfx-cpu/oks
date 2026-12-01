@@ -25,6 +25,7 @@ BASES = {
 }
 GRID = [(a, g) for a in (1, 2, 3, 4, 5, 6, 8) for g in (0.25, 0.35, 0.5, 0.65)]
 TRAIN, TEST, STEP = 120, 30, 30
+LOCK_ATR_PERIOD = 96
 
 
 def _features(base, df, htf):
@@ -33,7 +34,7 @@ def _features(base, df, htf):
     c["exits"].update(stop_atr=None, trail_atr=None, max_hold_bars=None,
                       giveback_atr=None, giveback_frac=None)
     sig = E.build_signals(df, htf, c)
-    period = int(base["exits"]["atr_period"])
+    period = LOCK_ATR_PERIOD
     atr = E.sg.atr(df["high"], df["low"], df["close"], period).to_numpy(float)
     return sig["raw_target"].to_numpy(int), atr
 
@@ -44,6 +45,8 @@ def _run_window(base, df, raw, atr, a, b, funding, cell):
         raise ValueError("walk-forward window must contain at least one bar")
     c = copy.deepcopy(base)
     c["exits"]["giveback_atr"] = None if cell is None else float(cell[0])
+    if cell is not None:
+        c["exits"]["atr_period"] = LOCK_ATR_PERIOD
     c["exits"]["giveback_frac"] = None if cell is None else float(cell[1])
     target = E.sg.apply_exits(
         raw[a:b],
@@ -97,6 +100,11 @@ def _compound_path(returns):
 
 def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST, step_days=STEP):
     raw, atr = _features(base, df, htf)
+    bar = pd.Timedelta(minutes=E.TF_MINUTES[base["data"]["timeframe"]])
+    if len(df.index) < 2 or df.index.has_duplicates or not df.index.is_monotonic_increasing:
+        raise E.DataError("walk-forward input index must be unique, ordered and contain at least two bars")
+    if df.index.to_series().diff().dropna().ne(bar).any():
+        raise E.DataError("walk-forward input contains candle gaps; repair the data before evaluation")
     folds = make_folds(df.index, train_days, test_days, step_days)
     if not folds:
         raise ValueError("not enough data for one complete train/test fold")
