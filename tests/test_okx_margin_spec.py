@@ -77,6 +77,15 @@ def test_parse_margin_spec_rejects_duplicate_or_non_monotonic_tiers():
         spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [INSTRUMENT], non_monotonic)
 
 
+def test_parse_margin_spec_rejects_non_monotonic_margin_rules():
+    lower_mmr = [TIERS[0], {**TIERS[1], "mmr": "0.004"}]
+    with pytest.raises(ValueError, match="margin rates must not decrease"):
+        spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [INSTRUMENT], lower_mmr)
+    higher_leverage = [TIERS[0], {**TIERS[1], "maxLever": "125"}]
+    with pytest.raises(ValueError, match="maximum leverage must not increase"):
+        spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [INSTRUMENT], higher_leverage)
+
+
 def test_fetch_margin_spec_uses_public_instrument_and_position_tier_endpoints(monkeypatch):
     calls = []
     payloads = [
