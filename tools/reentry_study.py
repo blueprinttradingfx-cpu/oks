@@ -30,12 +30,15 @@ def lock_reentry(raw, close, atr, A=4.0, g=0.35, N=None):
 rows=[]
 for name,p in BASES.items():
     cfg=E.load_config(f"{ROOT}/{p}"); df,htf=E.load_data(cfg); fund=E.load_funding(cfg)
+    mark=(E.load_mark_data(cfg,expected_index=df.index)
+          if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy","okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec=(E.load_margin_spec(cfg) if cfg["risk"]["margin_model"]=="okx_isolated_tiered_mark_proxy" else None)
     sig=E.build_signals(df,htf,cfg); raw=sig["raw_target"].to_numpy(int); c=sig["close"].to_numpy(float)
     atr=sg.atr(sig["high"],sig["low"],sig["close"],96).to_numpy(float)
     st=copy.deepcopy(cfg); st["costs"]["fee_per_side"]=st["costs"]["slippage_per_side"]=0.0005
     for lab,N in [("lock only",None),("lock + re-entry N=48",48),("lock + re-entry N=96",96),("lock + re-entry N=192",192)]:
         s2=sig.copy(); s2["target"]=lock_reentry(raw,c,atr,N=N); plan=E.build_positions(s2,cfg,funding=fund)
-        m=E.simulate(plan,cfg,fund)[0]; s=E.simulate(plan,st,fund)[0]
+        m=E.simulate(plan,cfg,fund,mark=mark,margin_spec=margin_spec)[0]; s=E.simulate(plan,st,fund,mark=mark,margin_spec=margin_spec)[0]
         rows.append((name,lab,m["net_return"]*100,m["max_drawdown"]*100,m["in_sample"]["net_return"]*100,m["out_of_sample"]["net_return"]*100,s["net_return"]*100,m["trades"]))
 df=pd.DataFrame(rows,columns=["strategy","variant","net","mdd","IS","OOS","stress","trades"]).round(1)
 print(df.to_string(index=False))
