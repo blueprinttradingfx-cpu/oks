@@ -785,15 +785,46 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
                 tr["fees"] += fee * nx
                 close_trade(j, xpx, "end_of_data" if j == n else ("flat_window" if (new == 0 and flat[j]) else "signal"))
                 cur = 0
+                isolated_margin = 0.0
+                contract_count = Decimal("0")
+                position_tier = None
+                position_mmr = mmr
             if new != 0:
                 eq0 = cash
                 epx = px * (1 + slip * new)
-                N0 = expo * cash
-                cash -= fee * N0
+                target_notional = expo * cash
+                if margin_model == "okx_isolated_tiered_mark_proxy":
+                    raw_contracts = Decimal(str(target_notional)) / (ct_val * ct_mult * Decimal(str(epx)))
+                    contract_count = (raw_contracts / lot_size).to_integral_value(rounding=ROUND_FLOOR) * lot_size
+                    if contract_count < min_size:
+                        raise DataError(f"target size for {cfg['data']['instrument']} is below OKX minSz")
+                    position_tier = _tier_for_contracts(contract_count, tiers)
+                    leverage = Decimal(str(cfg["execution"]["leverage"]))
+                    max_leverage = Decimal(str(position_tier["maxLever"]))
+                    if leverage > max_leverage:
+                        raise DataError(
+                            f"configured leverage {leverage} exceeds OKX tier {position_tier['tier']} maxLever {max_leverage}"
+                        )
+                    position_mmr = float(Decimal(str(position_tier["mmr"])))
+                    N0 = float(contract_count * ct_val * ct_mult * Decimal(str(epx)))
+                    isolated_margin = N0 / float(leverage)
+                else:
+                    N0 = target_notional
+                    contract_count = Decimal("0")
+                    position_tier = None
+                    position_mmr = mmr
+                    isolated_margin = 0.0
+                entry_fee = fee * N0
+                cash -= entry_fee
+                if margin_model == "okx_isolated_tiered_mark_proxy":
+                    isolated_margin -= entry_fee
                 cur = new
                 tr = {"entry_time": bidx[j].isoformat(), "side": "long" if new > 0 else "short",
-                      "entry_price": epx, "notional": N0, "fees": fee * N0, "funding": 0.0,
-                      "_eq0": eq0, "_j0": j}
+                      "entry_price": epx, "notional": N0,
+                      "contracts": str(contract_count) if position_tier is not None else None,
+                      "tier": int(position_tier["tier"]) if position_tier is not None else None,
+                      "maintenance_margin_rate": position_mmr if margin_model != "none" else None,
+                      "fees": entry_fee, "funding": 0.0, "_eq0": eq0, "_j0": j}
         unreal = cur * N0 * (px / epx - 1) if cur else 0.0
         if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"} and j < n:
             if margin_model == "fixed_mmr_mark_candle_proxy":
