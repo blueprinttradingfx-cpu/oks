@@ -160,3 +160,10 @@ def test_run_all_engines_flag_limits_which_engines_run(tmp_path):
     assert not (tmp_path / "out" / "ema_trend_15m_1h_v2" / "vectorbt").exists()
     assert "parity" not in r.stdout.lower()
     json.loads((tmp_path / "out" / "ema_trend_15m_1h_v2" / "quant_lab" / "metrics.json").read_text())
+
+
+def test_vectorbt_rejects_fixed_mmr_liquidation_proxy_explicitly():
+    c = _cfg()
+    c["risk"]["margin_model"] = "fixed_mmr_candle_proxy"
+    with pytest.raises(NotImplementedError, match="does not model"):
+        vectorbt_runner.run(c, write=False)

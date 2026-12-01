@@ -13,8 +13,9 @@ Conventions (all tested in tests/test_engine.py):
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
-* Leverage > 1 is supported for sizing only; a trade whose equity hits zero is liquidated at the mark
-  (maintenance margin / exchange liquidation prices are NOT modelled).
+* Leverage > 1 requires an explicit margin model. The optional fixed-MMR candle proxy uses OHLC
+  adverse extremes, a fixed maintenance-margin rate and a liquidation fee; it is NOT an OKX mark-price,
+  tiered-margin or exact exchange liquidation model.
 """
 from __future__ import annotations
 
@@ -61,8 +62,9 @@ _ALLOWED = {
               "giveback_atr": None, "giveback_frac": None},
     "execution": {"signal_execution": None, "position_mode": None, "leverage": None, "pyramiding": None,
                   "flat_before_funding": {"enabled": None, "bars_before": None, "funding_hours_utc": None}},
-    "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None},
-    "costs": {"fee_per_side": None, "slippage_per_side": None,
+    "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None,
+             "margin_model": None, "maintenance_margin_rate": None},
+    "costs": {"fee_per_side": None, "slippage_per_side": None, "liquidation_fee_rate": None,
               "funding": {"mode": None, "fallback_rate_per_8h": None}},
     "validation": {"data_source": None, "out_of_sample_fraction": None},
 }
@@ -76,8 +78,10 @@ _DEFAULTS = {
     "execution": {"signal_execution": "next_bar_open", "position_mode": "long_short", "leverage": 1,
                   "pyramiding": False,
                   "flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0, 8, 16]}},
-    "risk": {"position_sizing": "equity_fraction"},
-    "costs": {"funding": {"mode": "none", "fallback_rate_per_8h": 0.0}},
+    "risk": {"position_sizing": "equity_fraction", "margin_model": "none",
+             "maintenance_margin_rate": 0.005},
+    "costs": {"liquidation_fee_rate": 0.005,
+              "funding": {"mode": "none", "fallback_rate_per_8h": 0.0}},
     "validation": {"data_source": "local_okx_cache", "out_of_sample_fraction": 0.3},
 }
 
@@ -231,10 +235,16 @@ def validate_config(raw):
         errors.append("'execution.flat_before_funding.funding_hours_utc' must be a non-empty list of hours 0-23")
 
     one_of("risk.position_sizing", {"equity_fraction"})
+    one_of("risk.margin_model", {"none", "fixed_mmr_candle_proxy"})
     num("risk.equity_fraction", 0, 1, lo_incl=False)
     num("risk.initial_equity", 0, lo_incl=False)
+    num("risk.maintenance_margin_rate", 0, 1, lo_incl=False, hi_incl=False)
+    if (isinstance(e["leverage"], (int, float)) and not isinstance(e["leverage"], bool)
+            and e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none"):
+        errors.append("'risk.margin_model' must be fixed_mmr_candle_proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
-    num("costs.slippage_per_side", 0)
+    num("costs.slippage_per_side", 0, 1, hi_incl=False)
+    num("costs.liquidation_fee_rate", 0, 1)
     one_of("costs.funding.mode", {"none", "cached_when_available", "cached_with_fallback"})
     num("costs.funding.fallback_rate_per_8h")
     num("validation.out_of_sample_fraction", 0, 1, hi_incl=False)
@@ -478,10 +488,18 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
         "total_funding": _r(tdf["funding"].sum(), 6) if len(tdf) else 0.0,
         "funding_mode": cfg["costs"]["funding"]["mode"],
         "funding_coverage": _r(coverage),
+        "margin_model": cfg["risk"]["margin_model"],
+        "maintenance_margin_rate": cfg["risk"]["maintenance_margin_rate"],
+        "liquidation_fee_rate": cfg["costs"]["liquidation_fee_rate"],
         "in_sample": _block(eq, P, 0, split, ppy) if has_split else None,
         "out_of_sample": _block(eq, P, split, n, ppy) if has_split else None,
-        "engine_assumptions": ("next-bar-open fills; fee+slippage per side on fill notional; marked-to-market "
-                               "equity; fixed notional per trade; open position closed at last close"),
+        "engine_assumptions": (
+            "next-bar-open fills; fee+slippage per side on fill notional; marked-to-market equity; "
+            "fixed notional per trade; open position closed at last close; "
+            + ("fixed MMR liquidation proxy triggered by candle low/high, not exchange mark price or tiered margin"
+               if cfg["risk"]["margin_model"] == "fixed_mmr_candle_proxy"
+               else "no maintenance-margin model; zero-equity wipeout floor only")
+        ),
     }
 
 
@@ -491,6 +509,8 @@ def simulate(plan, cfg, funding=None):
     minutes = TF_MINUTES[cfg["data"]["timeframe"]]
     bar = pd.Timedelta(minutes=minutes)
     op = plan["open"].to_numpy(float)
+    hi = plan["high"].to_numpy(float)
+    lo = plan["low"].to_numpy(float)
     cl = plan["close"].to_numpy(float)
     P = np.append(op, cl[-1])                              # boundary prices; last boundary = final close
     bidx = idx.append(pd.DatetimeIndex([idx[-1] + bar]))
@@ -498,6 +518,9 @@ def simulate(plan, cfg, funding=None):
     flat = np.append(plan["flat_window"].to_numpy(bool), False)
     fee = cfg["costs"]["fee_per_side"]
     slip = cfg["costs"]["slippage_per_side"]
+    liq_fee_rate = cfg["costs"]["liquidation_fee_rate"]
+    margin_model = cfg["risk"]["margin_model"]
+    mmr = cfg["risk"]["maintenance_margin_rate"]
     E0 = float(cfg["risk"]["initial_equity"])
     expo = cfg["risk"]["equity_fraction"] * cfg["execution"]["leverage"]
     f_rate, coverage = _funding_by_boundary(bidx, cfg, funding)
@@ -542,7 +565,31 @@ def simulate(plan, cfg, funding=None):
                       "entry_price": epx, "notional": N0, "fees": fee * N0, "funding": 0.0,
                       "_eq0": eq0, "_j0": j}
         unreal = cur * N0 * (px / epx - 1) if cur else 0.0
-        if cur and cash + unreal <= 0:                      # wiped out: floor at zero, stop trading
+        if cur and margin_model == "fixed_mmr_candle_proxy" and j < n:
+            # Use the adverse traded-price candle extreme as a conservative proxy for mark price.
+            # This cannot reproduce OKX mark-price triggers, tiered MMR or gap execution exactly.
+            worst = lo[j] if cur > 0 else hi[j]
+            if not np.isfinite(worst) or worst <= 0:
+                raise DataError(f"invalid adverse candle price at {bidx[j].isoformat()}")
+            worst_equity = cash + cur * N0 * (worst / epx - 1)
+            maintenance = N0 * (worst / epx) * mmr
+            if worst_equity <= maintenance:
+                side_at_open = cur
+                open_equity = cash + unreal
+                xpx = worst * (1 - slip * cur)
+                nx = N0 * xpx / epx
+                exit_fee = fee * nx
+                liquidation_fee = liq_fee_rate * nx
+                cash = max(0.0, cash + cur * N0 * (xpx / epx - 1) - exit_fee - liquidation_fee)
+                tr["fees"] += exit_fee + liquidation_fee
+                close_trade(j + 1, xpx, "liquidated")
+                eq[j] = max(0.0, open_equity)
+                held[j] = side_at_open
+                eq[j + 1:] = cash
+                held[j + 1:] = 0
+                cur = 0
+                break
+        if cur and margin_model == "none" and cash + unreal <= 0:  # legacy unlevered wipeout floor
             cash = 0.0
             close_trade(j, px, "liquidated")
             cur, unreal, dead = 0, 0.0, True
@@ -550,10 +597,11 @@ def simulate(plan, cfg, funding=None):
         held[j] = cur
         if dead:
             eq[j + 1:] = 0.0
+            held[j + 1:] = 0
             break
 
     tdf = pd.DataFrame(trades, columns=TRADE_COLS)
-    metrics = summarize(cfg, bidx, P, eq, pos, tdf, coverage)
+    metrics = summarize(cfg, bidx, P, eq, held, tdf, coverage)
     equity = pd.DataFrame({"timestamp": [t.isoformat() for t in bidx], "equity": eq, "position": held})
     return metrics, tdf, equity
 

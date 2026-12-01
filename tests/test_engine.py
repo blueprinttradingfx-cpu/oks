@@ -96,7 +96,7 @@ def test_equity_fraction_scales_notional(sizing, want):
 
 def test_leverage_scales_notional():
     """Break caught: leverage ignored. notional 2*10000 * +10% = +2000."""
-    c = V(execution={"leverage": 2})
+    c = V(execution={"leverage": 2}, risk={"margin_model": "fixed_mmr_candle_proxy"})
     m, _, _ = run(frame([100, 100, 110, 110], target=[1, 1, 0, 0]), c)
     assert m["final_equity"] == pytest.approx(12000.0)
 
@@ -168,7 +168,7 @@ def test_funding_coverage_reports_share_of_settlements_with_data(series, want):
 
 def test_leverage_wipeout_floors_equity_at_zero_and_stops_trading():
     """Break caught: negative equity. 20x long, -10% move: 10000 + 200000*(-0.1) < 0 -> liquidated at the mark."""
-    c = V(execution={"leverage": 20})
+    c = V(execution={"leverage": 20}, risk={"margin_model": "fixed_mmr_candle_proxy"})
     m, t, eq = run(frame([100, 100, 90, 90], target=[1, 1, 1, 1]), c)
     assert m["final_equity"] == 0.0 and m["max_drawdown"] == pytest.approx(-1.0)
     assert t.loc[0, "exit_reason"] == "liquidated"

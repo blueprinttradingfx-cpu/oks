@@ -33,6 +33,8 @@ jobs:
         run: |
           python tools/out_of_time.py --data-dir data_eth --start 2026-03-02 --end 2026-11-27 \
             --inst ETH-USDT-SWAP --warmup-days 60 | tee results/oot_eth_2026_warmed.txt
+      - name: Run execution-cost sensitivity
+        run: python tools/execution_cost_sensitivity.py --output results/execution_cost_sensitivity.csv
       - name: Upload validation reports
         uses: actions/upload-artifact@v4
         with:
@@ -40,3 +42,4 @@ jobs:
           path: |
             results/giveback_walkforward_corrected.csv
             results/oot_eth_2026_warmed.txt
+            results/execution_cost_sensitivity.csv
