@@ -718,7 +718,10 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     mark_models = {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"}
     if margin_model in mark_models:
         if mark is None:
-            raise DataError(f"{margin_model} requires a matching historical mark-price cache")
+            try:
+                mark = load_mark_data(cfg, expected_index=idx)
+            except DataError as exc:
+                raise DataError(f"{margin_model} requires a matching historical mark-price cache") from exc
         if not mark.index.equals(idx):
             raise DataError("mark-price timestamps must exactly match the traded execution plan")
         if not {"open", "high", "low", "close"}.issubset(mark.columns):
