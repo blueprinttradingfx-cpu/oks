@@ -77,7 +77,7 @@ def report(name, path):
     dd = eq / eq.cummax() - 1
     stress = copy.deepcopy(cfg)
     stress["costs"]["fee_per_side"] = stress["costs"]["slippage_per_side"] = 0.0005
-    ms = E.simulate(plan, stress, fund)[0]
+    ms = E.simulate(plan, stress, fund, mark=mark, margin_spec=margin_spec)[0]
     daily = eq.resample("1D").last()
     ulcer = float(np.sqrt(((daily / daily.cummax() - 1) * 100).pow(2).mean()))
     print(f"\n{name}  (net {m['net_return']*100:+.1f}%)")
