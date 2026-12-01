@@ -16,7 +16,7 @@ def test_regime_labels_use_only_prior_returns():
     after_shock = classify_regimes(changed, lookback_days=10)
     # Today's return is excluded from today's label; it can affect later labels.
     assert baseline.loc[idx[50]].equals(after_shock.loc[idx[50]])
-    assert baseline.loc[idx[49]].isna().all()
+    assert baseline.loc[idx[19]].isna().all()
 
 
 def test_regime_classifier_rejects_short_lookback():
