@@ -105,6 +105,8 @@ def test_replay_rejects_missing_instrument_and_non_integer_timestamp():
 def linear_risk_spec(inst_id="BTC-USDT-SWAP"):
     return {
         "instId": inst_id,
+        "tdMode": "isolated",
+        "retrieved_at_utc": "2026-12-02T00:00:00+00:00",
         "instrument": {
             "instFamily": "BTC-USDT",
             "ctType": "linear",
@@ -126,6 +128,8 @@ def test_notional_sizing_rounds_down_to_contract_lot():
     assert sizing["modeled_order_notional_usdt"] <= 10
     assert sizing["modeled_order_notional_usdt"] == pytest.approx(9.99975)
     assert sizing["lot_size_contracts"] == pytest.approx(0.01)
+    assert sizing["risk_spec_retrieved_at_utc"] == "2026-12-02T00:00:00+00:00"
+    assert sizing["risk_spec_td_mode"] == "isolated"
 
 
 def test_notional_sizing_rejects_mismatched_or_unsupported_metadata():
