@@ -224,8 +224,9 @@ def test_cached_required_validates_actual_variable_interval_series():
     c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
                  "funding": {"mode": "cached_required", "fallback_rate_per_8h": 0.0}})
     df = frame([100] * 23, target=[1] * 23, start="2026-01-02 03:00")
-    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
-        ["2026-01-02 04:00", "2026-01-02 08:00"], tz="UTC"))
+    series = pd.Series([0.001, 0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 08:00", "2026-01-02 12:00"], tz="UTC"),
+        name="realized_rate")
     m, _, _ = run(df, c, series)
     assert m["total_funding"] == pytest.approx(-20.0)
     assert m["funding_coverage"] == 1.0
@@ -234,8 +235,9 @@ def test_cached_required_validates_actual_variable_interval_series():
 def test_cached_required_rejects_funding_gaps_over_eight_hours():
     c = V(costs={"funding": {"mode": "cached_required"}})
     df = frame([100] * 70, target=[1] * 70, start="2026-01-02 03:00")
-    series = pd.Series([0.001, 0.001], index=pd.DatetimeIndex(
-        ["2026-01-02 04:00", "2026-01-02 20:00"], tz="UTC"))
+    series = pd.Series([0.001, 0.001, 0.001], index=pd.DatetimeIndex(
+        ["2026-01-02 04:00", "2026-01-02 20:00", "2026-01-03 00:00"], tz="UTC"),
+        name="realized_rate")
     with pytest.raises(eng.DataError, match="gap longer than eight hours"):
         run(df, c, series)
 
