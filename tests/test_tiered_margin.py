@@ -84,7 +84,7 @@ def test_load_margin_spec_rejects_wrong_instrument_margin_mode_and_historical_sn
 
 
 def test_shared_tier_boundary_selects_higher_mmr_tier():
-    assert E._tier_for_contracts(Decimal("60000"), TIERS)["tier"] == 2
+    assert E._tier_for_contracts(Decimal("60000"), TIERS)["tier"] == "2"
 
 
 def test_tiered_model_rounds_contracts_down_and_records_selected_tier(tmp_path):
@@ -143,8 +143,8 @@ def test_tiered_model_uses_mark_price_for_unrealized_pnl_and_funding(tmp_path):
 
 
 def test_tiered_model_rejects_leverage_above_selected_tier_and_below_minimum_size(tmp_path):
-    low_leverage_tiers = [{**TIERS[0], "maxLever": "5"}, TIERS[1]]
-    c = tiered_config()
+    low_leverage_tiers = [TIERS[0], {**TIERS[1], "maxLever": "5"}]
+    c = tiered_config(risk={"equity_fraction": 0.99995})
     spec = write_spec(tmp_path, c, tiers=low_leverage_tiers)
     df = frame([100] * 4, target=[0, 1, 1, 0])
     with pytest.raises(E.DataError, match="exceeds OKX tier"):
