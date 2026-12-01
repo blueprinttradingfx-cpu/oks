@@ -114,3 +114,9 @@ def test_out_of_time_rejects_a_truncated_test_end():
     base["_warmup_days"] = 60
     with pytest.raises(E.DataError, match="does not reach the requested end"):
         oot._test_plan(base, df, htf, start, end)
+
+
+def test_stitched_walkforward_drawdown_includes_intrafold_peak_to_trough():
+    ret, dd = gw._compound_path([[100.0, 120.0, 90.0], [100.0, 110.0]])
+    assert ret == pytest.approx(-0.01)
+    assert dd == pytest.approx(-0.25)
