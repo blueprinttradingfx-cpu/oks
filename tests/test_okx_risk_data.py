@@ -92,6 +92,14 @@ def test_fetch_funding_range_pages_backwards_and_deduplicates():
     assert calls[0] == ts[-1] + 1
 
 
+def test_fetch_funding_range_includes_settlement_at_end_boundary():
+    end = T0 + 8 * 3_600_000
+    df = risk.fetch_funding_range(funding_pager([T0, end]), T0, end)
+    assert df["funding_time_utc"].tolist() == [
+        "2026-01-01T00:00:00Z", "2026-01-01T08:00:00Z"
+    ]
+
+
 def test_fetch_funding_range_fails_if_requested_start_is_older_than_available_history():
     ts = [T0 + i * 8 * 3_600_000 for i in range(5)]
     with pytest.raises(risk.DataGapError, match="limited to about three months"):
