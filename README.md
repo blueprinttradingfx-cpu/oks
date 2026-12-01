@@ -223,8 +223,14 @@ python tools/okx_orderbook.py replay --input data/orderbook/BTC-USDT-SWAP_books5
   --size-contracts 10 --output results/orderbook_depth_replay.csv
 ```
 
-One WebSocket subscription can capture multiple instruments into the same timestamped JSONL file; use repeated\n`--inst` arguments. Replay preserves the instrument column, so per-instrument statistics can be grouped downstream.\nThe replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
+One WebSocket subscription can capture multiple instruments into the same timestamped JSONL file; use repeated
+`--inst` arguments. Replay preserves the instrument column, so per-instrument statistics can be grouped downstream.
+The replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
 unfilled quantity, quoted spread and slippage versus mid. Contract counts are instrument-specific: `ctVal`,
+`ctMult` and contract denomination differ, so the same `--size-contracts` value is not an equal-notional
+comparison across BTC, ETH, SOL or BNB. Use the matching `data/risk_specs/<instrument>_isolated_risk_spec.json`
+metadata to convert contracts to notional before comparing instruments. The replay does not yet perform this
+normalization. Contract counts are instrument-specific: `ctVal`,
 `ctMult` and contract denomination differ, so the same `--size-contracts` value is not an equal-notional
 comparison across BTC, ETH, SOL or BNB. Use the matching `data/risk_specs/<instrument>_isolated_risk_spec.json`
 metadata to convert contracts to notional before comparing instruments. The replay does not yet perform this
