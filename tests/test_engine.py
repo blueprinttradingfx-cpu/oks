@@ -209,6 +209,17 @@ def test_cached_required_loads_realized_funding_cache(tmp_path):
     assert series.tolist() == pytest.approx([0.001, 0.001])
 
 
+def test_cached_required_rejects_estimated_only_funding_cache(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_required"}})
+    path = tmp_path / "BTC-USDT-SWAP_funding_2026.csv.gz"
+    pd.DataFrame({
+        "funding_time_utc": ["2026-01-02T04:00:00Z"],
+        "funding_rate": [0.001],
+    }).to_csv(path, index=False, compression="gzip")
+    with pytest.raises(eng.DataError, match="requires realised settlement rates"):
+        eng.load_funding(c, tmp_path)
+
+
 def test_cached_required_validates_actual_variable_interval_series():
     c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
                  "funding": {"mode": "cached_required", "fallback_rate_per_8h": 0.0}})
