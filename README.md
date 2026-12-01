@@ -105,11 +105,14 @@ The repository also includes 2026 OKX 5m, 15m, and 1H data for `SOL-USDT-SWAP`, 
 Run `python tools/portfolio_diversification.py` to replay frozen breakout strategies across the 2026 BTC, SOL,
 BNB and XRP caches. It uses a 60-day lower- and higher-timeframe warm-up, scores only 2026-03-02 through
 2026-11-26, disables funding for consistency across instruments, and reports daily-return correlations plus a
-static equal-weight portfolio (25% initial capital per instrument, no periodic rebalancing).
+static equal-weight portfolio (25% initial capital per instrument, no periodic rebalancing). It also reports
+leave-one-asset-out three-instrument portfolios and 60-day rolling pairwise return correlations to expose
+single-asset dependence and correlation regime changes. These are descriptive sensitivity checks, not optimized weights.
 
 Outputs:
 - `results/portfolio_metrics_2026.csv`
 - `results/portfolio_correlation_2026.csv`
+- `results/portfolio_rolling_correlation_2026.csv`
 
 The equal-weight portfolio is a research allocation proxy, not a margin-netted multi-instrument account. Funding
 is excluded, daily portfolio drawdown is measured from daily sleeve marks, and cross-instrument history is limited
@@ -118,7 +121,7 @@ to the available 2026 cache.
 
 ## Paper-trading status
 
-Paper trading is **not ready**. The fixed-MMR candle proxy is not an exchange-accurate liquidation model, and the project still lacks order-book fill replay, complete funding coverage and exchange reconciliation. Review [PAPER_TRADING_READINESS.md](PAPER_TRADING_READINESS.md) before considering any demo-account integration. No live execution is implemented.
+Paper trading is **not ready**. The fixed-MMR and current-tier mark-price proxies are not exchange-accurate liquidation models, and the project still lacks order-book fill replay, complete funding coverage and exchange reconciliation. Review [PAPER_TRADING_READINESS.md](PAPER_TRADING_READINESS.md) before considering any demo-account integration. No live execution is implemented.
 
 
 ## OKX mark-price and funding data acquisition
