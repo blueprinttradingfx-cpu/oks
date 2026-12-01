@@ -192,7 +192,7 @@ def test_fixed_mmr_candle_proxy_liquidates_at_adverse_extreme_and_charges_fee():
     assert t.loc[0, "exit_price"] == pytest.approx(90.4)
     assert t.loc[0, "fees"] == pytest.approx(90.4)
     assert m["final_equity"] == pytest.approx(309.6)
-    assert eq["equity"].iloc[3:] == pytest.approx([309.6, 309.6])
+    assert eq["equity"].iloc[3:].to_list() == pytest.approx([309.6, 309.6])
     assert m["exposure"] == pytest.approx(0.5)
 
 
