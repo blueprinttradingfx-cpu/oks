@@ -453,7 +453,8 @@ Added `--notional-usdt` sizing to the prospective OKX order-book replay. It load
 USDT settlement and base-currency contract denomination, computes per-contract quote notional from the
 snapshot midpoint and `ctVal * ctMult`, then rounds the target quantity down to `lotSz`. It rejects
 missing/mismatched metadata, unsupported contract types, invalid sizing fields and targets below `minSz`.
-CSV output records target and modeled order notional alongside contract count and execution metrics.
+CSV output records target and modeled order notional alongside contract count and execution metrics, as well
+as the risk-spec retrieval timestamp and margin mode for provenance.
 
 This produces comparable starting USDT exposure to within one contract lot; it does not make liquidity
 comparable, and does not normalize for fees, funding, leverage or market impact. Risk specs are current
