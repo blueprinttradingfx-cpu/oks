@@ -78,3 +78,23 @@ def test_replay_estimates_buy_sell_slippage_from_mid():
     assert result["buy"]["slippage_bps_vs_mid"] > 0
     assert result["sell"]["slippage_bps_vs_mid"] > 0
     assert result["buy"]["fill_fraction"] == 1
+
+
+
+def test_replay_rejects_corrupt_snapshot_mid_and_crossed_levels():
+    snapshot = parse_books5_message(book_message())
+    bad_mid = dict(snapshot, mid=999.0)
+    with pytest.raises(OrderBookDataError, match="mid does not match"):
+        replay_snapshot(bad_mid, 1)
+
+    crossed = dict(snapshot, bids=[[102.0, 1.0]])
+    with pytest.raises(OrderBookDataError, match="crossed or locked"):
+        replay_snapshot(crossed, 1)
+
+
+def test_replay_rejects_missing_instrument_and_non_integer_timestamp():
+    snapshot = parse_books5_message(book_message())
+    with pytest.raises(OrderBookDataError, match="instrument"):
+        replay_snapshot(dict(snapshot, instrument=""), 1)
+    with pytest.raises(OrderBookDataError, match="positive integer"):
+        replay_snapshot(dict(snapshot, exchange_ts_ms="1796169600000"), 1)
