@@ -230,7 +230,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     capture = sub.add_parser("capture", help="capture public top-five order-book snapshots")
-    capture.add_argument("--inst", action="append", default=None,\n                         help="instrument to capture; repeat for multiple instruments")
+    capture.add_argument("--inst", action="append", default=None,
+                         help="instrument to capture; repeat for multiple instruments")
     capture.add_argument("--seconds", type=int, default=3600)
     capture.add_argument("--output", default="data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz")
     capture.add_argument("--ws-url", default=WS_URL)
@@ -240,7 +241,8 @@ def main(argv=None):
     replay.add_argument("--size-contracts", type=float, required=True)
     args = parser.parse_args(argv)
     if args.command == "capture":
-        instruments = args.inst or ["BTC-USDT-SWAP"]\n        count = collect(instruments, args.output, args.seconds, args.ws_url)
+        instruments = args.inst or ["BTC-USDT-SWAP"]
+        count = collect(instruments, args.output, args.seconds, args.ws_url)
         print(f"captured {count} snapshots -> {args.output}")
     else:
         count = replay_file(args.input, args.output, args.size_contracts)
