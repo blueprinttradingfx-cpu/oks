@@ -15,7 +15,10 @@ import strategy_engine as E  # noqa: E402
 def monthly(path):
     c = E.load_config(path)
     plan, fund = E.prepare(c)
-    m, _, eq = E.simulate(plan, c, fund)
+    mark = (E.load_mark_data(c, expected_index=plan.index)
+            if c["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = E.load_margin_spec(c) if c["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None
+    m, _, eq = E.simulate(plan, c, fund, mark=mark, margin_spec=margin_spec)
     e = pd.Series(eq["equity"].to_numpy(), index=pd.to_datetime(eq["timestamp"], utc=True))
     month_end = e.resample("MS").last()
     start = pd.concat([pd.Series([e.iloc[0]], index=[month_end.index[0] - pd.offsets.MonthBegin(1)]), month_end.iloc[:-1]])
