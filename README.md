@@ -97,3 +97,19 @@ period are still required.
 ## Additional 2026 validation datasets
 
 The repository also includes 2026 OKX 5m, 15m, and 1H data for `SOL-USDT-SWAP`, `BNB-USDT-SWAP`, and `XRP-USDT-SWAP` under `data_sol/`, `data_bnb/`, and `data_xrp/`. Their frozen-strategy validation logs are in `results/oot_sol_2026.txt`, `results/oot_bnb_2026.txt`, and `results/oot_xrp_2026.txt`. These datasets were fetched through the reachable OKX regional API host `eea.okx.com`; no strategy parameters were changed.
+
+
+## Cross-asset portfolio study
+
+Run `python tools/portfolio_diversification.py` to replay frozen breakout strategies across the 2026 BTC, SOL,
+BNB and XRP caches. It uses a 60-day lower- and higher-timeframe warm-up, scores only 2026-03-02 through
+2026-11-26, disables funding for consistency across instruments, and reports daily-return correlations plus a
+static equal-weight portfolio (25% initial capital per instrument, no periodic rebalancing).
+
+Outputs:
+- `results/portfolio_metrics_2026.csv`
+- `results/portfolio_correlation_2026.csv`
+
+The equal-weight portfolio is a research allocation proxy, not a margin-netted multi-instrument account. Funding
+is excluded, daily portfolio drawdown is measured from daily sleeve marks, and cross-instrument history is limited
+to the available 2026 cache.
