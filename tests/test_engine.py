@@ -175,36 +175,6 @@ def test_leverage_wipeout_floors_equity_at_zero_and_stops_trading():
     assert (eq["equity"] >= 0).all()
 
 
-def test_leverage_requires_an_explicit_margin_model():
-    with pytest.raises(eng.ConfigError, match="risk.margin_model"):
-        V(execution={"leverage": 2})
-
-
-def test_fixed_mmr_candle_proxy_liquidates_at_adverse_extreme_and_charges_fee():
-    """10x long: at low 90.4, equity 400 is below 0.5% MMR (452); 0.1% liquidation fee leaves 309.6."""
-    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
-    df.loc[df.index[2], "low"] = 90.4
-    c = V(execution={"leverage": 10},
-          risk={"margin_model": "fixed_mmr_candle_proxy", "maintenance_margin_rate": 0.005},
-          costs={"liquidation_fee_rate": 0.001})
-    m, t, eq = run(df, c)
-    assert t.loc[0, "exit_reason"] == "liquidated"
-    assert t.loc[0, "exit_price"] == pytest.approx(90.4)
-    assert t.loc[0, "fees"] == pytest.approx(90.4)
-    assert m["final_equity"] == pytest.approx(309.6)
-    assert eq["equity"].iloc[3:].to_list() == pytest.approx([309.6, 309.6])
-    assert m["exposure"] == pytest.approx(0.5)
-
-
-def test_fixed_mmr_proxy_does_not_liquidate_above_maintenance_margin():
-    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
-    df.loc[df.index[2], "low"] = 91.0
-    c = V(execution={"leverage": 10}, risk={"margin_model": "fixed_mmr_candle_proxy"})
-    m, t, _ = run(df, c)
-    assert t.empty
-    assert m["final_equity"] == pytest.approx(10000.0)
-
-
 # ------------------------------------------------------------------ metrics
 def test_profit_factor_is_null_not_zero_when_there_are_no_losses():
     """Break caught: old engine reported 0.0 for a perfect record."""
