@@ -223,3 +223,27 @@ runs all three, `tools/out_of_time.py` now takes `--inst` and includes the v3 st
 - Funding history before Aug 26 is missing; `cached_with_fallback` needs a deliberate rate.
 - Liquidation/margin model for leverage > 1.
 - Walk-forward parameter selection and a second instrument/period.
+
+## Validation methodology correction (2026-12)
+
+The v2.12 profit-lock walk-forward figures above were produced by slicing full-period equity curves. They are **superseded and must not be used as validation evidence**: parameter selection was not followed by an independent simulation with reset exit state, and per-window drawdown was reset at the window boundary.
+
+The revised `tools/giveback_walkforward.py` now:
+- calculates causal raw signals and ATR from available history;
+- selects each profit-lock cell using only the training window;
+- simulates each train and test window independently from flat with fresh equity;
+- restarts the stateful exit overlay at each fold boundary;
+- compares the selected cell with fixed 4/0.35 and no-lock controls;
+- reports compounded fold-reset test returns and drawdown of the stitched fold-equity series.
+
+This is a **fold-reset validation experiment**, not a continuous deployable portfolio: each test fold closes at its final bar and starts the next fold flat. The previous v2.12 return and drawdown figures are not comparable to the corrected method and must be regenerated before drawing conclusions.
+
+### Out-of-time boundary correction
+
+`tools/out_of_time.py` now requires pre-test warm-up candles (60 days by default), computes causal indicators using warm-up plus test history, and resets the execution portfolio and stateful exit overlay at the test start. Only test-period candles are scored. It fails explicitly when the data directory does not contain the requested warm-up history; it no longer treats an under-warmed run as valid.
+
+**2025 data availability:** the requested 2025 OKX history could not be retrieved. No 2025 OOT result is claimed, and no other year is substituted for it. The existing 2026 caches begin at the start of 2026, so they cannot provide a full 60-day warm-up for a January 2026 OOT start. A later 2026 test start may be used only when its required pre-test history is present.
+
+### Verification status
+
+Regression tests were added for fold boundaries, flat-start test execution, causal raw signals, OOT warm-up enforcement, and rejection of insufficient warm-up. These changes have not yet been executed in a local Python environment; GitHub Actions must pass before merge. No strategy performance claims are updated by this code change.
