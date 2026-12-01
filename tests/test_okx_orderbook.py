@@ -172,7 +172,7 @@ def test_notional_sizing_rejects_invalid_lot_metadata_and_target():
 def write_capture(path, snapshots):
     with gzip.open(path, "wt", encoding="utf-8") as handle:
         for snapshot in snapshots:
-            handle.write(json.dumps(snapshot) + "\\n")
+            handle.write(json.dumps(snapshot) + "\n")
 
 
 def test_replay_file_writes_fixed_size_csv_for_each_snapshot(tmp_path):
@@ -232,7 +232,7 @@ def test_replay_file_rejects_malformed_and_empty_capture_files(tmp_path):
     malformed = tmp_path / "malformed.jsonl.gz"
     output = tmp_path / "replay.csv"
     with gzip.open(malformed, "wt", encoding="utf-8") as handle:
-        handle.write("{not-json}\\n")
+        handle.write("{not-json}\n")
     with pytest.raises(OrderBookDataError, match="invalid capture row 1"):
         replay_file(malformed, output, size_contracts=1)
 
