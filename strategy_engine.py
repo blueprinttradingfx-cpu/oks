@@ -330,6 +330,69 @@ def load_mark_data(cfg, data_dir=DATA_DIR, expected_index=None):
     return mark
 
 
+def _margin_spec_path(cfg, data_dir=DATA_DIR):
+    return Path(data_dir) / cfg["risk"]["margin_spec_dir"] / f'{cfg["data"]["instrument"]}_isolated_risk_spec.json'
+
+
+def load_margin_spec(cfg, data_dir=DATA_DIR):
+    """Load and revalidate the current isolated linear-USDT position-tier snapshot."""
+    path = _margin_spec_path(cfg, data_dir)
+    if not path.is_file():
+        raise DataError(f"tiered margin model requires an OKX risk-spec snapshot: {path}")
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DataError(f"cannot read OKX risk-spec snapshot {path}: {exc}") from exc
+    if spec.get("schema_version") != 1 or spec.get("snapshot_type") != "current_public_risk_spec":
+        raise DataError(f"unsupported OKX risk-spec schema in {path}")
+    if spec.get("instId") != cfg["data"]["instrument"]:
+        raise DataError("OKX risk-spec instrument does not match data.instrument")
+    if spec.get("tdMode") != "isolated":
+        raise DataError("okx_isolated_tiered_mark_proxy requires an isolated position-tier snapshot")
+    instrument = spec.get("instrument", {})
+    if (instrument.get("instId") != cfg["data"]["instrument"] or instrument.get("instType") != "SWAP"
+            or instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT"
+            or instrument.get("state") != "live"):
+        raise DataError("tiered margin snapshot must describe a live linear USDT-settled SWAP")
+    if instrument.get("ctValCcy") != instrument.get("instFamily", "").split("-")[0]:
+        raise DataError("tiered margin snapshot has inconsistent linear contract value currency")
+    try:
+        for field in ("ctVal", "ctMult", "lotSz", "minSz", "tickSz"):
+            value = Decimal(str(instrument[field]))
+            if not value.is_finite() or value <= 0:
+                raise ValueError(field)
+        tiers = spec["tiers"]
+        if not tiers:
+            raise ValueError("tiers")
+        previous = None
+        seen = set()
+        for row in tiers:
+            tier_no = int(row["tier"])
+            if tier_no in seen:
+                raise ValueError("duplicate tier")
+            seen.add(tier_no)
+            minimum, maximum = Decimal(str(row["minSz"])), Decimal(str(row["maxSz"]))
+            mmr, imr = Decimal(str(row["mmr"])), Decimal(str(row["imr"]))
+            max_lever = Decimal(str(row["maxLever"]))
+            if (not all(v.is_finite() for v in (minimum, maximum, mmr, imr, max_lever))
+                    or minimum < 0 or maximum <= minimum or mmr <= 0 or imr < mmr
+                    or mmr >= 1 or imr >= 1 or max_lever <= 0):
+                raise ValueError(f"tier {tier_no} values")
+            if previous is not None:
+                if (minimum < previous["minSz"] or maximum <= previous["maxSz"]
+                        or mmr < previous["mmr"] or imr < previous["imr"]
+                        or max_lever > previous["maxLever"]):
+                    raise ValueError("non-monotonic tier schedule")
+            previous = {"minSz": minimum, "maxSz": maximum, "mmr": mmr,
+                        "imr": imr, "maxLever": max_lever}
+        stamp = pd.Timestamp(spec["retrieved_at_utc"])
+        if stamp.tzinfo is None:
+            raise ValueError("snapshot timestamp must be timezone-aware")
+    except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+        raise DataError(f"invalid OKX risk-spec snapshot {path}: {exc}") from exc
+    return spec
+
+
 def load_data(cfg, data_dir=DATA_DIR):
     d = cfg["data"]
     df = _read_candles(_candle_files(data_dir, d["instrument"], d["timeframe"]), TF_MINUTES[d["timeframe"]])
