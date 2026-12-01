@@ -378,3 +378,10 @@ The engine now applies cached realised funding at each record's actual `funding_
 Added `cached_required`: it requires a non-empty cache with realised settlement rates (not merely estimated fundingRate), checks finite rates and ordered unique UTC timestamps, requires settlement records to bracket the simulated period within the maximum eight-hour interval, rejects gaps over eight hours, and requires events inside the period to align with execution bar boundaries. It reports full validated coverage only after these checks. The fetcher now includes a settlement exactly at the requested end boundary, since the simulator can charge at its final execution boundary.
 
 **Known data limitation:** the historical funding endpoint does not provide a separate authoritative expected-settlement schedule for every historical interval change. A missing 4-hour settlement can appear as an 8-hour gap, which is indistinguishable from a legitimate 8-hour interval using the returned records alone. Thus cached_required is a strict maximum-gap integrity gate, not proof that every shorter interval event was captured. The default strategy configs remain unchanged and continue to use cached_when_available / none as before; use cached_required for funding-sensitive studies when a sufficiently complete cache is available.
+
+
+## OKX contract and position-tier snapshot pass
+
+Added `tools/okx_margin_spec.py` to fetch the public SWAP instrument specification and current isolated/cross position-tier schedule. It validates that the instrument is a live linear USDT-settled swap and records contract value/multiplier, lot/minimum size, tick size, tier thresholds, MMR, IMR and maximum leverage. Snapshots are timestamped JSON under `data/risk_specs`.
+
+This is a data-acquisition milestone only. The simulator does not yet consume these snapshots. OKX's public tier endpoint does not expose historical effective dates, so the current schedule cannot be treated as the historically correct tier table for old backtests. The next engine milestone must implement contract-size rounding, tier selection and isolated-margin accounting before any tiered liquidation claims are made.
