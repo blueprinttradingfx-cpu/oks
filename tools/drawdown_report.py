@@ -66,7 +66,10 @@ def intrabar_mdd(plan, trades, eq_open):
 def report(name, path):
     cfg = E.load_config(ROOT / path)
     plan, fund = E.prepare(cfg)
-    m, trades, eqdf = E.simulate(plan, cfg, fund)
+    mark = (E.load_mark_data(cfg, expected_index=plan.index)
+            if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = E.load_margin_spec(cfg) if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None
+    m, trades, eqdf = E.simulate(plan, cfg, fund, mark=mark, margin_spec=margin_spec)
     eq = pd.Series(eqdf["equity"].to_numpy(), index=pd.to_datetime(eqdf["timestamp"], utc=True))
     depth, pk, tr, rec = episode(eq)
     runs = underwater_runs(eq)
@@ -74,7 +77,7 @@ def report(name, path):
     dd = eq / eq.cummax() - 1
     stress = copy.deepcopy(cfg)
     stress["costs"]["fee_per_side"] = stress["costs"]["slippage_per_side"] = 0.0005
-    ms = E.simulate(plan, stress, fund)[0]
+    ms = E.simulate(plan, stress, fund, mark=mark, margin_spec=margin_spec)[0]
     daily = eq.resample("1D").last()
     ulcer = float(np.sqrt(((daily / daily.cummax() - 1) * 100).pow(2).mean()))
     print(f"\n{name}  (net {m['net_return']*100:+.1f}%)")

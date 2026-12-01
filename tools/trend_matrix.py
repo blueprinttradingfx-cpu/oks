@@ -28,10 +28,13 @@ def main():
                 df, htf = E.load_data(c)
                 fund = E.load_funding(c)
                 plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
-                m = E.simulate(plan, c, fund)[0]
+                mark = (E.load_mark_data(c, expected_index=plan.index)
+                        if c["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+                margin_spec = (E.load_margin_spec(c) if c["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None)
+                m = E.simulate(plan, c, fund, mark=mark, margin_spec=margin_spec)[0]
                 z = copy.deepcopy(c)
                 z["costs"]["fee_per_side"] = z["costs"]["slippage_per_side"] = 0.0
-                g = E.simulate(plan, z)[0]
+                g = E.simulate(plan, z, fund, mark=mark, margin_spec=margin_spec)[0]
                 rows.append(dict(strategy=name, tf=tf, bias1h=bias, net=m["net_return"], maxdd=m["max_drawdown"],
                                  sharpe=m["sharpe"], sortino=m["sortino"], pf=m["profit_factor"], trades=m["trades"],
                                  turnover_x=m["turnover_x"], oos=m["out_of_sample"]["net_return"], gross=g["net_return"]))

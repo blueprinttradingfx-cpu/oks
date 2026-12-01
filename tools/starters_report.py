@@ -19,13 +19,16 @@ def evaluate(path):
     cfg = E.load_config(path)
     df, htf = E.load_data(cfg)
     fund = E.load_funding(cfg)
+    mark = (E.load_mark_data(cfg, expected_index=df.index)
+            if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = (E.load_margin_spec(cfg) if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None)
     sig = E.build_signals(df, htf, cfg)
 
     def run(fee=None, slip=None):
         c = copy.deepcopy(cfg)
         if fee is not None:
             c["costs"]["fee_per_side"], c["costs"]["slippage_per_side"] = fee, slip
-        return E.simulate(E.build_positions(sig, c, funding=fund), c, fund)[0]
+        return E.simulate(E.build_positions(sig, c, funding=fund), c, fund, mark=mark, margin_spec=margin_spec)[0]
 
     m = run()
     row = {"strategy": cfg["strategy_id"], "net": m["net_return"], "maxdd": m["max_drawdown"],

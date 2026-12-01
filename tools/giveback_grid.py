@@ -27,6 +27,10 @@ def main():
         base = E.load_config(ROOT / path)
         df, htf = E.load_data(base)
         fund = E.load_funding(base)
+        mark = (E.load_mark_data(base, expected_index=df.index)
+                if base["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+        margin_spec = (E.load_margin_spec(base)
+                       if base["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None)
         cells = [("baseline", None, None)] + [("lock", a, g) for a in TRIGGERS for g in FRACS]
         print(f"\n{name}\n  {'trigger':>7s} {'give%':>6s} {'net%':>7s} {'MDD%':>7s} {'IS%':>7s} {'OOS%':>7s} {'stress%':>8s}")
         for kind, a, g in cells:
@@ -34,10 +38,10 @@ def main():
             if kind == "lock":
                 c["exits"].update(atr_period=96, giveback_atr=float(a), giveback_frac=g)
             plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
-            m = E.simulate(plan, c, fund)[0]
+            m = E.simulate(plan, c, fund, mark=mark, margin_spec=margin_spec)[0]
             s = copy.deepcopy(c)
             s["costs"]["fee_per_side"] = s["costs"]["slippage_per_side"] = 0.0005
-            st = E.simulate(plan, s, fund)[0]
+            st = E.simulate(plan, s, fund, mark=mark, margin_spec=margin_spec)[0]
             rows.append([name, a if a else "", g if g else "", round(m["net_return"], 4), round(m["max_drawdown"], 4),
                          round(m["in_sample"]["net_return"], 4), round(m["out_of_sample"]["net_return"], 4),
                          round(st["net_return"], 4), m["trades"]])

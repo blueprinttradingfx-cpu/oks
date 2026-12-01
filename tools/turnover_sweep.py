@@ -18,13 +18,16 @@ def main(strategy="strategies/ema_trend_15m_1h.yaml"):
     base = E.load_config(strategy)
     df, htf = E.load_data(base)
     fund = E.load_funding(base)
+    mark = (E.load_mark_data(base, expected_index=df.index)
+            if base["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = (E.load_margin_spec(base) if base["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None)
 
     def run(hold, band, **costs):
         c = copy.deepcopy(base)
         c["signals"]["min_hold_bars"], c["signals"]["entry_band"] = hold, band
         c["costs"].update(costs)
         plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
-        return E.simulate(plan, c, fund)[0]
+        return E.simulate(plan, c, fund, mark=mark, margin_spec=margin_spec)[0]
 
     rows = []
     for hold, band in itertools.product(HOLDS, BANDS):

@@ -39,7 +39,7 @@ def _features(base, df, htf):
     return sig["raw_target"].to_numpy(int), atr
 
 
-def _run_window(base, df, raw, atr, a, b, funding, cell, mark=None):
+def _run_window(base, df, raw, atr, a, b, funding, cell, mark=None, margin_spec=None):
     """Run [a,b) from flat. Indicators retain prior history; trade/exit state does not."""
     if b <= a:
         raise ValueError("walk-forward window must contain at least one bar")
@@ -62,7 +62,8 @@ def _run_window(base, df, raw, atr, a, b, funding, cell, mark=None):
     segment["target"] = target
     plan = E.build_positions(segment, c, funding=funding)
     # build_positions shifts within this segment, so its first execution bar is flat.
-    return E.simulate(plan, c, funding, mark=mark.loc[segment.index] if mark is not None else None)
+    return E.simulate(plan, c, funding, mark=mark.loc[segment.index] if mark is not None else None,
+                      margin_spec=margin_spec)
 
 
 def _window_score(metrics):
@@ -105,7 +106,8 @@ def _compound_path(fold_curves):
     return float(curve[-1] - 1.0), float(dd.min())
 
 
-def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST, step_days=STEP, mark=None):
+def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST, step_days=STEP,
+             mark=None, margin_spec=None):
     raw, atr = _features(base, df, htf)
     bar = pd.Timedelta(minutes=E.TF_MINUTES[base["data"]["timeframe"]])
     if len(df.index) < 2 or df.index.has_duplicates or not df.index.is_monotonic_increasing:
@@ -121,7 +123,7 @@ def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST
     for fold_no, (a, b, c) in enumerate(folds, 1):
         scores = {}
         for cell in grid:
-            m = _run_window(base, df, raw, atr, a, b, funding, cell, mark=mark)[0]
+            m = _run_window(base, df, raw, atr, a, b, funding, cell, mark=mark, margin_spec=margin_spec)[0]
             scores[cell] = _window_score(m)
         best = max(scores, key=scores.get)
         fold = {"fold": fold_no, "train_start": df.index[a].isoformat(),
@@ -129,7 +131,7 @@ def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST
                 "test_end": df.index[c - 1].isoformat(), "chosen_atr": best[0],
                 "chosen_giveback_frac": best[1], "train_score": scores[best]}
         for label, cell in (("walk-forward pick", best), ("fixed 4/0.35", (4, 0.35)), ("no lock", None)):
-            m, _, eq = _run_window(base, df, raw, atr, b, c, funding, cell, mark=mark)
+            m, _, eq = _run_window(base, df, raw, atr, b, c, funding, cell, mark=mark, margin_spec=margin_spec)
             variants[label].append(float(m["net_return"] or 0.0))
             equity_paths[label].append(eq["equity"].to_numpy(float))
             fold[label] = {"return": m["net_return"], "max_drawdown": m["max_drawdown"],
@@ -158,9 +160,11 @@ def main():
         base = E.load_config(ROOT / path)
         df, htf = E.load_data(base)
         mark = (E.load_mark_data(base, expected_index=df.index)
-                if base["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+                if base["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+        margin_spec = (E.load_margin_spec(base) if base["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy"
+                       else None)
         result = evaluate(base, df, htf, E.load_funding(base), train_days=a.train_days,
-                          test_days=a.test_days, step_days=a.step_days, mark=mark)
+                          test_days=a.test_days, step_days=a.step_days, mark=mark, margin_spec=margin_spec)
         print(f"\n{name}: {len(result['folds'])} fold-reset test windows")
         for label, m in result["summary"].items():
             print(f"  {label:18s} return {m['compounded_test_return'] * 100:7.2f}%  "

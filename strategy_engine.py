@@ -12,15 +12,16 @@ Conventions (all tested in tests/test_engine.py):
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
-* Leverage > 1 requires an explicit margin model. The fixed-MMR proxies use a fixed maintenance-margin rate
-  and liquidation fee; the mark-price variant uses mark OHLC for triggering but traded OHLC for fill estimates.
-  Neither proxy reproduces OKX tiered margin, account rules or exact exchange liquidation.
+* Leverage > 1 requires an explicit margin model. Fixed-MMR proxies use a fixed maintenance-margin rate.
+  The isolated tiered proxy uses a timestamped current OKX linear-USDT tier snapshot and mark OHLC for triggers,
+  but traded OHLC for estimated fills. It is not a historical tier schedule or an exchange liquidation engine.
 """
 from __future__ import annotations
 
 import copy
 import hashlib
 import json
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import platform
 import warnings
 from pathlib import Path
@@ -62,7 +63,7 @@ _ALLOWED = {
     "execution": {"signal_execution": None, "position_mode": None, "leverage": None, "pyramiding": None,
                   "flat_before_funding": {"enabled": None, "bars_before": None, "funding_hours_utc": None}},
     "risk": {"position_sizing": None, "equity_fraction": None, "initial_equity": None,
-             "margin_model": None, "maintenance_margin_rate": None},
+             "margin_model": None, "maintenance_margin_rate": None, "margin_spec_dir": None},
     "costs": {"fee_per_side": None, "slippage_per_side": None, "liquidation_fee_rate": None,
               "funding": {"mode": None, "fallback_rate_per_8h": None}},
     "validation": {"data_source": None, "out_of_sample_fraction": None},
@@ -78,7 +79,7 @@ _DEFAULTS = {
                   "pyramiding": False,
                   "flat_before_funding": {"enabled": False, "bars_before": 1, "funding_hours_utc": [0, 8, 16]}},
     "risk": {"position_sizing": "equity_fraction", "margin_model": "none",
-             "maintenance_margin_rate": 0.005},
+             "maintenance_margin_rate": 0.005, "margin_spec_dir": "risk_specs"},
     "costs": {"liquidation_fee_rate": 0.005,
               "funding": {"mode": "none", "fallback_rate_per_8h": 0.0}},
     "validation": {"data_source": "local_okx_cache", "out_of_sample_fraction": 0.3},
@@ -234,13 +235,16 @@ def validate_config(raw):
         errors.append("'execution.flat_before_funding.funding_hours_utc' must be a non-empty list of hours 0-23")
 
     one_of("risk.position_sizing", {"equity_fraction"})
-    one_of("risk.margin_model", {"none", "fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"})
+    one_of("risk.margin_model", {"none", "fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy",
+                                 "okx_isolated_tiered_mark_proxy"})
+    if not isinstance(cfg["risk"]["margin_spec_dir"], str) or not cfg["risk"]["margin_spec_dir"].strip():
+        errors.append("'risk.margin_spec_dir' must be a non-empty path string")
     num("risk.equity_fraction", 0, 1, lo_incl=False)
     num("risk.initial_equity", 0, lo_incl=False)
     num("risk.maintenance_margin_rate", 0, 1, lo_incl=False, hi_incl=False)
     if (isinstance(e["leverage"], (int, float)) and not isinstance(e["leverage"], bool)
             and e["leverage"] > 1 and cfg["risk"]["margin_model"] == "none"):
-        errors.append("'risk.margin_model' must be a fixed-MMR proxy when execution.leverage > 1")
+        errors.append("'risk.margin_model' must be a supported margin proxy when execution.leverage > 1")
     num("costs.fee_per_side", 0)
     num("costs.slippage_per_side", 0, 1, hi_incl=False)
     num("costs.liquidation_fee_rate", 0, 1)
@@ -326,6 +330,78 @@ def load_mark_data(cfg, data_dir=DATA_DIR, expected_index=None):
     return mark
 
 
+def _margin_spec_path(cfg, data_dir=DATA_DIR):
+    return Path(data_dir) / cfg["risk"]["margin_spec_dir"] / f'{cfg["data"]["instrument"]}_isolated_risk_spec.json'
+
+
+def load_margin_spec(cfg, data_dir=DATA_DIR):
+    """Load and revalidate the current isolated linear-USDT position-tier snapshot."""
+    path = _margin_spec_path(cfg, data_dir)
+    if not path.is_file():
+        raise DataError(f"tiered margin model requires an OKX risk-spec snapshot: {path}")
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DataError(f"cannot read OKX risk-spec snapshot {path}: {exc}") from exc
+    if not isinstance(spec, dict) or spec.get("schema_version") != 1 or spec.get("snapshot_type") != "current_public_risk_spec":
+        raise DataError(f"unsupported OKX risk-spec schema in {path}")
+    if spec.get("instId") != cfg["data"]["instrument"]:
+        raise DataError("OKX risk-spec instrument does not match data.instrument")
+    if spec.get("tdMode") != "isolated":
+        raise DataError("okx_isolated_tiered_mark_proxy requires an isolated position-tier snapshot")
+    instrument = spec.get("instrument")
+    if not isinstance(instrument, dict):
+        raise DataError(f"invalid instrument section in OKX risk-spec snapshot {path}")
+    source = spec.get("source")
+    if not isinstance(source, dict) or source.get("tier_schedule_is_historical") is not False:
+        raise DataError("tiered margin snapshot must be explicitly marked as a current, non-historical schedule")
+    if (instrument.get("instId") != cfg["data"]["instrument"] or instrument.get("instType") != "SWAP"
+            or instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT"
+            or instrument.get("state") != "live"):
+        raise DataError("tiered margin snapshot must describe a live linear USDT-settled SWAP")
+    if not instrument.get("instFamily") or not instrument.get("ctValCcy") or instrument.get("ctValCcy") != instrument.get("instFamily", "").split("-")[0]:
+        raise DataError("tiered margin snapshot has inconsistent linear contract value currency")
+    try:
+        for field in ("ctVal", "ctMult", "lotSz", "minSz", "tickSz"):
+            value = Decimal(str(instrument[field]))
+            if not value.is_finite() or value <= 0:
+                raise ValueError(field)
+        tiers = spec["tiers"]
+        if not isinstance(tiers, list) or not tiers:
+            raise ValueError("tiers")
+        previous = None
+        previous_tier_no = None
+        seen = set()
+        for row in tiers:
+            tier_no = int(row["tier"])
+            if tier_no in seen:
+                raise ValueError("duplicate tier")
+            if previous_tier_no is not None and tier_no <= previous_tier_no:
+                raise ValueError("tier numbers are not strictly increasing")
+            seen.add(tier_no)
+            previous_tier_no = tier_no
+            minimum, maximum = Decimal(str(row["minSz"])), Decimal(str(row["maxSz"]))
+            mmr, imr = Decimal(str(row["mmr"])), Decimal(str(row["imr"]))
+            max_lever = Decimal(str(row["maxLever"]))
+            if (not all(v.is_finite() for v in (minimum, maximum, mmr, imr, max_lever))
+                    or minimum < 0 or maximum <= minimum or mmr <= 0 or imr < mmr
+                    or mmr >= 1 or imr >= 1 or max_lever < 1):
+                raise ValueError(f"tier {tier_no} values")
+            if previous is not None:
+                if (minimum < previous["minSz"] or maximum <= previous["maxSz"]
+                        or mmr < previous["mmr"] or imr < previous["imr"]
+                        or max_lever > previous["maxLever"]):
+                    raise ValueError("non-monotonic tier schedule")
+            previous = {"minSz": minimum, "maxSz": maximum, "mmr": mmr,
+                        "imr": imr, "maxLever": max_lever}
+        stamp = pd.Timestamp(spec["retrieved_at_utc"])
+        if stamp.tzinfo is None or stamp.utcoffset() != pd.Timedelta(0):
+            raise ValueError("snapshot timestamp must be UTC and timezone-aware")
+    except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+        raise DataError(f"invalid OKX risk-spec snapshot {path}: {exc}") from exc
+    return spec
+
+
 def load_data(cfg, data_dir=DATA_DIR):
     d = cfg["data"]
     df = _read_candles(_candle_files(data_dir, d["instrument"], d["timeframe"]), TF_MINUTES[d["timeframe"]])
@@ -372,8 +448,13 @@ def data_fingerprint(cfg, data_dir=DATA_DIR):
     files += list(_candle_files(data_dir, d["instrument"], d["higher_timeframe"]))
     if cfg["costs"]["funding"]["mode"] != "none":
         files += sorted(Path(data_dir).glob(f"{d['instrument']}_funding_*.csv.gz"))
-    if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy":
+    if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"}:
         files += _mark_files(data_dir, d["instrument"], d["timeframe"])
+    if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy":
+        spec_path = _margin_spec_path(cfg, data_dir)
+        if not spec_path.is_file():
+            raise DataError(f"tiered margin model requires an OKX risk-spec snapshot: {spec_path}")
+        files.append(spec_path)
     return {f.name: file_sha256(f) for f in sorted(set(files))}
 
 
@@ -458,8 +539,8 @@ def prepare(cfg, data_dir=DATA_DIR):
 
 
 # --------------------------------------------------------------- simulator
-TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "notional", "fees", "funding",
-              "pnl", "return", "bars_held", "exit_reason"]
+TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "notional", "contracts", "tier",
+              "maintenance_margin_rate", "fees", "funding", "pnl", "return", "bars_held", "exit_reason"]
 
 
 MAX_FUNDING_INTERVAL = pd.Timedelta(hours=8)
@@ -593,14 +674,17 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
         "funding_mode": cfg["costs"]["funding"]["mode"],
         "funding_coverage": _r(coverage),
         "margin_model": cfg["risk"]["margin_model"],
-        "maintenance_margin_rate": cfg["risk"]["maintenance_margin_rate"],
+        "maintenance_margin_rate": (None if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy"
+                                    else cfg["risk"]["maintenance_margin_rate"]),
         "liquidation_fee_rate": cfg["costs"]["liquidation_fee_rate"],
         "in_sample": _block(eq, P, 0, split, ppy) if has_split else None,
         "out_of_sample": _block(eq, P, split, n, ppy) if has_split else None,
         "engine_assumptions": (
             "next-bar-open fills; fee+slippage per side on fill notional; marked-to-market equity; "
             "fixed notional per trade; open position closed at last close; "
-            + ("fixed MMR trigger from mark-price candle low/high with traded-candle OHLC fill proxy; not tiered or account-aware OKX liquidation"
+            + ("current isolated OKX tier snapshot; contract size rounded to lotSz; tier MMR; isolated margin balance; mark-price OHLC trigger with traded-candle OHLC fill proxy; current tier table is not historical and fills are not order-book replay"
+               if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy"
+               else "fixed MMR trigger from mark-price candle low/high with traded-candle OHLC fill proxy; not tiered or account-aware OKX liquidation"
                if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy"
                else "fixed MMR liquidation proxy triggered by traded candle low/high, not exchange mark price or tiered margin"
                if cfg["risk"]["margin_model"] == "fixed_mmr_candle_proxy"
@@ -609,7 +693,18 @@ def summarize(cfg, bidx, P, eq, pos, tdf, coverage=None):
     }
 
 
-def simulate(plan, cfg, funding=None, mark=None):
+def _tier_for_contracts(contracts, tiers):
+    """Choose the highest matching tier at shared boundaries (conservative MMR)."""
+    matches = []
+    for tier in tiers:
+        if Decimal(str(tier["minSz"])) <= contracts <= Decimal(str(tier["maxSz"])):
+            matches.append(tier)
+    if not matches:
+        raise DataError(f"contract count {contracts} is outside the supplied OKX position tiers")
+    return matches[-1]
+
+
+def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     n = len(plan)
     idx = plan.index
     minutes = TF_MINUTES[cfg["data"]["timeframe"]]
@@ -627,9 +722,10 @@ def simulate(plan, cfg, funding=None, mark=None):
     liq_fee_rate = cfg["costs"]["liquidation_fee_rate"]
     margin_model = cfg["risk"]["margin_model"]
     mmr = cfg["risk"]["maintenance_margin_rate"]
-    if margin_model == "fixed_mmr_mark_candle_proxy":
+    mark_models = {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"}
+    if margin_model in mark_models:
         if mark is None:
-            raise DataError("fixed_mmr_mark_candle_proxy requires a matching historical mark-price cache")
+            raise DataError(f"{margin_model} requires a matching historical mark-price cache")
         if not mark.index.equals(idx):
             raise DataError("mark-price timestamps must exactly match the traded execution plan")
         if not {"open", "high", "low", "close"}.issubset(mark.columns):
@@ -643,13 +739,32 @@ def simulate(plan, cfg, funding=None, mark=None):
             raise DataError("mark-price data contains inconsistent low prices")
         mark_hi = mark["high"].to_numpy(float)
         mark_lo = mark["low"].to_numpy(float)
+        mark_boundary = np.append(mark["open"].to_numpy(float), mark["close"].iloc[-1])
     else:
-        mark_hi = mark_lo = None
+        mark_hi = mark_lo = mark_boundary = None
+    if margin_model == "okx_isolated_tiered_mark_proxy":
+        if margin_spec is None:
+            margin_spec = load_margin_spec(cfg)
+        if margin_spec.get("instId") != cfg["data"]["instrument"] or margin_spec.get("tdMode") != "isolated":
+            raise DataError("isolated tiered margin spec does not match instrument or isolated margin mode")
+        spec_instrument = margin_spec["instrument"]
+        ct_val = Decimal(str(spec_instrument["ctVal"]))
+        ct_mult = Decimal(str(spec_instrument["ctMult"]))
+        lot_size = Decimal(str(spec_instrument["lotSz"]))
+        min_size = Decimal(str(spec_instrument["minSz"]))
+        tiers = margin_spec["tiers"]
+    else:
+        ct_val = ct_mult = lot_size = min_size = None
+        tiers = None
     E0 = float(cfg["risk"]["initial_equity"])
     expo = cfg["risk"]["equity_fraction"] * cfg["execution"]["leverage"]
     f_rate, coverage = _funding_by_boundary(bidx, cfg, funding)
 
     cash, cur, N0, epx = E0, 0, 0.0, 0.0
+    isolated_margin = 0.0
+    contract_count = Decimal("0")
+    position_tier = None
+    position_mmr = mmr
     eq = np.empty(n + 1)
     held = np.zeros(n + 1, dtype=int)
     trades: list[dict] = []
@@ -667,9 +782,12 @@ def simulate(plan, cfg, funding=None, mark=None):
     for j in range(n + 1):
         px = P[j]
         if cur != 0 and f_rate[j] != 0.0:
-            pay = cur * N0 * (px / epx) * f_rate[j]
+            funding_px = mark_boundary[j] if margin_model == "okx_isolated_tiered_mark_proxy" else px
+            pay = cur * N0 * (funding_px / epx) * f_rate[j]
             cash -= pay
             tr["funding"] -= pay
+            if margin_model == "okx_isolated_tiered_mark_proxy":
+                isolated_margin -= pay
         new = int(pos[j])
         if new != cur:
             if cur != 0:
@@ -679,18 +797,56 @@ def simulate(plan, cfg, funding=None, mark=None):
                 tr["fees"] += fee * nx
                 close_trade(j, xpx, "end_of_data" if j == n else ("flat_window" if (new == 0 and flat[j]) else "signal"))
                 cur = 0
+                isolated_margin = 0.0
+                contract_count = Decimal("0")
+                position_tier = None
+                position_mmr = mmr
             if new != 0:
                 eq0 = cash
                 epx = px * (1 + slip * new)
-                N0 = expo * cash
-                cash -= fee * N0
+                target_notional = expo * cash
+                if margin_model == "okx_isolated_tiered_mark_proxy":
+                    raw_contracts = Decimal(str(target_notional)) / (ct_val * ct_mult * Decimal(str(epx)))
+                    contract_count = (raw_contracts / lot_size).to_integral_value(rounding=ROUND_FLOOR) * lot_size
+                    if contract_count < min_size:
+                        raise DataError(f"target size for {cfg['data']['instrument']} is below OKX minSz")
+                    position_tier = _tier_for_contracts(contract_count, tiers)
+                    leverage = Decimal(str(cfg["execution"]["leverage"]))
+                    max_leverage = Decimal(str(position_tier["maxLever"]))
+                    tier_imr = Decimal(str(position_tier["imr"]))
+                    if leverage > max_leverage:
+                        raise DataError(
+                            f"configured leverage {leverage} exceeds OKX tier {position_tier['tier']} maxLever {max_leverage}"
+                        )
+                    if Decimal("1") / leverage < tier_imr:
+                        raise DataError(
+                            f"configured leverage {leverage} does not meet OKX tier {position_tier['tier']} IMR {tier_imr}"
+                        )
+                    position_mmr = float(Decimal(str(position_tier["mmr"])))
+                    N0 = float(contract_count * ct_val * ct_mult * Decimal(str(epx)))
+                    isolated_margin = N0 / float(leverage)
+                else:
+                    N0 = target_notional
+                    contract_count = Decimal("0")
+                    position_tier = None
+                    position_mmr = mmr
+                    isolated_margin = 0.0
+                entry_fee = fee * N0
+                cash -= entry_fee
+                if margin_model == "okx_isolated_tiered_mark_proxy":
+                    isolated_margin -= entry_fee
                 cur = new
                 tr = {"entry_time": bidx[j].isoformat(), "side": "long" if new > 0 else "short",
-                      "entry_price": epx, "notional": N0, "fees": fee * N0, "funding": 0.0,
-                      "_eq0": eq0, "_j0": j}
-        unreal = cur * N0 * (px / epx - 1) if cur else 0.0
-        if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"} and j < n:
-            if margin_model == "fixed_mmr_mark_candle_proxy":
+                      "entry_price": epx, "notional": N0,
+                      "contracts": str(contract_count) if position_tier is not None else None,
+                      "tier": int(position_tier["tier"]) if position_tier is not None else None,
+                      "maintenance_margin_rate": position_mmr if margin_model != "none" else None,
+                      "fees": entry_fee, "funding": 0.0, "_eq0": eq0, "_j0": j}
+        valuation_px = mark_boundary[j] if margin_model == "okx_isolated_tiered_mark_proxy" else px
+        unreal = cur * N0 * (valuation_px / epx - 1) if cur else 0.0
+        if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy",
+                                    "okx_isolated_tiered_mark_proxy"} and j < n:
+            if margin_model in mark_models:
                 trigger_px = mark_lo[j] if cur > 0 else mark_hi[j]
                 # The trigger uses mark-price OHLC; the exit fill remains a traded-price OHLC proxy.
                 fill_px = lo[j] if cur > 0 else hi[j]
@@ -700,8 +856,13 @@ def simulate(plan, cfg, funding=None, mark=None):
             if (not np.isfinite(trigger_px) or trigger_px <= 0
                     or not np.isfinite(fill_px) or fill_px <= 0):
                 raise DataError(f"invalid adverse liquidation price at {bidx[j].isoformat()}")
-            trigger_equity = cash + cur * N0 * (trigger_px / epx - 1)
-            maintenance = N0 * (trigger_px / epx) * mmr
+            unreal_at_trigger = cur * N0 * (trigger_px / epx - 1)
+            if margin_model == "okx_isolated_tiered_mark_proxy":
+                trigger_equity = isolated_margin + unreal_at_trigger
+                maintenance = N0 * (trigger_px / epx) * (position_mmr + fee + liq_fee_rate)
+            else:
+                trigger_equity = cash + unreal_at_trigger
+                maintenance = N0 * (trigger_px / epx) * mmr
             if trigger_equity <= maintenance:
                 side_at_open = cur
                 open_equity = cash + unreal
@@ -717,6 +878,9 @@ def simulate(plan, cfg, funding=None, mark=None):
                 eq[j + 1:] = cash
                 held[j + 1:] = 0
                 cur = 0
+                isolated_margin = 0.0
+                contract_count = Decimal("0")
+                position_tier = None
                 break
         if cur and margin_model == "none" and cash + unreal <= 0:  # legacy unlevered wipeout floor
             cash = 0.0
@@ -731,6 +895,9 @@ def simulate(plan, cfg, funding=None, mark=None):
 
     tdf = pd.DataFrame(trades, columns=TRADE_COLS)
     metrics = summarize(cfg, bidx, P, eq, held, tdf, coverage)
+    if margin_model == "okx_isolated_tiered_mark_proxy":
+        metrics["margin_spec_retrieved_at_utc"] = margin_spec["retrieved_at_utc"]
+        metrics["margin_spec_historical"] = False
     equity = pd.DataFrame({"timestamp": [t.isoformat() for t in bidx], "equity": eq, "position": held})
     return metrics, tdf, equity
 

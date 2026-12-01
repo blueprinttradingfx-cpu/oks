@@ -6,7 +6,7 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 
 ## Blocking gaps
 
-- The `fixed_mmr_mark_candle_proxy` now uses mark-price OHLC for its trigger, but still applies a single fixed maintenance-margin rate and estimates liquidation fills from traded OHLC. A fetcher now captures current OKX contract metadata and position tiers, but the simulator does not yet consume them; historical tier effective dates are unavailable from that public endpoint.
+- The `fixed_mmr_mark_candle_proxy` uses a single fixed MMR. The `okx_isolated_tiered_mark_proxy` consumes current contract metadata and tier MMR, rounds to lot size and tracks isolated margin, but its tier snapshot is not historical and its liquidation fill is still estimated from traded OHLC. Neither model reproduces all exchange liquidation mechanics.
 - There is no historical order-book / trade replay model for spread, queue position, maker non-fills, partial fills, adverse selection, or market impact.
 - Funding coverage remains incomplete for the existing research caches. The engine now supports actual settlement timestamps and a cached_required mode, but the OKX history endpoint is limited to about three months and an eight-hour maximum-gap check cannot prove that every shorter-interval settlement was captured.
 - 2025 historical candles could not be retrieved; the available cross-instrument tests cover only part of 2026.
@@ -15,8 +15,8 @@ This repository is a research/backtesting lab. It must not be connected to a liv
 ## Required gates before paper trading
 
 1. **Exchange risk specification**
-   - Wire the new contract/tier snapshots into an isolated tiered-margin simulator, validate contract rounding and tier selection, and reconcile its outputs against OKX's published formulas. Historical tier changes and account-mode rules must remain explicit limitations.
-   - Mark-price history ingestion and a fixed-MMR mark-trigger research proxy are implemented. Still add instrument-specific tier schedules, tier-boundary tests, account-mode rules, price-gap handling and reconciliation against documented exchange calculations.
+   - Reconcile the isolated tiered proxy against additional documented OKX examples and instrument/account settings; obtain historical tier schedules if available, or keep historical backtests explicitly labelled as current-rules stress tests.
+   - Mark-price history ingestion, current instrument-specific isolated tier snapshots, contract-size rounding, tier-boundary tests, max-leverage/IMR checks and a tiered mark-trigger research proxy are implemented. Still reconcile the formulas against more documented OKX examples, add explicit price-gap/mark-data stress cases, and obtain historical tier schedules if available.
    - Compare the simulator's liquidation events against documented exchange calculations.
 
 2. **Execution replay**

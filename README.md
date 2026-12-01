@@ -31,7 +31,7 @@ See `AUDIT.md` for what changed from v1 and why.
 ## Run
 ```bash
 pip install -r requirements.txt
-pytest                      # 186 tests (needs vectorbt installed for the engine-parity tests)
+pytest                      # 257 tests (needs vectorbt installed for the engine-parity tests)
 python run_all.py           # both engines + parity gate (exit 1 on any failure/mismatch)
 python run_all.py --strategy-dir strategies/starters_noflat   # a different strategy folder
 python run_all.py --engines quant_lab   # without VectorBT (no parity gate, none claimed)
@@ -75,11 +75,11 @@ Volume uses the `vol_contracts` column.
 - `validation.out_of_sample_fraction` produces `in_sample` / `out_of_sample` blocks. Parameters are not tuned
   on the first block, so treat it as a stability check, not proof of an edge.
 - `signals.entry_band` (EMA-gap entry threshold, hysteresis on exit) and `signals.min_hold_bars` cut turnover; both default to 0 (plain crossover).
-- Leverage above 1 requires an explicit `risk.margin_model: fixed_mmr_candle_proxy`. This proxy checks the adverse
-  candle low/high against a fixed maintenance-margin rate and charges a configurable liquidation fee. It is **not**
-  an exact OKX model: it does not use mark-price candles, tiered maintenance margin, account-specific margin rules,
-  or exchange liquidation-price formulas. Set rates from current instrument-specific exchange rules before relying
-  on it. VectorBT cannot model this proxy; use the quant_lab engine for those runs.
+- Leverage above 1 requires an explicit margin model. `fixed_mmr_candle_proxy` uses traded OHLC and a fixed MMR;
+  `fixed_mmr_mark_candle_proxy` uses mark OHLC for the trigger; `okx_isolated_tiered_mark_proxy` uses a current
+  isolated OKX tier snapshot, lot-size rounding, tier MMR/IMR and isolated-margin accounting. The latter two require
+  mark-price candles. All are research proxies, not exchange liquidation engines; the tier snapshot is not historical.
+  VectorBT cannot model any margin/liquidation proxy; use quant_lab for those runs.
 - `costs.slippage_per_side` is a fixed adverse fill-price assumption, not a measured spread. Cost-sensitivity
   scenarios are available through `tools/execution_cost_sensitivity.py`.
 
@@ -90,8 +90,9 @@ Copy the YAML, change `strategy_id` and parameters, run `python run_all.py`. A n
 ## Caveats
 Hypothetical backtests. Funding cache coverage is incomplete. Next-open fills are taker orders with fixed fees and
 slippage. OHLC candles cannot reproduce spread changes, order-book depth, market impact, maker queue position,
-partial fills or non-fills. The fixed-MMR candle proxy is only a risk approximation, not exchange-accurate
-liquidation. Do not treat these results as paper/live-ready; a validated exchange-aware fill model and paper-trading
+partial fills or non-fills. The tiered model uses a current (not historical) tier schedule and traded-OHLC liquidation
+fill estimates; it does not reproduce account-specific exchange liquidation. Do not treat these results as
+paper/live-ready; exchange-aware fills, reconciliation against documented exchange examples and a paper-trading
 period are still required.
 
 ## Additional 2026 validation datasets
@@ -181,4 +182,16 @@ python tools/okx_margin_spec.py --inst BTC-USDT-SWAP --td-mode isolated --out da
 
 The snapshot includes contract value/multiplier, settlement currency, lot/minimum size, tick size and the selected isolated/cross tier schedule. It is stored as JSON with a retrieval timestamp. The fetcher rejects inverse and non-USDT contracts.
 
-**Important:** OKX's public tier endpoint returns the current schedule, not historical effective dates. This snapshot is not yet consumed by the simulator and must not be used to claim historically accurate liquidation results. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the planned isolated tiered-margin model and its boundaries.
+**Important:** OKX's public tier endpoint returns the current schedule, not historical effective dates. The simulator consumes this snapshot only for the explicitly selected isolated tiered-margin proxy; it must not be used to claim historically accurate liquidation results.
+
+
+## Isolated tiered mark-price liquidation proxy
+
+A research-only model is available as `risk.margin_model: okx_isolated_tiered_mark_proxy`. It requires:
+- a matching historical mark-price candle cache;
+- a current isolated risk-spec snapshot at `data/risk_specs/{instrument}_isolated_risk_spec.json` (or `risk.margin_spec_dir` relative to the data directory);
+- a linear USDT-settled SWAP contract.
+
+The simulator rounds target size down to OKX `lotSz`, selects the tier by contract count, enforces the tier's `maxLever`, uses the tier MMR, tracks isolated margin separately from free account cash, and uses mark prices for unrealised PnL, funding and liquidation triggers. Liquidation fills still use traded-candle OHLC plus configured fees/slippage; there is no order-book replay.
+
+The current public tier snapshot is not historical. Metrics record its retrieval timestamp and explicitly mark it as non-historical. Therefore this model is a **current-rules stress proxy over historical price data**, not historically exact liquidation simulation. The fixed-MMR proxy remains available for comparison. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the formula and limitations.
