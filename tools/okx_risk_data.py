@@ -150,8 +150,8 @@ def fetch_funding_range(pager, start_ms, end_ms):
     df = parse_funding(list(got.values()))
     first = _utc_ms(df["funding_time_utc"].iloc[0])
     last = _utc_ms(df["funding_time_utc"].iloc[-1])
-    funding_ms = pd.to_datetime(df["funding_time_utc"], utc=True).astype("int64") // 1_000_000
-    if len(funding_ms) > 1 and (funding_ms.diff().dropna() > MAX_FUNDING_INTERVAL_MS).any():
+    funding_ms = [_utc_ms(value) for value in df["funding_time_utc"]]
+    if len(funding_ms) > 1 and any(b - a > MAX_FUNDING_INTERVAL_MS for a, b in zip(funding_ms, funding_ms[1:])):
         raise DataGapError("funding history contains a gap longer than OKX's maximum eight-hour settlement interval")
     if first > start_ms + MAX_FUNDING_INTERVAL_MS:
         raise DataGapError(
