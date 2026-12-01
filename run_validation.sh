@@ -7,3 +7,6 @@ cd "$(dirname "$0")"
 
 python tools/out_of_time.py --data-dir data_eth --start 2026-03-02 --end 2026-11-27 \
   --inst ETH-USDT-SWAP --warmup-days 60 | tee results/oot_eth_2026_warmed.txt
+
+# Cross-asset correlation and static equal-weight sleeves, with funding disabled for consistency.
+python tools/portfolio_diversification.py
