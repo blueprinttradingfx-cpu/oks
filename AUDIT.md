@@ -361,7 +361,7 @@ Added `tools/okx_risk_data.py` to fetch:
 
 The mark-price endpoint is documented by OKX as providing historical candles from recent years. The funding-history endpoint is explicitly limited to up to three months. Consequently, no 2025 funding series can be reconstructed from that endpoint. The fetcher fails when the requested funding start is outside the returned history; it does not backfill missing settlements with zero.
 
-**Follow-up implementation:** the optional `fixed_mmr_mark_candle_proxy` now consumes these mark-price files and tests the maintenance threshold against mark-price OHLC. The simulated liquidation fill is still approximated using the adverse traded-candle extreme plus configured slippage and liquidation fee. It remains a fixed-MMR proxy, not OKX tier/account-aware liquidation. Funding ingestion remains optional in existing runs; missing funding is still reported through coverage rather than automatically blocking every research run. The next implementation must add strict funding-completeness modes and exchange-calibrated maintenance tiers / execution replay before any updated performance claims are generated.
+**Follow-up implementation:** the optional `fixed_mmr_mark_candle_proxy` now consumes these mark-price files and tests the maintenance threshold against mark-price OHLC. The simulated liquidation fill is still approximated using the adverse traded-candle extreme plus configured slippage and liquidation fee. It remains a fixed-MMR proxy, not OKX tier/account-aware liquidation. Funding ingestion remains optional in existing strategy configs; the new cached_required mode is available for runs that must fail closed when the cache is missing or incomplete. The next implementation must add strict funding-completeness modes and exchange-calibrated maintenance tiers / execution replay before any updated performance claims are generated.
 
 
 ## Mark-price liquidation proxy implementation
@@ -369,3 +369,12 @@ The mark-price endpoint is documented by OKX as providing historical candles fro
 The optional `fixed_mmr_mark_candle_proxy` requires a confirmed mark-price cache aligned one-for-one with the traded execution plan. Mark low/high trigger the fixed-MMR threshold; traded low/high provide the adverse fill estimate. The reference runner loads the cache automatically, includes its SHA-256 in run provenance, and fails closed if any expected timestamp is missing. The VectorBT runner explicitly rejects both margin proxies.
 
 This improves the trigger input but does not provide exchange-accurate liquidation: MMR remains a user-supplied constant, and fills are OHLC approximations without mark-price intrabar path, order-book depth, liquidation latency or tier transitions. No performance results have been regenerated or re-labelled on this branch.
+
+
+## Dynamic funding settlement and strict coverage pass
+
+The engine now applies cached realised funding at each record's actual `funding_time_utc`, so 1/2/4/6-hour settlements are no longer ignored by the simulator. The default 00/08/16 UTC schedule remains the reference for legacy coverage reporting and fallback rates. When a cache is present, `flat_before_funding` also uses its actual settlement timestamps; cached_with_fallback additionally keeps the configured standard fallback schedule.
+
+Added `cached_required`: it requires a non-empty cache, checks finite rates and ordered unique UTC timestamps, requires settlement records to bracket the simulated period within the maximum eight-hour interval, rejects gaps over eight hours, and requires events inside the period to align with execution bar boundaries. It reports full validated coverage only after these checks.
+
+**Known data limitation:** the historical funding endpoint does not provide a separate authoritative expected-settlement schedule for every historical interval change. A missing 4-hour settlement can appear as an 8-hour gap, which is indistinguishable from a legitimate 8-hour interval using the returned records alone. Thus cached_required is a strict maximum-gap integrity gate, not proof that every shorter interval event was captured. The default strategy configs remain unchanged and continue to use cached_when_available / none as before; use cached_required for funding-sensitive studies when a sufficiently complete cache is available.
