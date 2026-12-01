@@ -120,3 +120,14 @@ def test_stitched_walkforward_drawdown_includes_intrafold_peak_to_trough():
     ret, dd = gw._compound_path([[100.0, 120.0, 90.0], [100.0, 110.0]])
     assert ret == pytest.approx(-0.01)
     assert dd == pytest.approx(-0.25)
+
+
+def test_out_of_time_refuses_insufficient_higher_timeframe_warmup():
+    df, htf = _market()
+    base = _base()
+    start = df.index[60 * 96]
+    end = df.index[-1] + pd.Timedelta(minutes=15)
+    base["_warmup_days"] = 60
+    htf_short = htf.loc[htf.index >= start - pd.Timedelta(days=30)]
+    with pytest.raises(E.DataError, match="insufficient higher-timeframe warm-up"):
+        oot._test_plan(base, df, htf_short, start, end)
