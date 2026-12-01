@@ -66,7 +66,10 @@ def intrabar_mdd(plan, trades, eq_open):
 def report(name, path):
     cfg = E.load_config(ROOT / path)
     plan, fund = E.prepare(cfg)
-    m, trades, eqdf = E.simulate(plan, cfg, fund)
+    mark = (E.load_mark_data(cfg, expected_index=plan.index)
+            if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = E.load_margin_spec(cfg) if cfg["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None
+    m, trades, eqdf = E.simulate(plan, cfg, fund, mark=mark, margin_spec=margin_spec)
     eq = pd.Series(eqdf["equity"].to_numpy(), index=pd.to_datetime(eqdf["timestamp"], utc=True))
     depth, pk, tr, rec = episode(eq)
     runs = underwater_runs(eq)
