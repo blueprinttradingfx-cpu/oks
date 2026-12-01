@@ -36,7 +36,7 @@ class DataGapError(ValueError):
 def _utc_ms(value):
     t = pd.Timestamp(value)
     t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
-    return int(t.timestamp() * 1000)
+    return int(t.value // 1_000_000)
 
 
 def parse_mark_candles(rows):
