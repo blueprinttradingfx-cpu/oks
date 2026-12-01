@@ -126,7 +126,11 @@ def test_quant_lab_runner_loads_and_fingerprints_mark_cache(tmp_path):
         iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
         rows.append((iso, 100, 102, 99, 101, 1))
     write_candles(tmp_path / "BTC-USDT-SWAP_15m_2026.csv.gz", rows)
-    write_candles(tmp_path / "BTC-USDT-SWAP_1H_2026.csv.gz", rows)
+    htf_rows = []
+    for i in range(4):
+        ts = (df.index[0] + pd.Timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        htf_rows.append((ts, 100, 102, 99, 101, 1))
+    write_candles(tmp_path / "BTC-USDT-SWAP_1H_2026.csv.gz", htf_rows)
     mark_rows = []
     for ts in df.index:
         ms = int(ts.value // 1_000_000)
