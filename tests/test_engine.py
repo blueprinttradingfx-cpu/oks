@@ -220,6 +220,30 @@ def test_cached_required_rejects_estimated_only_funding_cache(tmp_path):
         eng.load_funding(c, tmp_path)
 
 
+def test_load_funding_deduplicates_identical_rows_from_overlapping_chunks(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    row = {"funding_time_utc": ["2026-01-02T04:00:00Z"], "realized_rate": [0.001]}
+    for tag in ("part_a", "part_b"):
+        pd.DataFrame(row).to_csv(
+            tmp_path / f"BTC-USDT-SWAP_funding_{tag}.csv.gz",
+            index=False, compression="gzip")
+    series = eng.load_funding(c, tmp_path)
+    assert len(series) == 1
+    assert series.iloc[0] == pytest.approx(0.001)
+
+
+def test_load_funding_rejects_conflicting_overlapping_chunk_rates(tmp_path):
+    c = V(costs={"funding": {"mode": "cached_when_available"}})
+    for tag, rate in (("part_a", 0.001), ("part_b", 0.002)):
+        pd.DataFrame({
+            "funding_time_utc": ["2026-01-02T04:00:00Z"],
+            "realized_rate": [rate],
+        }).to_csv(tmp_path / f"BTC-USDT-SWAP_funding_{tag}.csv.gz",
+                  index=False, compression="gzip")
+    with pytest.raises(eng.DataError, match="conflicting duplicate realised funding rates"):
+        eng.load_funding(c, tmp_path)
+
+
 def test_cached_required_validates_actual_variable_interval_series():
     c = V(costs={"fee_per_side": 0.0, "slippage_per_side": 0.0,
                  "funding": {"mode": "cached_required", "fallback_rate_per_8h": 0.0}})
