@@ -83,3 +83,24 @@ def test_out_of_time_refuses_insufficient_warmup():
     base["_warmup_days"] = 60
     with pytest.raises(E.DataError, match="insufficient warm-up"):
         oot._test_plan(base, df, htf, start, end)
+
+
+def test_profit_lock_grid_uses_the_documented_atr_96():
+    df, htf = _market()
+    base = _base()
+    _, atr = gw._features(base, df, htf)
+    expected = E.sg.atr(df["high"], df["low"], df["close"], 96).to_numpy(float)
+    assert np.allclose(atr, expected, equal_nan=True)
+
+
+def test_out_of_time_rejects_candle_gaps_in_warmup_or_test():
+    df, htf = _market()
+    base = _base()
+    start = df.index[60 * 96]
+    end = df.index[-1] + pd.Timedelta(minutes=15)
+    base["_warmup_days"] = 60
+    broken = df.drop(df.index[100])
+    htf_broken = broken.resample("1h", label="left", closed="left").agg(
+        {"open": "first", "high": "max", "low": "min", "close": "last"})
+    with pytest.raises(E.DataError, match="contain gaps"):
+        oot._test_plan(base, broken, htf_broken, start, end)
