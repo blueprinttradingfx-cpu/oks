@@ -89,7 +89,7 @@ def build_study(strategy_path, start, end, warmup_days):
         metrics, _, equity = E.simulate(plan, cfg, funding=None)
         curve = daily_curve(equity, cfg["risk"]["initial_equity"])
         curves[instrument] = curve
-        asset_metrics[instrument] = metrics
+        asset_metrics[instrument] = {"engine": metrics, "daily": _curve_metrics(curve)}
     frame = pd.DataFrame(curves)
     if frame.empty or len(frame.columns) != len(ASSETS):
         raise ValueError("could not align daily returns across all four instruments")
@@ -128,13 +128,15 @@ def main():
         print(f"\n{name}: equal-weight portfolio return={pm['net_return'] * 100:.1f}% "
               f"daily MDD={pm['daily_max_drawdown'] * 100:.1f}% "
               f"daily Sharpe={pm['daily_sharpe']}")
-        for instrument, m in result["asset_metrics"].items():
+        for instrument, values in result["asset_metrics"].items():
+            m, daily = values["engine"], values["daily"]
             metric_rows.append({
-                "strategy": name, "asset": instrument, "net_return": m["net_return"],
-                "max_drawdown": m["max_drawdown"], "sharpe": m["sharpe"], "trades": m["trades"],
+                "strategy": name, "asset": instrument, "net_return": daily["net_return"],
+                "max_drawdown": daily["daily_max_drawdown"], "sharpe": daily["daily_sharpe"],
+                "trades": m["trades"],
             })
-            print(f"  {instrument:16s} return={m['net_return'] * 100:7.1f}% "
-                  f"maxDD={m['max_drawdown'] * 100:7.1f}% trades={m['trades']:4d}")
+            print(f"  {instrument:16s} return={daily['net_return'] * 100:7.1f}% "
+                  f"dailyMDD={daily['daily_max_drawdown'] * 100:7.1f}% trades={m['trades']:4d}")
         metric_rows.append({
             "strategy": name, "asset": "EQUAL_WEIGHT_4_ASSET",
             "net_return": pm["net_return"], "max_drawdown": pm["daily_max_drawdown"],
