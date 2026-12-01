@@ -92,6 +92,10 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
     for previous, current in zip(tiers, tiers[1:]):
         if current["minSz"] < previous["minSz"] or current["maxSz"] <= previous["maxSz"]:
             raise ValueError("position tiers are not monotonically ordered by contract size")
+        if current["mmr"] < previous["mmr"] or current["imr"] < previous["imr"]:
+            raise ValueError("position tier margin rates must not decrease at higher tiers")
+        if current["maxLever"] > previous["maxLever"]:
+            raise ValueError("position tier maximum leverage must not increase at higher tiers")
 
     return {
         "schema_version": 1,
