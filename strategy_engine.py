@@ -518,7 +518,7 @@ def _funding_by_boundary(bidx, cfg, funding):
     covered = vals.notna().to_numpy()
     if mode == "cached_with_fallback":
         fallback = cfg["costs"]["funding"]["fallback_rate_per_8h"]
-        rates[standard & ~np.isin(np.arange(n), np.flatnonzero(standard)[covered])] = fallback
+        rates[standard] = np.where(covered, vals.fillna(0.0).to_numpy(), fallback)
     return rates, float(covered.mean())
 
 
