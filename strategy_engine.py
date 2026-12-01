@@ -581,7 +581,7 @@ def simulate(plan, cfg, funding=None):
                 cash = max(0.0, cash + cur * N0 * (xpx / epx - 1) - exit_fee - liquidation_fee)
                 tr["fees"] += exit_fee + liquidation_fee
                 close_trade(j + 1, xpx, "liquidated")
-                eq[j] = open_equity
+                eq[j] = max(0.0, open_equity)
                 held[j] = side_at_open
                 eq[j + 1:] = cash
                 held[j + 1:] = 0
