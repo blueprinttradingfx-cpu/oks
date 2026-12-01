@@ -182,3 +182,15 @@ python tools/okx_margin_spec.py --inst BTC-USDT-SWAP --td-mode isolated --out da
 The snapshot includes contract value/multiplier, settlement currency, lot/minimum size, tick size and the selected isolated/cross tier schedule. It is stored as JSON with a retrieval timestamp. The fetcher rejects inverse and non-USDT contracts.
 
 **Important:** OKX's public tier endpoint returns the current schedule, not historical effective dates. This snapshot is not yet consumed by the simulator and must not be used to claim historically accurate liquidation results. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the planned isolated tiered-margin model and its boundaries.
+
+
+## Isolated tiered mark-price liquidation proxy
+
+A research-only model is available as `risk.margin_model: okx_isolated_tiered_mark_proxy`. It requires:
+- a matching historical mark-price candle cache;
+- a current isolated risk-spec snapshot at `data/risk_specs/{instrument}_isolated_risk_spec.json` (or `risk.margin_spec_dir` relative to the data directory);
+- a linear USDT-settled SWAP contract.
+
+The simulator rounds target size down to OKX `lotSz`, selects the tier by contract count, enforces the tier's `maxLever`, uses the tier MMR, tracks isolated margin separately from free account cash, and uses mark prices for unrealised PnL, funding and liquidation triggers. Liquidation fills still use traded-candle OHLC plus configured fees/slippage; there is no order-book replay.
+
+The current public tier snapshot is not historical. Metrics record its retrieval timestamp and explicitly mark it as non-historical. Therefore this model is a **current-rules stress proxy over historical price data**, not historically exact liquidation simulation. The fixed-MMR proxy remains available for comparison. See [MARGIN_MODEL_DESIGN.md](MARGIN_MODEL_DESIGN.md) for the formula and limitations.
