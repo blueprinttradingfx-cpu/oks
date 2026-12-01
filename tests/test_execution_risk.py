@@ -40,7 +40,8 @@ def test_fixed_mmr_proxy_does_not_liquidate_when_worst_equity_exceeds_maintenanc
     df.loc[df.index[2], "low"] = 91.0
     c = valid(execution={"leverage": 10}, risk={"margin_model": "fixed_mmr_candle_proxy"})
     m, trades, _ = E.simulate(E.build_positions(df, c), c)
-    assert trades.empty
+    assert len(trades) == 1
+    assert trades.loc[0, "exit_reason"] == "end_of_data"
     assert m["final_equity"] == pytest.approx(10000.0)
 
 
