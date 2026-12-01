@@ -136,6 +136,10 @@ def test_notional_sizing_rejects_mismatched_or_unsupported_metadata():
     inverse["instrument"]["ctType"] = "inverse"
     with pytest.raises(OrderBookDataError, match="linear USDT-settled"):
         contracts_for_usdt_notional(snapshot, inverse, 10)
+    wrong_quote = linear_risk_spec()
+    wrong_quote["instrument"]["instFamily"] = "BTC-USDC"
+    with pytest.raises(OrderBookDataError, match="base-USDT pair"):
+        contracts_for_usdt_notional(snapshot, wrong_quote, 10)
 
 
 def test_notional_sizing_rejects_target_below_minimum_contract():
