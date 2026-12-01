@@ -48,7 +48,7 @@ def main():
         cfg = E.load_config(ROOT / relative_path)
         plan, funding = E.prepare(cfg, a.data_dir)
         mark = (E.load_mark_data(cfg, a.data_dir, expected_index=plan.index)
-                if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+                if cfg["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
         for scenario, fee, slippage in SCENARIOS:
             m = run_scenario(plan, cfg, funding, fee, slippage, mark=mark)
             row = {
