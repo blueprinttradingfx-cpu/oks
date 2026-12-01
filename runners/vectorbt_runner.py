@@ -2,7 +2,7 @@
 """Cross-check runner: replays the SAME execution plan through VectorBT.
 
 Differences from quant_lab by design: VectorBT does not model funding (reported as not_modeled), exposure > 1
-(leverage) is not supported, and the fixed-MMR candle liquidation proxy is not implemented. Everything else (fills, costs, flat windows, final close)
+(leverage) is not supported, and neither fixed-MMR liquidation proxy (traded-OHLC or mark-trigger) is implemented. Everything else (fills, costs, flat windows, final close)
 comes from the shared plan, so any disagreement is a real discrepancy.
 """
 import argparse
