@@ -171,8 +171,8 @@ def test_vectorbt_rejects_fixed_mmr_liquidation_proxies_explicitly(model):
 
 
 
-def test_vectorbt_rejects_funding_enabled_configs_explicitly():
+def test_vectorbt_rejects_strict_funding_coverage_requirement():
     c = _cfg()
     c["costs"]["funding"]["mode"] = "cached_required"
-    with pytest.raises(NotImplementedError, match="does not model funding"):
+    with pytest.raises(NotImplementedError, match="cannot satisfy cached_required"):
         vectorbt_runner.run(c, write=False)
