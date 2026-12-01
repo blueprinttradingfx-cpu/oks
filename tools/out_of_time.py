@@ -66,6 +66,14 @@ def _test_plan(cfg, df, htf, start, end):
         raise E.DataError(f"test data does not reach the requested end; expected final candle {expected_last}")
     if df.index.to_series().diff().dropna().ne(bar).any():
         raise E.DataError("warm-up/test candles contain gaps; repair the data before out-of-time evaluation")
+    htf_bar = pd.Timedelta(minutes=E.TF_MINUTES[cfg["data"]["higher_timeframe"]])
+    expected_htf_last = end.floor(f"{int(htf_bar.total_seconds() // 60)}min") - htf_bar
+    if htf.empty or htf.index[0] > required_start:
+        raise E.DataError(f"insufficient higher-timeframe warm-up: need candles at or before {required_start}")
+    if htf.index.to_series().diff().dropna().ne(htf_bar).any():
+        raise E.DataError("higher-timeframe warm-up/test candles contain gaps")
+    if expected_htf_last not in htf.index:
+        raise E.DataError(f"higher-timeframe data does not reach the last completed candle {expected_htf_last}")
     period = int(cfg["exits"]["atr_period"])
     atr = E.sg.atr(df["high"], df["low"], df["close"], period).to_numpy(float)
     c = copy.deepcopy(cfg)
