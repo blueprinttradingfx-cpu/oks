@@ -9,6 +9,7 @@ import argparse
 import csv
 import gzip
 import json
+import math
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -123,9 +124,49 @@ def sweep_book(levels, side, size_contracts):
     }
 
 
+def _validate_snapshot(snapshot):
+    """Validate the normalized JSONL snapshot before replaying it."""
+    if not isinstance(snapshot, dict):
+        raise OrderBookDataError("snapshot must be an object")
+    instrument = snapshot.get("instrument")
+    if not isinstance(instrument, str) or not instrument.strip():
+        raise OrderBookDataError("snapshot instrument must be a non-empty string")
+    ts_ms = snapshot.get("exchange_ts_ms")
+    if isinstance(ts_ms, bool) or not isinstance(ts_ms, int) or ts_ms <= 0:
+        raise OrderBookDataError("snapshot exchange_ts_ms must be a positive integer")
+    received = snapshot.get("received_at_utc")
+    if not isinstance(received, str) or not received.strip():
+        raise OrderBookDataError("snapshot received_at_utc must be a non-empty string")
+    bids = _levels(snapshot.get("bids"), "bids")
+    asks = _levels(snapshot.get("asks"), "asks")
+    if not bids or not asks or bids[0][0] >= asks[0][0]:
+        raise OrderBookDataError("snapshot has an empty, crossed or locked book")
+    mid = (bids[0][0] + asks[0][0]) / 2.0
+    spread_bps = (asks[0][0] - bids[0][0]) / mid * 10000.0
+    try:
+        stored_mid = float(snapshot["mid"])
+        stored_spread = float(snapshot["spread_bps"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise OrderBookDataError("snapshot mid/spread is missing or invalid") from exc
+    if not math.isfinite(stored_mid) or not math.isclose(stored_mid, mid, rel_tol=1e-9, abs_tol=1e-9):
+        raise OrderBookDataError("snapshot mid does not match its best bid/ask")
+    if not math.isfinite(stored_spread) or not math.isclose(stored_spread, spread_bps, rel_tol=1e-7, abs_tol=1e-7):
+        raise OrderBookDataError("snapshot spread does not match its best bid/ask")
+    return {
+        "instrument": instrument,
+        "exchange_ts_ms": ts_ms,
+        "received_at_utc": received,
+        "bids": bids,
+        "asks": asks,
+        "mid": mid,
+        "spread_bps": spread_bps,
+    }
+
+
 def replay_snapshot(snapshot, size_contracts):
     """Estimate immediate taker execution against one captured top-five snapshot."""
-    mid = float(snapshot["mid"])
+    snapshot = _validate_snapshot(snapshot)
+    mid = snapshot["mid"]
     buy = sweep_book(snapshot["asks"], "buy", size_contracts)
     sell = sweep_book(snapshot["bids"], "sell", size_contracts)
     buy["slippage_bps_vs_mid"] = ((buy["vwap"] / mid - 1.0) * 10000.0
