@@ -28,7 +28,10 @@ def run(cfg, fee=None, slip=None):
     if fee is not None:
         c["costs"]["fee_per_side"], c["costs"]["slippage_per_side"] = fee, slip
     plan, fund = E.prepare(c)
-    return E.simulate(plan, c, fund)[0]
+    mark = (E.load_mark_data(c, expected_index=plan.index)
+            if c["risk"]["margin_model"] in {"fixed_mmr_mark_candle_proxy", "okx_isolated_tiered_mark_proxy"} else None)
+    margin_spec = E.load_margin_spec(c) if c["risk"]["margin_model"] == "okx_isolated_tiered_mark_proxy" else None
+    return E.simulate(plan, c, fund, mark=mark, margin_spec=margin_spec)[0]
 
 
 def scaled_5m(cfg):
