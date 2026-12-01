@@ -349,6 +349,8 @@ def load_funding(cfg, data_dir=DATA_DIR):
             raise DataError("funding mode cached_required needs a funding cache; missing history is not treated as zero")
         return empty
     x = pd.concat([pd.read_csv(f, compression="gzip") for f in files])
+    if cfg["costs"]["funding"]["mode"] == "cached_required" and "realized_rate" not in x.columns:
+        raise DataError("funding mode cached_required requires realised settlement rates, not estimated fundingRate")
     x["funding_time_utc"] = pd.to_datetime(x["funding_time_utc"], utc=True)
     col = "realized_rate" if "realized_rate" in x.columns else "funding_rate"
     s = x.set_index("funding_time_utc")[col].astype(float).sort_index()
