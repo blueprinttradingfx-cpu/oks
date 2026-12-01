@@ -428,6 +428,9 @@ def build_positions(sig, cfg, funding=None):
         end = out.index.tz_convert("UTC") + bar
         if funding is not None and len(funding):
             settlement_times = pd.DatetimeIndex(funding.index)
+            if cfg["costs"]["funding"]["mode"] == "cached_with_fallback":
+                fallback_times = end[(end.hour.isin(fb["funding_hours_utc"])) & (end.minute == 0)]
+                settlement_times = settlement_times.union(fallback_times)
             for m in range(fb["bars_before"]):
                 ts = end + m * bar
                 flat |= np.asarray(ts.isin(settlement_times))
