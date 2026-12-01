@@ -25,7 +25,16 @@ The proposed model is an **isolated linear-USDT tiered mark-trigger proxy**. It 
 3. Enforce the selected tier's `maxLever` and use its `mmr` rather than a user-supplied constant.
 4. Track isolated margin balance separately from account cash: initial position margin, entry fees, realised funding and any explicitly modelled margin adjustments.
 5. Trigger against mark-price OHLC. For a linear USDT swap, unrealised PnL is face value × contracts × multiplier × (mark price − average entry price) for longs, with the sign reversed for shorts.
-6. Use the selected tier MMR and the configured liquidation-fee reserve in the maintenance threshold.
+6. Use the selected tier MMR and configured liquidation-fee reserve in the maintenance threshold. For a linear USDT position, the proposed trigger is:
+
+   ```
+   position_notional(mark) = abs(contracts) * ctVal * ctMult * mark_price
+   unrealized_pnl = side * abs(contracts) * ctVal * ctMult * (mark_price - entry_price)
+   liquidate when isolated_margin_balance + unrealized_pnl
+                <= position_notional(mark) * (tier_mmr + liquidation_fee_rate)
+   ```
+
+   Here `side` is +1 for long and -1 for short. Isolated margin balance starts at initial margin and is reduced by entry fees and paid funding (or increased by received funding). This follows OKX's published linear-contract isolated-margin relationship, but remains an OHLC proxy.
 7. Keep the liquidation fill estimate separate from the trigger: traded-candle OHLC plus slippage is still only a fill proxy, not an order-book execution.
 
 The engine must fail closed if the instrument, margin mode, tier table, or mark-price coverage does not match the config.
