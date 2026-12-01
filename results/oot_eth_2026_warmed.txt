@@ -1,0 +1,28 @@
+Test period: 2026-03-02T00:00:00+00:00 -> 2026-11-27T00:00:00+00:00 (exclusive end); warm-up: 60 days
+strategy                                    net%    MDD%   Shrp   trd  stress%  months+  winner?
+breakout_slow_giveback_v3                   13.3   -24.8   0.71    94      7.1     6/9   <- frozen
+breakout_conservative_giveback_v3            1.4   -24.6   0.20    58     -2.1     4/9   <- frozen
+meanrev_conservative_v1                     -4.5   -13.7  -0.51    21     -5.7     3/9
+breakout_conservative_v1                   -12.4   -32.2  -0.31    58    -15.4     3/9   <- frozen
+ema_trend_15m_1h_conservative_noflat_giveback_v3   -14.0   -32.0  -0.45   117    -19.9     4/9   <- frozen
+breakout_slow_v1                           -15.3   -30.6  -0.43    94    -20.0     4/9   <- frozen
+momentum_conservative_v1                   -22.0   -25.7  -0.96   141    -28.3     3/9
+ema_trend_15m_1h_conservative_noflat_v2    -22.9   -34.2  -0.60   117    -28.1     4/9   <- frozen
+ema_trend_15m_1h_slow_noflat_v2            -23.1   -36.2  -0.62   171    -30.6     3/9
+meanrev_altbias_v1                         -26.1   -33.1  -1.73   173    -33.4     2/9
+breakout_altbias_v1                        -27.7   -44.4  -0.96   174    -34.9     4/9
+meanrev_slow_v1                            -28.0   -31.8  -2.12    88    -31.8     3/9
+momentum_slow_v1                           -39.4   -39.4  -2.10   267    -48.4     3/9
+meanrev_fast_v1                            -42.0   -48.9  -3.21   327    -52.4     2/9
+ema_trend_15m_1h_altbias_noflat_v2         -49.5   -56.9  -1.86   322    -58.4     2/9
+momentum_altbias_v1                        -56.2   -56.7  -3.60   457    -66.7     2/9
+breakout_fast_v1                           -59.0   -63.7  -3.03   364    -67.1     3/9
+ema_trend_15m_1h_fast_noflat_v2            -59.4   -60.4  -2.68   503    -70.0     1/9
+momentum_fast_v1                           -65.4   -65.8  -5.28   673    -76.9     0/9
+
+buy & hold over the same test period: -12.9%
+
+Notes:
+- ETH is a cross-instrument holdout for strategies developed on BTC; this is not a 2025 temporal out-of-time test.
+- Funding was not charged because the ETH cache has no funding-history file.
+- stress% applies 5 bp fee + 5 bp adverse slippage per side.

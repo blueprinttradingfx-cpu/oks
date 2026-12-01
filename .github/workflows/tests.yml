@@ -1,0 +1,42 @@
+name: Python tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: python-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run regression suite
+        run: python -m pytest -q
+      - name: Run corrected BTC profit-lock walk-forward
+        run: python tools/giveback_walkforward.py --output results/giveback_walkforward_corrected.csv
+      - name: Run warmed ETH cross-instrument validation
+        run: |
+          python tools/out_of_time.py --data-dir data_eth --start 2026-03-02 --end 2026-11-27 \
+            --inst ETH-USDT-SWAP --warmup-days 60 | tee results/oot_eth_2026_warmed.txt
+      - name: Upload validation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-validation-reports
+          path: |
+            results/giveback_walkforward_corrected.csv
+            results/oot_eth_2026_warmed.txt

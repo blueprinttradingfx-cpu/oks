@@ -1,0 +1,10 @@
+strategy,variant,compounded_test_return,stitched_fold_equity_max_drawdown,positive_folds,folds
+ema_conservative,walk-forward pick,0.023973969069797985,-0.18181658708648019,2,7
+ema_conservative,fixed 4/0.35,0.320177143525989,-0.2097028477996128,4,7
+ema_conservative,no lock,0.19108391803586633,-0.22780657128593285,4,7
+breakout_slow,walk-forward pick,0.259935165896404,-0.10541116183248389,4,7
+breakout_slow,fixed 4/0.35,0.4675521799431148,-0.13077051827818154,4,7
+breakout_slow,no lock,0.15624305385073067,-0.1912552899784885,4,7
+breakout_conservative,walk-forward pick,0.02369921789012719,-0.13377640682538117,3,7
+breakout_conservative,fixed 4/0.35,0.054996201257457855,-0.12390614550711665,3,7
+breakout_conservative,no lock,0.12319093704464068,-0.21170876331937905,4,7

@@ -223,3 +223,63 @@ runs all three, `tools/out_of_time.py` now takes `--inst` and includes the v3 st
 - Funding history before Aug 26 is missing; `cached_with_fallback` needs a deliberate rate.
 - Liquidation/margin model for leverage > 1.
 - Walk-forward parameter selection and a second instrument/period.
+
+## Validation methodology correction (2026-12)
+
+The v2.12 profit-lock walk-forward figures above were produced by slicing full-period equity curves. They are **superseded and must not be used as validation evidence**: parameter selection was not followed by an independent simulation with reset exit state, and per-window drawdown was reset at the window boundary.
+
+The revised `tools/giveback_walkforward.py` now:
+- calculates causal raw signals and ATR from available history;
+- selects each profit-lock cell using only the training window;
+- simulates each train and test window independently from flat with fresh equity;
+- restarts the stateful exit overlay at each fold boundary;
+- compares the selected cell with fixed 4/0.35 and no-lock controls;
+- reports compounded fold-reset test returns and drawdown of the stitched fold-equity series.
+
+This is a **fold-reset validation experiment**, not a continuous deployable portfolio: each test fold closes at its final bar and starts the next fold flat. The previous v2.12 return and drawdown figures are not comparable to the corrected method. Corrected results have now been regenerated and are recorded below.
+
+### Out-of-time boundary correction
+
+`tools/out_of_time.py` now requires pre-test warm-up candles (60 days by default), computes causal indicators using warm-up plus test history, and resets the execution portfolio and stateful exit overlay at the test start. Both lower- and higher-timeframe histories must cover the warm-up, both series must be contiguous, and the requested test interval must be complete. Only test-period candles are scored. It fails explicitly when required history is missing; it no longer treats an under-warmed run as valid.
+
+**2025 data availability:** the requested 2025 OKX history could not be retrieved. No 2025 OOT result is claimed, and no other year is substituted for it. The existing 2026 caches begin at the start of 2026, so they cannot provide a full 60-day warm-up for a January 2026 OOT start. A later 2026 test start may be used only when its required pre-test history is present.
+
+### Verification status
+
+Regression tests cover fold boundaries, flat-start test execution, causal raw signals, ATR(96) profit-lock behavior, lower/higher-timeframe warm-up, contiguous data and complete test-period coverage. GitHub Actions run 46598961435 (source commit f7aba28) passed the full regression suite, corrected BTC walk-forward and warmed ETH cross-instrument validation. Dependencies are pinned to the tested versions in requirements.txt.
+
+### Corrected BTC fold-reset walk-forward results
+
+120-day training / 30-day test / 30-day step; seven test folds. Returns compound the fold test equity. Drawdown is measured on the stitched full test-period equity paths, including intra-fold troughs.
+
+| Strategy | Variant | Compounded test return | Stitched max DD | Positive folds |
+|---|---|---:|---:|---:|
+| EMA conservative | Walk-forward pick | +2.4% | -18.2% | 2/7 |
+| EMA conservative | Fixed 4/0.35 | +32.0% | -21.0% | 4/7 |
+| EMA conservative | No lock | +19.1% | -22.8% | 4/7 |
+| Breakout slow | Walk-forward pick | +26.0% | -10.5% | 4/7 |
+| Breakout slow | Fixed 4/0.35 | +46.8% | -13.1% | 4/7 |
+| Breakout slow | No lock | +15.6% | -19.1% | 4/7 |
+| Breakout conservative | Walk-forward pick | +2.4% | -13.4% | 3/7 |
+| Breakout conservative | Fixed 4/0.35 | +5.5% | -12.4% | 3/7 |
+| Breakout conservative | No lock | +12.3% | -21.2% | 4/7 |
+
+Interpretation: re-optimizing the exit parameters every fold does not beat the fixed cell on return. The profit lock reduces stitched drawdown versus no-lock in all three strategies, but the return benefit is strategy-dependent. The fixed 4/0.35 cell was already examined on this same year, so its result is not independent evidence and is likely optimistic.
+
+### ETH cross-instrument holdout
+
+Test period 2026-03-02 through 2026-11-26, with 60 days of warm-up and nine scored months. ETH was not used for strategy tuning; this is a cross-instrument holdout, **not** a 2025 temporal out-of-time test.
+
+| Strategy | Net | Max DD | Sharpe | Trades | 5bp fee + 5bp slippage stress | Positive months |
+|---|---:|---:|---:|---:|---:|---:|
+| Breakout slow + profit lock | +13.3% | -24.8% | 0.71 | 94 | +7.1% | 6/9 |
+| Breakout conservative + profit lock | +1.4% | -24.6% | 0.20 | 58 | -2.1% | 4/9 |
+| Breakout slow baseline | -15.3% | -30.6% | -0.43 | 94 | -20.0% | 4/9 |
+| Breakout conservative baseline | -12.4% | -32.2% | -0.31 | 58 | -15.4% | 3/9 |
+| EMA conservative + profit lock | -14.0% | -32.0% | -0.45 | 117 | -19.9% | 4/9 |
+
+ETH buy-and-hold returned -12.9%. The ETH cache has no funding-history file, so this run did not charge funding; this is a limitation and can bias net returns. One additional instrument and one period are not enough to establish a durable edge.
+
+Raw outputs: `results/giveback_walkforward_corrected.csv` and `results/oot_eth_2026_warmed.txt`.
+
+No 2025 performance result is claimed.
