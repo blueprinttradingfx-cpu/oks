@@ -223,7 +223,7 @@ python tools/okx_orderbook.py replay --input data/orderbook/BTC-USDT-SWAP_books5
   --size-contracts 10 --output results/orderbook_depth_replay.csv
 ```
 
-The replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
+One WebSocket subscription can capture multiple instruments into the same timestamped JSONL file; use repeated\n`--inst` arguments. Replay preserves the instrument column, so per-instrument statistics can be grouped downstream.\nThe replay sweeps a fixed contract quantity through visible asks/bids and reports VWAP, fill fraction,
 unfilled quantity, quoted spread and slippage versus mid. It is an immediate taker-depth diagnostic, not
 a complete execution simulator: top-five depth omits deeper liquidity, queue position, latency, partial
 fills over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective;
