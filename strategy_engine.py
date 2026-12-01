@@ -732,8 +732,9 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
             raise DataError("mark-price data contains inconsistent low prices")
         mark_hi = mark["high"].to_numpy(float)
         mark_lo = mark["low"].to_numpy(float)
+        mark_boundary = np.append(mark["open"].to_numpy(float), mark["close"].iloc[-1])
     else:
-        mark_hi = mark_lo = None
+        mark_hi = mark_lo = mark_boundary = None
     if margin_model == "okx_isolated_tiered_mark_proxy":
         if margin_spec is None:
             margin_spec = load_margin_spec(cfg)
@@ -774,7 +775,8 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     for j in range(n + 1):
         px = P[j]
         if cur != 0 and f_rate[j] != 0.0:
-            pay = cur * N0 * (px / epx) * f_rate[j]
+            funding_px = mark_boundary[j] if margin_model == "okx_isolated_tiered_mark_proxy" else px
+            pay = cur * N0 * (funding_px / epx) * f_rate[j]
             cash -= pay
             tr["funding"] -= pay
             if margin_model == "okx_isolated_tiered_mark_proxy":
@@ -828,7 +830,8 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
                       "tier": int(position_tier["tier"]) if position_tier is not None else None,
                       "maintenance_margin_rate": position_mmr if margin_model != "none" else None,
                       "fees": entry_fee, "funding": 0.0, "_eq0": eq0, "_j0": j}
-        unreal = cur * N0 * (px / epx - 1) if cur else 0.0
+        valuation_px = mark_boundary[j] if margin_model == "okx_isolated_tiered_mark_proxy" else px
+        unreal = cur * N0 * (valuation_px / epx - 1) if cur else 0.0
         if cur and margin_model in {"fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy",
                                     "okx_isolated_tiered_mark_proxy"} and j < n:
             if margin_model in mark_models:
@@ -844,7 +847,7 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
             unreal_at_trigger = cur * N0 * (trigger_px / epx - 1)
             if margin_model == "okx_isolated_tiered_mark_proxy":
                 trigger_equity = isolated_margin + unreal_at_trigger
-                maintenance = N0 * (trigger_px / epx) * (position_mmr + liq_fee_rate)
+                maintenance = N0 * (trigger_px / epx) * (position_mmr + fee + liq_fee_rate)
             else:
                 trigger_equity = cash + unreal_at_trigger
                 maintenance = N0 * (trigger_px / epx) * mmr
