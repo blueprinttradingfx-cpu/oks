@@ -8,7 +8,7 @@ historically accurate tier schedules.
 import argparse
 from datetime import datetime, timezone
 import json
-import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import sys
 import urllib.parse
@@ -28,10 +28,10 @@ INSTRUMENT_FIELDS = (
 
 def _positive(row, field, *, allow_zero=False):
     try:
-        value = float(row[field])
-    except (KeyError, TypeError, ValueError) as exc:
+        value = Decimal(str(row[field]))
+    except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
         raise ValueError(f"instrument/tier field {field} is missing or not numeric") from exc
-    if not math.isfinite(value) or (value < 0 if allow_zero else value <= 0):
+    if not value.is_finite() or (value < 0 if allow_zero else value <= 0):
         raise ValueError(f"instrument/tier field {field} must be finite and positive")
     return value
 
@@ -54,7 +54,7 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
         raise ValueError(f"could not resolve OKX instrument family for {inst_id}")
     instrument["instFamily"] = family
     for field in ("ctVal", "ctMult", "lotSz", "minSz", "tickSz"):
-        instrument[field] = _positive(raw, field, allow_zero=False)
+        instrument[field] = str(_positive(raw, field, allow_zero=False))
     if not instrument["ctValCcy"]:
         raise ValueError("linear swap instrument is missing ctValCcy")
     base_currency = family.split("-")[0]
@@ -72,29 +72,33 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
             tier_no = int(row["tier"])
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"invalid position tier number: {row!r}") from exc
-        tier = {
-            "tier": tier_no,
-            "minSz": _positive(row, "minSz", allow_zero=True),
-            "maxSz": _positive(row, "maxSz"),
-            "mmr": _positive(row, "mmr"),
-            "imr": _positive(row, "imr"),
-            "maxLever": _positive(row, "maxLever"),
-        }
-        if tier["minSz"] >= tier["maxSz"]:
+        min_sz = _positive(row, "minSz", allow_zero=True)
+        max_sz = _positive(row, "maxSz")
+        mmr = _positive(row, "mmr")
+        imr = _positive(row, "imr")
+        max_lever = _positive(row, "maxLever")
+        if min_sz >= max_sz:
             raise ValueError(f"position tier {tier_no} has minSz >= maxSz")
-        if tier["mmr"] >= 1 or tier["imr"] >= 1:
+        if mmr >= Decimal("1") or imr >= Decimal("1") or imr < mmr:
             raise ValueError(f"position tier {tier_no} has an invalid margin rate")
-        tiers.append(tier)
+        tiers.append({
+            "tier": tier_no,
+            "minSz": str(min_sz),
+            "maxSz": str(max_sz),
+            "mmr": str(mmr),
+            "imr": str(imr),
+            "maxLever": str(max_lever),
+        })
     tiers.sort(key=lambda item: item["tier"])
     tier_numbers = [item["tier"] for item in tiers]
     if len(set(tier_numbers)) != len(tier_numbers):
         raise ValueError("duplicate position tier numbers")
     for previous, current in zip(tiers, tiers[1:]):
-        if current["minSz"] < previous["minSz"] or current["maxSz"] <= previous["maxSz"]:
+        if Decimal(current["minSz"]) < Decimal(previous["minSz"]) or Decimal(current["maxSz"]) <= Decimal(previous["maxSz"]):
             raise ValueError("position tiers are not monotonically ordered by contract size")
-        if current["mmr"] < previous["mmr"] or current["imr"] < previous["imr"]:
+        if Decimal(current["mmr"]) < Decimal(previous["mmr"]) or Decimal(current["imr"]) < Decimal(previous["imr"]):
             raise ValueError("position tier margin rates must not decrease at higher tiers")
-        if current["maxLever"] > previous["maxLever"]:
+        if Decimal(current["maxLever"]) > Decimal(previous["maxLever"]):
             raise ValueError("position tier maximum leverage must not increase at higher tiers")
 
     return {
