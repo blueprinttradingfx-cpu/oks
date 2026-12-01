@@ -28,6 +28,13 @@ def test_parser_ignores_subscription_ack():
     assert parse_books5_message({"event": "subscribe"}) is None
 
 
+def test_parser_accepts_members_of_multi_instrument_subscription():
+    snapshot = parse_books5_message(book_message(), ["BTC-USDT-SWAP", "ETH-USDT-SWAP"])
+    assert snapshot["instrument"] == "BTC-USDT-SWAP"
+    with pytest.raises(OrderBookDataError, match="unexpected instrument"):
+        parse_books5_message(book_message(), ["ETH-USDT-SWAP"])
+
+
 def test_parser_rejects_wrong_instrument_and_crossed_book():
     with pytest.raises(OrderBookDataError, match="unexpected instrument"):
         parse_books5_message(book_message(), "ETH-USDT-SWAP")
