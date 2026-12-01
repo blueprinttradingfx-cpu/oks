@@ -131,8 +131,6 @@ def build_study(strategy_path, start, end, warmup_days):
         "curves": frame,
         "returns": returns,
         "correlation": returns.corr(),
-        "rolling_correlation": rolling_correlations(returns),
-        "leave_one_out_portfolios": leave_one_out_portfolios(frame),
         "asset_metrics": asset_metrics,
         "portfolio_metrics": portfolio,
     }
