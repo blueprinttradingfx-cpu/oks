@@ -79,8 +79,8 @@ def parse_margin_spec(inst_id, td_mode, instrument_rows, tier_rows, retrieved_at
         max_lever = _positive(row, "maxLever")
         if min_sz >= max_sz:
             raise ValueError(f"position tier {tier_no} has minSz >= maxSz")
-        if mmr >= Decimal("1") or imr >= Decimal("1") or imr < mmr:
-            raise ValueError(f"position tier {tier_no} has an invalid margin rate")
+        if mmr >= Decimal("1") or imr >= Decimal("1") or imr < mmr or max_lever < Decimal("1"):
+            raise ValueError(f"position tier {tier_no} has an invalid margin rate or maximum leverage")
         tiers.append({
             "tier": tier_no,
             "minSz": str(min_sz),
