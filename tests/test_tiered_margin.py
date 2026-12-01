@@ -83,6 +83,10 @@ def test_load_margin_spec_rejects_wrong_instrument_margin_mode_and_historical_sn
         E.load_margin_spec(c, tmp_path)
 
 
+def test_shared_tier_boundary_selects_higher_mmr_tier():
+    assert E._tier_for_contracts(Decimal("60000"), TIERS)["tier"] == 2
+
+
 def test_tiered_model_rounds_contracts_down_and_records_selected_tier(tmp_path):
     c = tiered_config(risk={"equity_fraction": 0.99995})
     spec = write_spec(tmp_path, c)
