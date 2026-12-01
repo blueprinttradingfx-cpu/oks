@@ -97,6 +97,7 @@ def _write_csv(path, rows):
 
 
 def _write_report(path, manifest, summaries):
+    target_text = ", ".join("{:g} USDT".format(value) for value in manifest["notionals_usdt"])
     lines = [
         "# OKX prospective order-book depth study",
         "",
@@ -104,7 +105,7 @@ def _write_report(path, manifest, summaries):
         f"- Finished: {manifest['finished_at_utc']}",
         f"- Capture duration requested: {manifest['capture_seconds']} seconds",
         f"- Instruments: {', '.join(manifest['instruments'])}",
-        f"- Target notionals: {', '.join(f\"{value:g} USDT\" for value in manifest['notionals_usdt'])}",
+        f"- Target notionals: {target_text}",
         f"- Captured snapshots: {manifest['snapshot_count']}",
         "",
         "## Summary",
