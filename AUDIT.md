@@ -420,3 +420,20 @@ is descriptive and does not optimize parameters or allocations. CI is configured
 upload it with the other validation artifacts. No new performance result is claimed until the workflow completes.
 
 Direct-to-main workflow note: CI now also runs on pushes to `main`, matching the repository's direct-commit workflow.
+
+
+## Prospective OKX order-book capture and depth replay (2026-12-02)
+
+Added `tools/okx_orderbook.py` to capture public OKX `books5` top-five snapshots over WebSocket and replay
+fixed-size marketable orders through visible aggregated levels. The replay reports bid/ask spread, buy/sell
+VWAP, fill fraction, unfilled contracts and slippage versus mid. Added deterministic parser, validation and
+depth-sweep tests, and pinned `websocket-client` for the collector.
+
+This is a prospective data collection step, not a historical data recovery: it cannot fill the missing 2025
+order-book history. The top-five snapshot is insufficient to model full-depth impact, queue priority, maker
+fills, latency, hidden/RPI liquidity or order-induced book response. It must not be treated as a calibrated
+execution simulator. The existing fixed-bps cost stress remains the fallback until sufficient timestamped
+captures are accumulated and compared with actual fills.
+
+Official feed note: OKX documents `books5` as a public top-five snapshot feed with updates when the book
+changes; the 100ms interval is a nominal publication cadence, not a guarantee of a new message every 100ms.
