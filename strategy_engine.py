@@ -750,6 +750,10 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
     f_rate, coverage = _funding_by_boundary(bidx, cfg, funding)
 
     cash, cur, N0, epx = E0, 0, 0.0, 0.0
+    isolated_margin = 0.0
+    contract_count = Decimal("0")
+    position_tier = None
+    position_mmr = mmr
     eq = np.empty(n + 1)
     held = np.zeros(n + 1, dtype=int)
     trades: list[dict] = []
@@ -770,6 +774,8 @@ def simulate(plan, cfg, funding=None, mark=None, margin_spec=None):
             pay = cur * N0 * (px / epx) * f_rate[j]
             cash -= pay
             tr["funding"] -= pay
+            if margin_model == "okx_isolated_tiered_mark_proxy":
+                isolated_margin -= pay
         new = int(pos[j])
         if new != cur:
             if cur != 0:
