@@ -64,7 +64,7 @@ def parse_books5_message(message, expected_inst=None):
     if arg.get("channel") != "books5":
         return None
     inst = arg.get("instId")
-    if expected_inst and inst != expected_inst:
+    if expected_inst and inst not in (expected_inst if isinstance(expected_inst, (set, list, tuple)) else {expected_inst}):
         raise OrderBookDataError(f"unexpected instrument: {inst!r}")
     data = message.get("data")
     if not isinstance(data, list) or len(data) != 1:
@@ -144,7 +144,10 @@ def replay_snapshot(snapshot, size_contracts):
 
 
 def collect(inst, output, seconds, ws_url=WS_URL):
-    """Capture public books5 updates to gzip JSONL. Reconnects on socket loss."""
+    """Capture one or more public books5 instruments to gzip JSONL."""
+    instruments = [inst] if isinstance(inst, str) else list(dict.fromkeys(inst))
+    if not instruments or any(not isinstance(item, str) or not item.strip() for item in instruments):
+        raise ValueError("at least one non-empty instrument is required")
     if seconds <= 0:
         raise ValueError("seconds must be positive")
     output = Path(output)
@@ -158,7 +161,7 @@ def collect(inst, output, seconds, ws_url=WS_URL):
                 ws = websocket.create_connection(ws_url, timeout=15, enable_multithread=True)
                 ws.send(json.dumps({
                     "op": "subscribe",
-                    "args": [{"channel": "books5", "instId": inst}],
+                    "args": [{"channel": "books5", "instId": item} for item in instruments],
                 }))
                 while time.monotonic() < deadline:
                     try:
@@ -170,7 +173,7 @@ def collect(inst, output, seconds, ws_url=WS_URL):
                         continue
                     if not raw:
                         raise ConnectionError("empty WebSocket frame")
-                    snapshot = parse_books5_message(raw, expected_inst=inst)
+                    snapshot = parse_books5_message(raw, expected_inst=instruments)
                     if snapshot is not None:
                         handle.write(json.dumps(snapshot, separators=(",", ":")) + "\n")
                         handle.flush()
@@ -227,7 +230,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     capture = sub.add_parser("capture", help="capture public top-five order-book snapshots")
-    capture.add_argument("--inst", default="BTC-USDT-SWAP")
+    capture.add_argument("--inst", action="append", default=None,\n                         help="instrument to capture; repeat for multiple instruments")
     capture.add_argument("--seconds", type=int, default=3600)
     capture.add_argument("--output", default="data/orderbook/BTC-USDT-SWAP_books5.jsonl.gz")
     capture.add_argument("--ws-url", default=WS_URL)
@@ -237,7 +240,7 @@ def main(argv=None):
     replay.add_argument("--size-contracts", type=float, required=True)
     args = parser.parse_args(argv)
     if args.command == "capture":
-        count = collect(args.inst, args.output, args.seconds, args.ws_url)
+        instruments = args.inst or ["BTC-USDT-SWAP"]\n        count = collect(instruments, args.output, args.seconds, args.ws_url)
         print(f"captured {count} snapshots -> {args.output}")
     else:
         count = replay_file(args.input, args.output, args.size_contracts)
