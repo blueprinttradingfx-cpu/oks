@@ -178,8 +178,12 @@ def contracts_for_usdt_notional(snapshot, instrument_spec, target_notional_usdt)
         raise OrderBookDataError("risk spec is missing instrument metadata")
     if instrument.get("ctType") != "linear" or instrument.get("settleCcy") != "USDT":
         raise OrderBookDataError("only linear USDT-settled contract metadata is supported")
-    base_currency = instrument.get("instFamily", "").split("-")[0]
-    if instrument.get("ctValCcy") != base_currency or not base_currency:
+    family = instrument.get("instFamily")
+    family_parts = family.split("-") if isinstance(family, str) else []
+    if len(family_parts) != 2 or family_parts[1] != "USDT":
+        raise OrderBookDataError("risk spec instrument family must be a base-USDT pair")
+    base_currency = family_parts[0]
+    if instrument.get("ctValCcy") != base_currency:
         raise OrderBookDataError("risk spec contract value currency does not match base currency")
     try:
         target = Decimal(str(target_notional_usdt))
