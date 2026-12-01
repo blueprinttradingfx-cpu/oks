@@ -89,10 +89,17 @@ def make_folds(index, train_days=TRAIN, test_days=TEST, step_days=STEP):
     return folds
 
 
-def _compound_path(returns):
+def _compound_path(fold_curves):
+    """Stitch normalized fold equity paths, preserving intra-fold drawdowns."""
     values = [1.0]
-    for r in returns:
-        values.append(values[-1] * (1.0 + float(r)))
+    capital = 1.0
+    for segment in fold_curves:
+        segment = np.asarray(segment, dtype=float)
+        if len(segment) < 2 or not np.isfinite(segment).all() or segment[0] <= 0:
+            raise ValueError("each fold equity path must have at least two finite points and positive start equity")
+        normalized = segment / segment[0]
+        values.extend((capital * normalized[1:]).tolist())
+        capital = values[-1]
     curve = np.asarray(values, dtype=float)
     dd = curve / np.maximum.accumulate(curve) - 1.0
     return float(curve[-1] - 1.0), float(dd.min())
@@ -109,6 +116,7 @@ def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST
     if not folds:
         raise ValueError("not enough data for one complete train/test fold")
     variants = {"walk-forward pick": [], "fixed 4/0.35": [], "no lock": []}
+    equity_paths = {"walk-forward pick": [], "fixed 4/0.35": [], "no lock": []}
     details = []
     for fold_no, (a, b, c) in enumerate(folds, 1):
         scores = {}
@@ -123,13 +131,14 @@ def evaluate(base, df, htf, funding, grid=GRID, train_days=TRAIN, test_days=TEST
         for label, cell in (("walk-forward pick", best), ("fixed 4/0.35", (4, 0.35)), ("no lock", None)):
             m, _, eq = _run_window(base, df, raw, atr, b, c, funding, cell)
             variants[label].append(float(m["net_return"] or 0.0))
+            equity_paths[label].append(eq["equity"].to_numpy(float))
             fold[label] = {"return": m["net_return"], "max_drawdown": m["max_drawdown"],
                            "trades": m["trades"], "start_equity": float(eq["equity"].iloc[0]),
                            "end_equity": float(eq["equity"].iloc[-1])}
         details.append(fold)
     summary = {}
     for label, returns in variants.items():
-        compounded, stitched_dd = _compound_path(returns)
+        compounded, stitched_dd = _compound_path(equity_paths[label])
         summary[label] = {"folds": len(returns), "compounded_test_return": compounded,
                           "stitched_fold_equity_max_drawdown": stitched_dd,
                           "positive_folds": sum(r > 0 for r in returns)}
