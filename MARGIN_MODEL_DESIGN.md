@@ -31,10 +31,10 @@ The proposed model is an **isolated linear-USDT tiered mark-trigger proxy**. It 
    position_notional(mark) = abs(contracts) * ctVal * ctMult * mark_price
    unrealized_pnl = side * abs(contracts) * ctVal * ctMult * (mark_price - entry_price)
    liquidate when isolated_margin_balance + unrealized_pnl
-                <= position_notional(mark) * (tier_mmr + liquidation_fee_rate)
+                <= position_notional(mark) * (tier_mmr + taker_fee_rate + liquidation_fee_rate)
    ```
 
-   Here `side` is +1 for long and -1 for short. Isolated margin balance starts at initial margin and is reduced by entry fees and paid funding (or increased by received funding). This follows OKX's published linear-contract isolated-margin relationship, but remains an OHLC proxy.
+   Here `side` is +1 for long and -1 for short. Isolated margin balance starts at initial margin and is reduced by entry fees and paid funding (or increased by received funding). The fee reserve includes both the simulator's exit taker fee and its separately charged liquidation fee. This is a conservative extension of OKX's published linear-contract isolated-margin relationship, not a verbatim exchange liquidation implementation; it remains an OHLC proxy.
 7. Keep the liquidation fill estimate separate from the trigger: traded-candle OHLC plus slippage is still only a fill proxy, not an order-book execution.
 
 The engine must fail closed if the instrument, margin mode, tier table, or mark-price coverage does not match the config.
