@@ -221,7 +221,7 @@ runs all three, `tools/out_of_time.py` now takes `--inst` and includes the v3 st
 - Exchange-accurate liquidation using mark-price candles, instrument-specific risk tiers, maintenance-margin ladders and exchange liquidation fees. The new fixed-MMR candle proxy is not a substitute.
 - Limit-order fills, maker queue position, non-fills, partial fills, spread variation and market impact; OHLC data cannot reconstruct these.
 - Complete funding history (the BTC cache is partial and the ETH cache used in the holdout has no funding file).
-- Portfolio-level risk aggregation and correlation across simultaneously held instruments.
+- Exchange-aware multi-instrument margin/netting, dynamic weights and a longer multi-year cross-asset sample; the new study is fixed-weight, funding-disabled and does not model cross-margin.
 - A paper-trading harness with live market data and realistic order/fill simulation. No live trading is enabled or recommended.
 
 ## Validation methodology correction (2026-12)
@@ -318,3 +318,36 @@ Frozen 2026 BTC execution plans replayed with five fee/slippage assumptions (bas
 The giveback variants retain positive full-period returns through the 5bp fee / 10bp slippage scenario, but all six variants turn negative at 10bp fee / 20bp slippage. The edge is therefore sensitive to execution quality. Funding coverage is only 28.1% of settlements, so these figures are not complete net-of-funding estimates.
 
 Raw output: `results/execution_cost_sensitivity.csv`. The slippage inputs are fixed adverse fill assumptions, not observed spreads or market impact.
+
+
+## Cross-asset portfolio study (2026)
+
+`tools/portfolio_diversification.py` evaluates frozen slow and conservative breakout variants across BTC, SOL, BNB and XRP. Each instrument has its own 60-day lower/higher-timeframe warm-up; scoring is 2026-03-02 through 2026-11-26. Funding is disabled in every sleeve so missing/partial funding caches do not create inconsistent cross-asset comparisons.
+
+The portfolio proxy allocates 25% of initial capital to each independent strategy/instrument sleeve and holds those weights without periodic rebalancing. Daily return correlations are calculated from normalized sleeve equity curves. This is not a multi-instrument margin account: there is no cross-margin/netting, dynamic risk weighting, funding, or intraday portfolio-level drawdown aggregation.
+
+CI run 46601753606 passed the regression suite and all four research runners. Results are recorded in `results/portfolio_metrics_2026.csv` and `results/portfolio_correlation_2026.csv`.
+
+### Static equal-weight portfolio results
+
+| Frozen strategy | BTC | SOL | BNB | XRP | 4-asset return | Daily MDD | Daily Sharpe |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Breakout slow + giveback | +33.5% | +11.5% | +7.3% | -38.9% | **+3.4%** | -12.0% | 0.33 |
+| Breakout slow baseline | +7.2% | +3.9% | -9.7% | -22.6% | -5.3% | -17.4% | -0.11 |
+| Breakout conservative + giveback | +4.4% | -2.5% | -7.8% | -28.5% | -8.6% | -15.7% | -0.88 |
+| Breakout conservative baseline | +1.7% | +17.1% | -17.5% | -13.7% | -3.1% | -20.5% | -0.02 |
+
+The slow breakout giveback portfolio was positive (+3.4%) and had lower daily drawdown than its baseline in this period. However, XRP lost 38.9%, which erased much of the gains from BTC, SOL and BNB. The conservative giveback portfolio underperformed its baseline despite having lower average cross-asset correlation.
+
+### Average off-diagonal daily return correlations
+
+| Strategy | Average pairwise correlation |
+|---|---:|
+| Breakout slow + giveback | 0.323 |
+| Breakout slow baseline | 0.561 |
+| Breakout conservative + giveback | 0.238 |
+| Breakout conservative baseline | 0.553 |
+
+Lower correlation did not automatically translate into better returns: the conservative giveback portfolio had the lowest average correlation but still lost 8.6%.
+
+Interpretation limits: only nine months of 2026 data; funding disabled; fixed 25% initial sleeve weights; no periodic rebalancing, cross-margin/netting or intraday portfolio liquidation. This is a useful diversification screen, not a validated multi-asset trading portfolio and not a 2025 temporal out-of-time test.

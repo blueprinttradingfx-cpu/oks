@@ -35,6 +35,8 @@ jobs:
             --inst ETH-USDT-SWAP --warmup-days 60 | tee results/oot_eth_2026_warmed.txt
       - name: Run execution-cost sensitivity
         run: python tools/execution_cost_sensitivity.py --output results/execution_cost_sensitivity.csv
+      - name: Run frozen cross-asset portfolio study
+        run: python tools/portfolio_diversification.py
       - name: Upload validation reports
         uses: actions/upload-artifact@v4
         with:
@@ -43,3 +45,5 @@ jobs:
             results/giveback_walkforward_corrected.csv
             results/oot_eth_2026_warmed.txt
             results/execution_cost_sensitivity.csv
+            results/portfolio_metrics_2026.csv
+            results/portfolio_correlation_2026.csv
