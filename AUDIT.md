@@ -462,3 +462,17 @@ point-in-time snapshots, not historical metadata. For historical replay, the met
 alongside the book data; current contract specs must not be retroactively presented as historical truth.
 Added deterministic tests for lot rounding, target residual, unsupported/mismatched metadata and minimum
 order size. No Actions workflow was run; validation remains pending by owner choice.
+
+
+
+## Order-book replay workflow regression coverage (2026-12-02)
+
+Added end-to-end unit coverage around `replay_file`, beyond the existing parser, depth sweep and contract-sizing
+helper tests. The new cases exercise fixed-contract CSV output, equal-notional replay with a matching current
+risk-spec file and provenance columns, missing-spec errors with capture-row context, malformed JSONL input and
+empty captures. The fixtures use synthetic snapshots only; they do not represent observed market conditions.
+
+These tests were added directly to `main`. They have **not** been executed in this environment, and no GitHub
+Actions workflow was triggered, consistent with the owner's Free-tier usage constraint. The previously supplied
+281-pass report applies to commit `2e7373d` and predates these four additional tests; it must not be reported as
+validation of this new commit.
