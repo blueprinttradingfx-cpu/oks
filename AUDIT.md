@@ -416,8 +416,9 @@ BTC's trailing 30-day return and trailing 30-day realized volatility relative to
 It reports the four-asset equal-weight basket, the same basket excluding XRP, and individual sleeves by regime.
 
 The regime classifier is lagged; the scored day's return cannot influence that day's classification. The report
-is descriptive and does not optimize parameters or allocations. CI is configured to generate the report and
-upload it with the other validation artifacts. No new performance result is claimed until the workflow completes.
+is descriptive and does not optimize parameters or allocations. The workflow contains a report-generation step,
+but it is manual-dispatch only and is not automatically run on commits. No new performance result is claimed until
+the owner explicitly runs the workflow.
 
 Direct-to-main workflow note (superseded 2026-12-02): automatic push and pull-request workflow triggers have been disabled at the owner's request. The workflow is now manual-dispatch only to conserve GitHub Actions minutes on the Free tier. Do not describe new commits as CI-validated unless the owner explicitly runs the workflow.
 
