@@ -162,8 +162,9 @@ def test_run_all_engines_flag_limits_which_engines_run(tmp_path):
     json.loads((tmp_path / "out" / "ema_trend_15m_1h_v2" / "quant_lab" / "metrics.json").read_text())
 
 
-def test_vectorbt_rejects_fixed_mmr_liquidation_proxy_explicitly():
+@pytest.mark.parametrize("model", ["fixed_mmr_candle_proxy", "fixed_mmr_mark_candle_proxy"])
+def test_vectorbt_rejects_fixed_mmr_liquidation_proxies_explicitly(model):
     c = _cfg()
-    c["risk"]["margin_model"] = "fixed_mmr_candle_proxy"
+    c["risk"]["margin_model"] = model
     with pytest.raises(NotImplementedError, match="does not model"):
         vectorbt_runner.run(c, write=False)
