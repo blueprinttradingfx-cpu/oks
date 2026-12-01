@@ -453,21 +453,72 @@ TRADE_COLS = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "n
               "pnl", "return", "bars_held", "exit_reason"]
 
 
+MAX_FUNDING_INTERVAL = pd.Timedelta(hours=8)
+
+
+def _validate_funding_coverage(bidx, funding):
+    """Fail closed unless cached settlements bracket the run and have no >8h gaps."""
+    if funding is None or not len(funding):
+        raise DataError("funding mode cached_required needs a non-empty funding series")
+    index = pd.DatetimeIndex(funding.index)
+    if index.tz is None or not index.is_monotonic_increasing or index.has_duplicates:
+        raise DataError("strict funding history must have unique, ordered UTC settlement timestamps")
+    values = funding.to_numpy(float)
+    if not np.isfinite(values).all():
+        raise DataError("strict funding history contains non-finite rates")
+
+    start, end = bidx[0], bidx[-1]
+    after = index[index >= start]
+    before = index[index <= end]
+    if not len(after) or after[0] > start + MAX_FUNDING_INTERVAL:
+        raise DataError("strict funding history does not cover the start of the requested backtest window")
+    if not len(before) or before[-1] < end - MAX_FUNDING_INTERVAL:
+        raise DataError("strict funding history does not cover the end of the requested backtest window")
+
+    left = max(0, index.searchsorted(start, side="left") - 1)
+    right = min(len(index), index.searchsorted(end, side="right") + 1)
+    relevant = index[left:right]
+    if len(relevant) > 1 and (relevant[1:] - relevant[:-1] > MAX_FUNDING_INTERVAL).any():
+        raise DataError("strict funding history contains a gap longer than eight hours")
+
+    in_window = index[(index >= start) & (index <= end)]
+    if len(in_window) and not in_window.isin(bidx).all():
+        raise DataError("funding settlement timestamps must align exactly with execution bar boundaries")
+    return True
+
+
 def _funding_by_boundary(bidx, cfg, funding):
-    """Rate applied at each boundary (0 where nothing settles) and the share of settlements with data."""
+    """Apply actual cached settlement timestamps; 00/08/16 remains the fallback reference schedule."""
     mode = cfg["costs"]["funding"]["mode"]
     n = len(bidx)
     rates = np.zeros(n)
     if mode == "none":
         return rates, None
-    settle = np.asarray(bidx.hour.isin(FUNDING_SETTLEMENT_HOURS_UTC) & (bidx.minute == 0))
-    if not settle.any():
-        return rates, None
+
     have = funding if funding is not None and len(funding) else pd.Series(dtype=float, index=bidx[:0])
-    vals = have.reindex(bidx[settle])
+    if mode == "cached_required":
+        _validate_funding_coverage(bidx, have)
+        in_window = have.loc[(have.index >= bidx[0]) & (have.index <= bidx[-1])]
+        if len(in_window):
+            rates[bidx.get_indexer(in_window.index)] = in_window.to_numpy(float)
+        return rates, 1.0
+
+    # Apply every actual settlement timestamp, including instruments on 1/2/4/6-hour schedules.
+    in_window = have.loc[(have.index >= bidx[0]) & (have.index <= bidx[-1])]
+    if len(in_window):
+        if not in_window.index.isin(bidx).all():
+            raise DataError("funding settlement timestamps must align exactly with execution bar boundaries")
+        rates[bidx.get_indexer(in_window.index)] = in_window.to_numpy(float)
+
+    # Keep the historical coverage metric comparable: it measures the standard 8-hour reference schedule.
+    standard = np.asarray(bidx.hour.isin(FUNDING_SETTLEMENT_HOURS_UTC) & (bidx.minute == 0))
+    if not standard.any():
+        return rates, None
+    vals = have.reindex(bidx[standard])
     covered = vals.notna().to_numpy()
-    fallback = cfg["costs"]["funding"]["fallback_rate_per_8h"] if mode == "cached_with_fallback" else 0.0
-    rates[settle] = np.where(covered, vals.fillna(0.0).to_numpy(), fallback)
+    if mode == "cached_with_fallback":
+        fallback = cfg["costs"]["funding"]["fallback_rate_per_8h"]
+        rates[standard & ~np.isin(np.arange(n), np.flatnonzero(standard)[covered])] = fallback
     return rates, float(covered.mean())
 
 
