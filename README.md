@@ -113,3 +113,8 @@ Outputs:
 The equal-weight portfolio is a research allocation proxy, not a margin-netted multi-instrument account. Funding
 is excluded, daily portfolio drawdown is measured from daily sleeve marks, and cross-instrument history is limited
 to the available 2026 cache.
+
+
+## Paper-trading status
+
+Paper trading is **not ready**. The fixed-MMR candle proxy is not an exchange-accurate liquidation model, and the project still lacks order-book fill replay, complete funding coverage and exchange reconciliation. Review [PAPER_TRADING_READINESS.md](PAPER_TRADING_READINESS.md) before considering any demo-account integration. No live execution is implemented.
