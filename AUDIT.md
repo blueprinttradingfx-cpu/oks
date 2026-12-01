@@ -385,3 +385,10 @@ Added `cached_required`: it requires a non-empty cache with realised settlement 
 Added `tools/okx_margin_spec.py` to fetch the public SWAP instrument specification and current isolated/cross position-tier schedule. It validates that the instrument is a live linear USDT-settled swap and records contract value/multiplier, lot/minimum size, tick size, tier thresholds, MMR, IMR and maximum leverage. Snapshots are timestamped JSON under `data/risk_specs`.
 
 This is a data-acquisition milestone only. The simulator does not yet consume these snapshots. OKX's public tier endpoint does not expose historical effective dates, so the current schedule cannot be treated as the historically correct tier table for old backtests. The next engine milestone must implement contract-size rounding, tier selection and isolated-margin accounting before any tiered liquidation claims are made.
+
+
+## Isolated tiered liquidation proxy pass
+
+Added `okx_isolated_tiered_mark_proxy`. It requires matching mark OHLC and a current isolated risk-spec snapshot. Entry notional is converted to contracts using `ctVal * ctMult * entry_price`, rounded down to `lotSz`, and assigned to the highest matching tier at shared boundaries (conservative MMR). The tier's `maxLever` is enforced. Liquidation uses mark-price OHLC, selected tier MMR and isolated margin balance; funding and unrealised PnL are marked using mark prices. Liquidation fills remain traded-candle OHLC estimates.
+
+Trade rows now record contract count, selected tier and MMR. Metrics record the risk-spec retrieval time and `margin_spec_historical=false`. The current tier schedule is not historically versioned, so this is only a current-rules stress proxy over historical prices. It is not an exchange-accurate liquidation engine, and no paper-trading readiness claim is made.
