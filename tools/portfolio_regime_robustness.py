@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from tools.portfolio_diversification import (
-    STRATEGIES, _curve_metrics, build_study, daily_returns,
+    STRATEGIES, _curve_metrics, build_study,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
