@@ -1,8 +1,12 @@
+import csv
+import gzip
+import json
+
 import pytest
 
 from tools.okx_orderbook import (
     OrderBookDataError, contracts_for_usdt_notional, parse_books5_message,
-    replay_snapshot, sweep_book,
+    replay_file, replay_snapshot, sweep_book,
 )
 
 
@@ -162,3 +166,77 @@ def test_notional_sizing_rejects_invalid_lot_metadata_and_target():
         contracts_for_usdt_notional(snapshot, spec, 10)
     with pytest.raises(OrderBookDataError, match="finite and positive"):
         contracts_for_usdt_notional(snapshot, linear_risk_spec(), float("inf"))
+
+
+
+def write_capture(path, snapshots):
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        for snapshot in snapshots:
+            handle.write(json.dumps(snapshot) + "\\n")
+
+
+def test_replay_file_writes_fixed_size_csv_for_each_snapshot(tmp_path):
+    snapshot = parse_books5_message(book_message())
+    source = tmp_path / "capture.jsonl.gz"
+    output = tmp_path / "replay.csv"
+    write_capture(source, [snapshot, snapshot])
+
+    assert replay_file(source, output, size_contracts=5) == 2
+    with output.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 2
+    assert rows[0]["instrument"] == "BTC-USDT-SWAP"
+    assert float(rows[0]["requested_contracts"]) == pytest.approx(5)
+    assert float(rows[0]["buy_fill_fraction"]) == pytest.approx(1)
+    assert float(rows[0]["sell_fill_fraction"]) == pytest.approx(1)
+    assert rows[0]["target_notional_usdt"] == ""
+    assert rows[0]["risk_spec_retrieved_at_utc"] == ""
+
+
+def test_replay_file_uses_matching_spec_and_records_sizing_provenance(tmp_path):
+    snapshot = parse_books5_message(book_message())
+    source = tmp_path / "capture.jsonl.gz"
+    output = tmp_path / "replay.csv"
+    spec_dir = tmp_path / "risk_specs"
+    spec_dir.mkdir()
+    (spec_dir / "BTC-USDT-SWAP_isolated_risk_spec.json").write_text(
+        json.dumps(linear_risk_spec()), encoding="utf-8"
+    )
+    write_capture(source, [snapshot])
+
+    assert replay_file(source, output, target_notional_usdt=10,
+                       risk_spec_dir=spec_dir) == 1
+    with output.open(newline="", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+
+    assert float(row["target_notional_usdt"]) == pytest.approx(10)
+    assert float(row["requested_contracts"]) == pytest.approx(9.95)
+    assert float(row["modeled_order_notional_usdt"]) == pytest.approx(9.99975)
+    assert row["risk_spec_retrieved_at_utc"] == "2026-12-02T00:00:00+00:00"
+    assert row["risk_spec_td_mode"] == "isolated"
+
+
+def test_replay_file_rejects_missing_spec_and_identifies_capture_row(tmp_path):
+    snapshot = parse_books5_message(book_message())
+    source = tmp_path / "capture.jsonl.gz"
+    output = tmp_path / "replay.csv"
+    write_capture(source, [snapshot])
+
+    with pytest.raises(OrderBookDataError, match=r"invalid capture row 1: missing current risk spec"):
+        replay_file(source, output, target_notional_usdt=10,
+                    risk_spec_dir=tmp_path / "no_specs")
+
+
+def test_replay_file_rejects_malformed_and_empty_capture_files(tmp_path):
+    malformed = tmp_path / "malformed.jsonl.gz"
+    output = tmp_path / "replay.csv"
+    with gzip.open(malformed, "wt", encoding="utf-8") as handle:
+        handle.write("{not-json}\\n")
+    with pytest.raises(OrderBookDataError, match="invalid capture row 1"):
+        replay_file(malformed, output, size_contracts=1)
+
+    empty = tmp_path / "empty.jsonl.gz"
+    write_capture(empty, [])
+    with pytest.raises(OrderBookDataError, match="contains no snapshots"):
+        replay_file(empty, output, size_contracts=1)
