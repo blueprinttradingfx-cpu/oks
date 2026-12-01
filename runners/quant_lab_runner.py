@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from strategy_engine import (DATA_DIR, file_sha256, load_config, prepare, run_info, save_outputs,  # noqa: E402
+from strategy_engine import (DATA_DIR, file_sha256, load_config, load_mark_data, prepare, run_info, save_outputs,  # noqa: E402
                              simulate)
 
 ENGINE = "quant_lab"
@@ -13,7 +13,9 @@ ENGINE = "quant_lab"
 
 def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None):
     plan, funding = prepare(cfg, data_dir)
-    metrics, trades, equity = simulate(plan, cfg, funding)
+    mark = (load_mark_data(cfg, data_dir, expected_index=plan.index)
+            if cfg["risk"]["margin_model"] == "fixed_mmr_mark_candle_proxy" else None)
+    metrics, trades, equity = simulate(plan, cfg, funding, mark=mark)
     metrics["engine"] = ENGINE
     metrics["funding_modeled"] = cfg["costs"]["funding"]["mode"] != "none"
     metrics["run_info"] = run_info(cfg, data_dir)
