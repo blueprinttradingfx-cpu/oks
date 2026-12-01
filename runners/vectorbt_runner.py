@@ -23,7 +23,7 @@ def run(cfg, output_root=None, data_dir=DATA_DIR, write=True, config_sha256=None
     import vectorbt as vbt
 
     if cfg["risk"]["margin_model"] != "none":
-        raise NotImplementedError("vectorbt cross-check does not model fixed-MMR liquidation proxies or mark-price triggers")
+        raise NotImplementedError("vectorbt cross-check does not model margin or liquidation proxies")
     if cfg["costs"]["funding"]["mode"] == "cached_required":
         raise NotImplementedError("vectorbt cannot satisfy cached_required funding coverage; use the quant_lab runner")
     expo = cfg["risk"]["equity_fraction"] * cfg["execution"]["leverage"]
