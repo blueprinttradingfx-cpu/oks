@@ -300,3 +300,21 @@ Leverage above 1 is now rejected unless an explicit margin model is selected. Th
 `tools/execution_cost_sensitivity.py` replays frozen execution plans under increasing fixed fee and adverse-slippage scenarios. It does not change signals or strategy parameters. This measures sensitivity to taker cost assumptions, but it is not a spread or market-impact model.
 
 OHLC data alone cannot establish maker fill probability, order-book depth, queue priority, partial fills, or adverse selection. Those remain open requirements before any paper-trading or live-execution claim.
+
+
+### BTC execution-cost sensitivity results
+
+Frozen 2026 BTC execution plans replayed with five fee/slippage assumptions (basis points per side). These are full-period sensitivity runs, not independent out-of-time evidence.
+
+| Strategy | 5bp fee / 2bp slip | 5bp / 5bp | 5bp / 10bp | 10bp / 20bp | 10bp / 30bp |
+|---|---:|---:|---:|---:|---:|
+| EMA conservative + giveback | +45.8% | +35.6% | +20.1% | -16.5% | -34.5% |
+| EMA conservative baseline | +29.5% | +20.4% | +6.7% | -25.9% | -41.9% |
+| Breakout slow + giveback | +41.5% | +32.2% | +18.0% | -16.2% | -33.3% |
+| Breakout slow baseline | +23.4% | +15.2% | +2.8% | -27.0% | -42.0% |
+| Breakout conservative + giveback | +22.4% | +17.6% | +10.1% | -9.7% | -21.0% |
+| Breakout conservative baseline | +20.1% | +15.5% | +8.1% | -11.3% | -22.2% |
+
+The giveback variants retain positive full-period returns through the 5bp fee / 10bp slippage scenario, but all six variants turn negative at 10bp fee / 20bp slippage. The edge is therefore sensitive to execution quality. Funding coverage is only 28.1% of settlements, so these figures are not complete net-of-funding estimates.
+
+Raw output: `results/execution_cost_sensitivity.csv`. The slippage inputs are fixed adverse fill assumptions, not observed spreads or market impact.
