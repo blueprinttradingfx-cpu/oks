@@ -68,7 +68,6 @@ def test_parse_margin_spec_rejects_duplicate_or_non_monotonic_tiers():
     duplicate = [TIERS[0], {**TIERS[1], "tier": "1"}]
     with pytest.raises(ValueError, match="duplicate position tier"):
         spec.parse_margin_spec("BTC-USDT-SWAP", "isolated", [INSTRUMENT], duplicate)
-    non_monotonic = [TIERS[1], TIERS[0]]
     # The parser sorts by tier number, so an invalid size progression must still be rejected.
     non_monotonic = [TIERS[0], {**TIERS[1], "maxSz": "90"}]
     with pytest.raises(ValueError, match="not monotonically ordered"):
