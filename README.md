@@ -31,7 +31,7 @@ See `AUDIT.md` for what changed from v1 and why.
 ## Run
 ```bash
 pip install -r requirements.txt
-pytest                      # 263 tests (needs vectorbt installed for the engine-parity tests)
+pytest                      # full automated test suite (needs vectorbt installed for engine-parity tests)
 python run_all.py           # both engines + parity gate (exit 1 on any failure/mismatch)
 python run_all.py --strategy-dir strategies/starters_noflat   # a different strategy folder
 python run_all.py --engines quant_lab   # without VectorBT (no parity gate, none claimed)
