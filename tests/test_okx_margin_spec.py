@@ -1,6 +1,4 @@
 import json
-from pathlib import Path
-
 import pytest
 
 import tools.okx_margin_spec as spec
@@ -90,7 +88,7 @@ def test_fetch_margin_spec_uses_public_instrument_and_position_tier_endpoints(mo
 
     monkeypatch.setattr(spec, "_get_json", fake_get_json)
     result = spec.fetch_margin_spec("BTC-USDT-SWAP", "isolated", base_url="https://example.test")
-    assert result["instFamily"] if "instFamily" in result else result["instrument"]["instFamily"] == "BTC-USDT"
+    assert result["instrument"]["instFamily"] == "BTC-USDT"
     assert "/api/v5/public/instruments?" in calls[0]
     assert "instId=BTC-USDT-SWAP" in calls[0]
     assert "/api/v5/public/position-tiers?" in calls[1]
