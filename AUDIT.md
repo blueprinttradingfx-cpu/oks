@@ -476,3 +476,19 @@ These tests were added directly to `main`. They have **not** been executed in th
 Actions workflow was triggered, consistent with the owner's Free-tier usage constraint. The previously supplied
 281-pass report applies to commit `2e7373d` and predates these four additional tests; it must not be reported as
 validation of this new commit.
+
+
+## Reproducible prospective multi-instrument depth study (2026-12-02)
+
+Added `tools/okx_orderbook_study.py` as a single-command orchestration layer for the prospective execution
+data milestone. It fetches current isolated public risk specs for BTC-USDT-SWAP, ETH-USDT-SWAP,
+SOL-USDT-SWAP and BNB-USDT-SWAP; captures a common books5 stream; replays equal $100, $500 and $1,000
+USDT notionals; and writes per-instrument summary statistics, a Markdown report and SHA-256 provenance
+manifest under a timestamped study directory. The study aborts if any selected instrument has no captured
+snapshots, rather than silently comparing an incomplete universe.
+
+The summary reports mean quoted spread, buy/sell median and p95 visible-book slippage, mean fill fraction
+and full-fill rate. Slippage excludes fees, funding, latency and market impact. The data remain prospective,
+top-five only and descriptive. The script has deterministic unit coverage for grouping and summary metrics.
+No live collection was run from this repository-editing session, no result is claimed, and no Actions workflow
+was triggered. The supplied 281-pass report predates these additions; the new tests remain unexecuted here.
