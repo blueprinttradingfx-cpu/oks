@@ -96,7 +96,7 @@ def test_equity_fraction_scales_notional(sizing, want):
 
 def test_leverage_scales_notional():
     """Break caught: leverage ignored. notional 2*10000 * +10% = +2000."""
-    c = V(execution={"leverage": 2})
+    c = V(execution={"leverage": 2}, risk={"margin_model": "fixed_mmr_candle_proxy"})
     m, _, _ = run(frame([100, 100, 110, 110], target=[1, 1, 0, 0]), c)
     assert m["final_equity"] == pytest.approx(12000.0)
 
@@ -168,11 +168,41 @@ def test_funding_coverage_reports_share_of_settlements_with_data(series, want):
 
 def test_leverage_wipeout_floors_equity_at_zero_and_stops_trading():
     """Break caught: negative equity. 20x long, -10% move: 10000 + 200000*(-0.1) < 0 -> liquidated at the mark."""
-    c = V(execution={"leverage": 20})
+    c = V(execution={"leverage": 20}, risk={"margin_model": "fixed_mmr_candle_proxy"})
     m, t, eq = run(frame([100, 100, 90, 90], target=[1, 1, 1, 1]), c)
     assert m["final_equity"] == 0.0 and m["max_drawdown"] == pytest.approx(-1.0)
     assert t.loc[0, "exit_reason"] == "liquidated"
     assert (eq["equity"] >= 0).all()
+
+
+def test_leverage_requires_an_explicit_margin_model():
+    with pytest.raises(eng.ConfigError, match="risk.margin_model"):
+        V(execution={"leverage": 2})
+
+
+def test_fixed_mmr_candle_proxy_liquidates_at_adverse_extreme_and_charges_fee():
+    """10x long: at low 90.4, equity 400 is below 0.5% MMR (452); 0.1% liquidation fee leaves 309.6."""
+    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
+    df.loc[df.index[2], "low"] = 90.4
+    c = V(execution={"leverage": 10},
+          risk={"margin_model": "fixed_mmr_candle_proxy", "maintenance_margin_rate": 0.005},
+          costs={"liquidation_fee_rate": 0.001})
+    m, t, eq = run(df, c)
+    assert t.loc[0, "exit_reason"] == "liquidated"
+    assert t.loc[0, "exit_price"] == pytest.approx(90.4)
+    assert t.loc[0, "fees"] == pytest.approx(90.4)
+    assert m["final_equity"] == pytest.approx(309.6)
+    assert eq["equity"].iloc[3:] == pytest.approx([309.6, 309.6])
+    assert m["exposure"] == pytest.approx(0.5)
+
+
+def test_fixed_mmr_proxy_does_not_liquidate_above_maintenance_margin():
+    df = frame([100, 100, 100, 100], target=[1, 1, 1, 1])
+    df.loc[df.index[2], "low"] = 91.0
+    c = V(execution={"leverage": 10}, risk={"margin_model": "fixed_mmr_candle_proxy"})
+    m, t, _ = run(df, c)
+    assert t.empty
+    assert m["final_equity"] == pytest.approx(10000.0)
 
 
 # ------------------------------------------------------------------ metrics
