@@ -118,3 +118,20 @@ to the available 2026 cache.
 ## Paper-trading status
 
 Paper trading is **not ready**. The fixed-MMR candle proxy is not an exchange-accurate liquidation model, and the project still lacks order-book fill replay, complete funding coverage and exchange reconciliation. Review [PAPER_TRADING_READINESS.md](PAPER_TRADING_READINESS.md) before considering any demo-account integration. No live execution is implemented.
+
+
+## OKX mark-price and funding data acquisition
+
+The standalone fetcher `tools/okx_risk_data.py` downloads confirmed historical mark-price candles and settled funding records:
+
+```bash
+python tools/okx_risk_data.py --kind mark --inst BTC-USDT-SWAP --bar 15m --start 2026-01-01 --end 2026-12-01 --out data
+python tools/okx_risk_data.py --kind funding --inst BTC-USDT-SWAP --start 2026-09-01 --end 2026-12-01 --out data
+```
+
+Mark candles are written as `<instrument>_mark_<bar>_<tag>.csv.gz`; funding records as
+`<instrument>_funding_<tag>.csv.gz`. The fetcher checks timestamp coverage and missing mark bars, rejects
+unconfirmed mark candles and conflicting duplicates, and never synthesizes funding records. OKX documents
+historical mark-price candles as available from recent years, while its public funding-rate-history endpoint
+only returns up to three months. Thus this tool cannot recover 2025 funding history. It currently downloads
+and validates data only; the simulator does **not yet** consume mark-price candles for liquidation triggers.
