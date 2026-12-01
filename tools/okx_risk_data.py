@@ -105,10 +105,10 @@ def parse_funding(rows):
         raise ValueError("empty funding page")
     parsed = []
     for row in rows:
-        if "fundingTime" not in row or "fundingRate" not in row:
-            raise ValueError(f"malformed funding record: {row!r}")
+        if "fundingTime" not in row or "fundingRate" not in row or "realizedRate" not in row:
+            raise ValueError(f"funding record must include fundingTime, fundingRate and realizedRate: {row!r}")
         rate = float(row["fundingRate"])
-        realised = float(row.get("realizedRate") or row["fundingRate"])
+        realised = float(row["realizedRate"])
         ts = int(row["fundingTime"])
         if ts < 0 or not math.isfinite(rate) or not math.isfinite(realised):
             raise ValueError(f"invalid funding record: {row!r}")
