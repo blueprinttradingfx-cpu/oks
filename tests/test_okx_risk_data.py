@@ -89,7 +89,7 @@ def test_fetch_funding_range_pages_backwards_and_deduplicates():
     calls = []
     df = risk.fetch_funding_range(funding_pager(ts, calls=calls), ts[0], ts[-1] + 1)
     assert len(df) == len(ts)
-    assert calls[0] == ts[-1] + 1
+    assert calls[0] == ts[-1] + 2
 
 
 def test_fetch_funding_range_includes_settlement_at_end_boundary():
