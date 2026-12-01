@@ -23,7 +23,7 @@ def main(strategy="strategies/ema_trend_15m_1h.yaml"):
         c = copy.deepcopy(base)
         c["signals"]["min_hold_bars"], c["signals"]["entry_band"] = hold, band
         c["costs"].update(costs)
-        plan = E.build_positions(E.build_signals(df, htf, c), c)
+        plan = E.build_positions(E.build_signals(df, htf, c), c, funding=fund)
         return E.simulate(plan, c, fund)[0]
 
     rows = []
