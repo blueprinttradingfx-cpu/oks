@@ -6,8 +6,9 @@ Conventions (all tested in tests/test_engine.py):
 * A signal is computed from bar i's close and filled at bar i+1's open.
 * ``exec_pos[j]`` is the position held over bar j (open[j] -> open[j+1]).
 * Equity is marked to market at every bar open, after fills at that open.
-* Funding settlement handling is currently based on 00/08/16 UTC and is a known limitation for instruments
-  whose funding interval changes. A position pays if it was held over the bar that ENDS at T.
+* Cached funding is applied at its actual UTC settlement timestamps, including 1/2/4/6-hour schedules.
+  The 00/08/16 UTC schedule remains the fallback/reference for legacy coverage and fallback rates. Strict
+  cached_required mode rejects missing data and gaps longer than eight hours.
 * Fills: entry/exit price = open * (1 +/- slippage); fee = fee_per_side * fill notional.
 * Position size is fixed at entry: ``equity * equity_fraction * leverage`` (no intra-trade rebalancing).
 * An open position is closed at the last bar's close ("end_of_data") with the same costs.
@@ -34,7 +35,7 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 
 TF_MINUTES = {"5m": 5, "15m": 15, "1H": 60}
-FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # OKX perpetual swaps settle funding every 8 hours
+FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # standard 8h reference/fallback; cached settlements may be more frequent
 _TF_ALIAS = {"5m": "5m", "15m": "15m", "1H": "1H", "1h": "1H"}
 
 
@@ -412,7 +413,7 @@ def build_signals(df, htf, cfg):
 
 
 def build_positions(sig, cfg, funding=None):
-    """Turn per-bar targets into the position actually held over each bar (the shared execution plan)."""
+    """Build the shared execution plan; when available, flat-before-funding uses actual cached settlement times."""
     out = sig.copy()
     t = out["target"].astype(int)
     mode = cfg["execution"]["position_mode"]
@@ -445,7 +446,7 @@ def build_positions(sig, cfg, funding=None):
 
 
 def prepare(cfg, data_dir=DATA_DIR):
-    """Single entry point both runners use: data -> signals -> execution plan, plus funding series."""
+    """Single entry point: load funding first, then build the execution plan around actual settlement times."""
     df, htf = load_data(cfg, data_dir)
     funding = load_funding(cfg, data_dir)
     return build_positions(build_signals(df, htf, cfg), cfg, funding=funding), funding
