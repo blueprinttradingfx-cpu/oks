@@ -84,6 +84,9 @@ def main() -> int:
         for path in strategy_paths:
             try:
                 cfg = E.load_config(path)
+                # Normalize transaction costs so every strategy receives the same baseline assumptions.
+                cfg["costs"]["fee_per_side"] = 0.0005
+                cfg["costs"]["slippage_per_side"] = 0.0002
                 cfg["data"]["instrument"] = instrument
                 cfg["_warmup_days"] = args.warmup_days
                 cfg["data"].update(
