@@ -910,6 +910,7 @@ def test_vwap_acceptance_requires_cross_plus_second_close_and_exits_on_reclaim(m
         "vol_base": [1.0] * 6, "vol_quote": [10.0] * 6,
     }, index=idx)
     monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 6, index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series([1.0] * 6, index=idx))
     c = _vwap_acceptance_cfg()
     got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
         df, c["signals"], np.ones(6, dtype=bool), np.ones(6, dtype=bool))
@@ -924,6 +925,7 @@ def test_vwap_acceptance_does_not_carry_cross_or_position_over_utc_reset(monkeyp
         "vol_base": [1.0] * 4, "vol_quote": [10.0] * 4,
     }, index=idx)
     monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 4, index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series([1.0] * 4, index=idx))
     c = _vwap_acceptance_cfg()
     got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
         df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
@@ -938,6 +940,7 @@ def test_vwap_acceptance_flattens_at_utc_day_boundary(monkeypatch):
         "vol_base": [1.0] * 5, "vol_quote": [10.0] * 5,
     }, index=idx)
     monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 5, index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series([1.0] * 5, index=idx))
     c = _vwap_acceptance_cfg()
     got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
         df, c["signals"], np.ones(5, dtype=bool), np.ones(5, dtype=bool))
@@ -957,3 +960,18 @@ def test_vwap_acceptance_requires_both_volume_columns():
     with pytest.raises(eng.DataError, match="vol_base.*vol_quote"):
         sg.FAMILIES["vwap_daily_acceptance"].raw_target(
             df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+
+
+def test_vwap_acceptance_waits_for_valid_atr_warmup(monkeypatch):
+    idx = pd.date_range("2026-01-01 10:00", periods=4, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [9.0, 10.0, 11.0, 12.0], "high": [10.0, 12.0, 13.0, 13.0],
+        "low": [8.0, 9.0, 10.0, 10.0], "close": [9.0, 11.0, 12.0, 12.0],
+        "vol_base": [1.0] * 4, "vol_quote": [10.0] * 4,
+    }, index=idx)
+    monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 4, index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series([np.nan] * 4, index=idx))
+    c = _vwap_acceptance_cfg()
+    got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
+        df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+    assert got.tolist() == [0, 0, 0, 0]
