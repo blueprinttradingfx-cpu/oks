@@ -284,3 +284,16 @@ complete execution simulator: top-five depth omits deeper liquidity, queue posit
 over time, hidden/RPI liquidity and market impact caused by the order itself. Captures are prospective and
 cannot reconstruct missing 2025 order books. OKX's `books5` channel updates when the book changes; its
 nominal cadence does not guarantee a new message every 100ms.
+
+
+## Clean cross-asset strategy baseline
+
+The clean baseline runner evaluates **every YAML under strategies/** with the current engine and unchanged strategy parameters. It uses the same fixed 2026-03-02 through 2026-11-27 UTC interval, 60 calendar days of indicator warm-up, BTC/ETH/SOL/BNB/XRP datasets, each strategy's configured base costs, and a common 5 bp fee + 5 bp slippage per-side stress. Available funding is charged and its coverage is recorded; missing funding is not synthesized.
+
+Run locally:
+
+```bash
+python tools/fresh_baseline.py
+```
+
+The runner writes a new timestamped CSV under `results/`, retains failed asset/strategy combinations as explicit failure rows, and does not overwrite prior result artifacts. Review `STRATEGY_REGISTRY.md` before proposing a new signal family; weak or redundant hypotheses are recorded there to prevent recreating them. This baseline is a comparative screen, not evidence of future profitability.
