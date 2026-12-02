@@ -56,3 +56,8 @@ For each selected candidate, write a separate hypothesis document before coding:
 - A rejection rule and explicit anti-overfitting constraints.
 
 Only then implement one candidate at a time, add deterministic regression tests, and run the same full baseline. A positive historical screen is not approval: require funding completeness, a later untouched forward interval and paper validation. Preserve every artifact unchanged.
+
+
+## Candidate status update (2026-12-02)
+
+The first priority candidate, Choppiness-to-volatility expansion, has now been frozen and registered separately as `choppiness_volatility_expansion_v1`. It is **PENDING_BASELINE**, not a result or recommendation. The next unregistered indicator hypothesis in the queue is ADX/DMI directional-strength transition. Do not implement another candidate until this one has a recorded five-asset screen.
