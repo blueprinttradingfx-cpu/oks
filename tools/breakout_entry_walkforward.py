@@ -73,11 +73,12 @@ def training_score(metrics, min_trades=3, max_drawdown=0.30):
     return net / max(dd, 0.01)
 
 
-def select_candidate(scored, fallback):
+def select_candidate(scored, fallback_spec):
     """Choose the best eligible training candidate, or retain the fixed benchmark if none qualify."""
     eligible = [item for item in scored if item[0] > -1.0e8]
     if not eligible:
-        return (*fallback, -1.0e9, "benchmark_fallback_no_valid_training_candidate")
+        fallback = next(item for item in scored if item[1] == fallback_spec)
+        return (*fallback[1:], "benchmark_fallback_no_valid_training_candidate")
     eligible.sort(key=lambda x: (x[0], -abs(float(x[4]["max_drawdown"] or 0.0)),
                                  int(x[4]["trades"])), reverse=True)
     score, spec, cfg, raw, metrics = eligible[0]
@@ -147,7 +148,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         for spec, cfg, raw in candidates:
             metrics = run_window(cfg, df, raw, atr, a, b, funding)[0]
             scored.append((training_score(metrics), spec, cfg, raw, metrics))
-        spec, cfg, raw, train_metrics, score, selection_status = select_candidate(scored, fixed)
+        spec, cfg, raw, train_metrics, score, selection_status = select_candidate(scored, fixed_spec)
         picked_rows.append({
             "instrument": instrument, "fold": fold_no,
             "train_start": df.index[a].isoformat(), "train_end": df.index[b - 1].isoformat(),
