@@ -7,6 +7,7 @@ The clean baseline has been run with the current engine and reviewed. Historical
 ## Status definitions
 
 - **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.
+- **IMPLEMENTED_AWAITING_LOCAL_TESTS** — signal code, configuration and deterministic tests are committed; owner must run local tests before the baseline.
 - **PENDING_BASELINE** — implemented and tested locally; not yet scored under the clean cross-asset protocol.
 - **HISTORICALLY_WEAK** — prior research was materially negative or failed robustness/cost checks; do not recreate the same signal hypothesis as a new strategy.
 - **HISTORICALLY_PROMISING_UNCONFIRMED** — prior result was positive in at least one study but had major selection, sample, or cross-asset limitations; not an approved strategy.
@@ -248,6 +249,6 @@ The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **HYPOTHESIS_FROZEN** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
+| `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
 
-The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. This is an EOM movement-per-quote-turnover hypothesis, not CMF close-location pressure, VWAP acceptance or a raw return threshold. Implementation and deterministic tests are the next gate; no strategy YAML or baseline run is authorized until those are reviewed.
+The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. This is an EOM movement-per-quote-turnover hypothesis, not CMF close-location pressure, VWAP acceptance or a raw return threshold. The signal family is `normalized_eom_continuation` in `signals.py`; configuration is `strategies/normalized_eom_continuation_v1.yaml`; deterministic tests are in `tests/test_engine.py`. Expected next baseline size is 165 rows (33 YAMLs × five assets), assuming all runs complete. This is a forecast only; local tests have not been run in this editing session. Do not run CI. After local tests pass, run the unchanged fresh baseline and preserve the artifact.
