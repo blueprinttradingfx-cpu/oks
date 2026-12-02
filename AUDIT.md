@@ -668,3 +668,57 @@ Added `tools/fresh_baseline.py` to evaluate every YAML under `strategies/` with 
 The runner writes a new timestamped CSV and does not overwrite old results. The initial baseline is pending local execution and review; no fresh backtest result is claimed in this commit. No CI was triggered.
 
 Added `STRATEGY_REGISTRY.md` with provisional historical classifications so weak or redundant hypotheses are not recreated under cosmetic parameter changes. Those labels are historical priors only; the clean baseline will confirm or revise them without deleting the old evidence.
+
+
+## Clean cross-asset strategy baseline results (2026-12-02)
+
+The owner ran `python tools/fresh_baseline.py` locally and pushed
+`results/fresh_baseline_20261202T081647Z.csv`. The artifact contains 125 successful rows:
+25 strategy YAML configurations × BTC, ETH, SOL, BNB and XRP. All rows completed; no strategy/asset
+failure rows were emitted. Test period is 2026-03-02 inclusive to 2026-11-27 exclusive, with
+60 calendar days of unscored indicator warm-up. No signal parameters were optimized or changed.
+
+### Screening outcomes
+
+- Momentum fast/slow/conservative/altbias: every variant was negative at base costs on all five
+  instruments. The entire family is marked `REJECTED_SCREEN`.
+- Bollinger + RSI mean reversion fast/slow/conservative/altbias: every variant was negative at
+  base costs on all five instruments. The family is marked `REJECTED_SCREEN`.
+- EMA fast/altbias and Donchian fast/altbias: no base-cost positive instrument across the five;
+  marked `REJECTED_SCREEN`.
+- EMA slow/conservative/low-turnover and Donchian slow/conservative: mixed results, without broad
+  cross-asset confirmation; marked `MIXED_NOT_UNIVERSAL`.
+- Slow Donchian + giveback is the strongest result set: BTC +33.6%, ETH +13.3%, SOL +11.5%,
+  BNB +7.3%, XRP -38.9% base net returns. Under stress (5bp fee + 5bp slippage per side),
+  the first four remain positive but XRP is -42.4%. XRP max drawdown is -44.3%.
+  This is explicitly **not universal** and is not promoted as a ticker-specific strategy.
+- Other giveback variants are mixed or weak and do not earn promotion.
+
+No strategy currently qualifies as `RETAIN_FOR_FURTHER_VALIDATION` under the universal standard.
+Do not remove XRP, create ticker-specific exceptions, or tune the strongest row to rescue it.
+
+### Asset-level baseline
+
+Across all 25 configurations, average base return was BTC -18.4%, ETH -31.4%, SOL -13.5%,
+BNB -27.7%, XRP -36.3%. Positive base-cost rows: BTC 7/25, ETH 2/25, SOL 8/25, BNB 1/25,
+XRP 0/25. Positive stress rows: BTC 6/25, ETH 1/25, SOL 4/25, BNB 1/25, XRP 0/25.
+
+### Cost and data caveats
+
+Base costs are 5bp fee + 2bp slippage per side. The stress case is **total** 5bp fee + 5bp
+slippage per side (not an additional 5bp on top of both base components). Funding coverage is
+incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Missing funding is not evidence of zero
+funding cost, so these are not fully funding-adjusted results and may be optimistic.
+
+The interval is one historical 2026 sample, not an independent forward holdout. Starter/no-flat
+twins can produce duplicate rows because the baseline runner disables funding-time forced-flat
+behavior uniformly; they are not independent hypotheses. Preserve the CSV as immutable evidence.
+No CI workflow was triggered and no test pass is claimed by this audit update.
+
+### Research direction
+
+Close the current EMA crossover, Donchian breakout, Bollinger/RSI mean-reversion, return/volume
+momentum and giveback-overlay lines of exploration unless a future proposal is a materially
+different market hypothesis. New candidates must be simple, ticker-universal, predeclared and
+evaluated unchanged across the complete fixed universe. A failed result is recorded and retired;
+do not optimize, add per-ticker filters, or cherry-pick instruments or dates.
