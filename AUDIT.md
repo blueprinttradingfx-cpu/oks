@@ -856,3 +856,12 @@ The initial priority order is:
 4. VWAP acceptance/rejection, contingent on explicit session and volume-data definitions.
 
 The catalog is an exploratory map, not a set of implemented or baseline-pending strategies. No indicator was added to the engine and no tests/backtests were run for this documentation-only change. No CI was triggered.
+
+
+## Choppiness-to-volatility expansion v1 registered (2026-12-02)
+
+Registered and implemented the first indicator-led hypothesis from the expanded research catalog. The frozen contract is in `docs/strategy_research/choppiness_volatility_expansion_v1.md`; the strategy is `strategies/choppiness_volatility_expansion_v1.yaml`; the signal family is `choppiness_volatility_expansion` in `signals.py`.
+
+The rule is a 15m CHOP(96) down-cross through 61.8 while ATR(14) is above the preceding 96-bar mean ATR(14). The expansion candle body determines long/short direction. The position remains open while CHOP is below 61.8 and exits when CHOP returns to or above the threshold; the common engine applies a close-based 2×ATR(14) protective stop. No channel boundary, HTF alignment, volume filter, ticker override or parameter sweep is used.
+
+Deterministic tests cover the CHOP formula, long/short state transitions, exit on return to choppy conditions, rejection of non-directional/non-expansion entries, and threshold validation. The new YAML raises the expected clean-baseline size to 145 rows (29 configurations × five assets), assuming all runs complete. This is a forecast only: tests and backtests have not been run in this repository-editing session. Run locally with `python -m pytest -q tests/test_engine.py` followed by `python tools/fresh_baseline.py`. Preserve all prior CSVs. No CI was triggered.
