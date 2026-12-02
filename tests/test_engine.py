@@ -865,3 +865,95 @@ def test_cmf_pressure_config_rejects_release_not_below_pressure():
     raw["signals"].pop("slow_ema", None)
     with pytest.raises(eng.ConfigError, match="release_threshold"):
         eng.validate_config(raw)
+
+
+# --------------------------------------------------------------- UTC-day VWAP acceptance family
+
+def _vwap_acceptance_cfg():
+    raw = cfg(signals={
+        "type": "vwap_daily_acceptance",
+        "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    raw["exits"] = {"atr_period": 14, "stop_atr": 2.0}
+    return eng.validate_config(raw)
+
+
+def test_daily_quote_base_vwap_uses_exchange_volumes_and_resets_at_utc_midnight():
+    idx = pd.date_range("2026-01-01 23:30", periods=4, freq="15min", tz="UTC")
+    base = pd.Series([2.0, 3.0, 4.0, 2.0], index=idx)
+    quote = pd.Series([20.0, 36.0, 52.0, 30.0], index=idx)
+    got = sg.daily_quote_base_vwap(idx, base, quote)
+    assert got.tolist() == pytest.approx([10.0, 56.0 / 5.0, 108.0 / 9.0, 15.0])
+
+
+@pytest.mark.parametrize("base,quote", [
+    ([1.0, 0.0], [10.0, 1.0]),
+    ([1.0, 1.0], [10.0, 0.0]),
+    ([1.0, -1.0], [10.0, 10.0]),
+    ([1.0, np.nan], [10.0, 10.0]),
+])
+def test_daily_quote_base_vwap_rejects_invalid_volume_pairs(base, quote):
+    idx = pd.date_range("2026-01-01", periods=2, freq="15min", tz="UTC")
+    with pytest.raises(eng.DataError, match="VWAP"):
+        sg.daily_quote_base_vwap(idx, pd.Series(base, index=idx), pd.Series(quote, index=idx))
+
+
+def test_vwap_acceptance_requires_cross_plus_second_close_and_exits_on_reclaim(monkeypatch):
+    idx = pd.date_range("2026-01-01 10:00", periods=6, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [9.0, 10.0, 11.0, 12.0, 10.0, 9.0],
+        "high": [10.0, 12.0, 13.0, 13.0, 11.0, 10.0],
+        "low": [8.0, 9.0, 10.0, 10.0, 7.0, 7.0],
+        "close": [9.0, 11.0, 12.0, 11.0, 8.0, 8.0],
+        "vol_base": [1.0] * 6, "vol_quote": [10.0] * 6,
+    }, index=idx)
+    monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 6, index=idx))
+    c = _vwap_acceptance_cfg()
+    got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
+        df, c["signals"], np.ones(6, dtype=bool), np.ones(6, dtype=bool))
+    assert got.tolist() == [0, 0, 1, 1, 0, -1]
+
+
+def test_vwap_acceptance_does_not_carry_cross_or_position_over_utc_reset(monkeypatch):
+    idx = pd.date_range("2026-01-01 23:30", periods=4, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [9.0, 10.0, 11.0, 12.0], "high": [10.0, 12.0, 13.0, 13.0],
+        "low": [8.0, 9.0, 10.0, 10.0], "close": [9.0, 11.0, 12.0, 12.0],
+        "vol_base": [1.0] * 4, "vol_quote": [10.0] * 4,
+    }, index=idx)
+    monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 4, index=idx))
+    c = _vwap_acceptance_cfg()
+    got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
+        df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+    assert got.tolist() == [0, 0, 0, 0]
+
+
+def test_vwap_acceptance_flattens_at_utc_day_boundary(monkeypatch):
+    idx = pd.date_range("2026-01-01 23:00", periods=5, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [9.0, 10.0, 11.0, 12.0, 12.0], "high": [10.0, 12.0, 13.0, 13.0, 13.0],
+        "low": [8.0, 9.0, 10.0, 10.0, 10.0], "close": [9.0, 11.0, 12.0, 12.0, 12.0],
+        "vol_base": [1.0] * 5, "vol_quote": [10.0] * 5,
+    }, index=idx)
+    monkeypatch.setattr(sg, "daily_quote_base_vwap", lambda *args: pd.Series([10.0] * 5, index=idx))
+    c = _vwap_acceptance_cfg()
+    got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
+        df, c["signals"], np.ones(5, dtype=bool), np.ones(5, dtype=bool))
+    assert got.tolist() == [0, 0, 1, 0, 0]
+    plan_df = pd.DataFrame({"target": got}, index=idx)
+    positions = eng.build_positions(plan_df, c)
+    assert positions["exec_pos"].tolist() == [0, 0, 0, 1, 0]
+
+
+def test_vwap_acceptance_requires_both_volume_columns():
+    idx = pd.date_range("2026-01-01", periods=4, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10.0] * 4, "high": [11.0] * 4, "low": [9.0] * 4, "close": [10.0] * 4,
+        "vol_base": [1.0] * 4,
+    }, index=idx)
+    c = _vwap_acceptance_cfg()
+    with pytest.raises(eng.DataError, match="vol_base.*vol_quote"):
+        sg.FAMILIES["vwap_daily_acceptance"].raw_target(
+            df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
