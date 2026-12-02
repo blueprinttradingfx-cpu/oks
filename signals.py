@@ -310,6 +310,47 @@ def choppiness_index(high, low, close, period):
     return 100.0 * np.log10(ratio) / np.log10(period)
 
 
+
+def directional_movement(high, low, close, period):
+    """Wilder +DI, -DI and ADX. Undefined zero-denominator values remain NaN."""
+    up = high.diff()
+    down = -low.diff()
+    plus_dm = up.where((up > down) & (up > 0), 0.0)
+    minus_dm = down.where((down > up) & (down > 0), 0.0)
+    prev = close.shift(1)
+    tr = pd.concat([high - low, (high - prev).abs(), (low - prev).abs()], axis=1).max(axis=1)
+    alpha = 1.0 / period
+    smooth_tr = tr.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
+    smooth_plus = plus_dm.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
+    smooth_minus = minus_dm.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
+    plus_di = 100.0 * smooth_plus / smooth_tr.where(smooth_tr > 0)
+    minus_di = 100.0 * smooth_minus / smooth_tr.where(smooth_tr > 0)
+    di_sum = plus_di + minus_di
+    dx = 100.0 * (plus_di - minus_di).abs() / di_sum.where(di_sum > 0)
+    adx = dx.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
+    return plus_di, minus_di, adx
+
+
+def _adx_dmi_transition_raw(df, p, long_ok, short_ok):
+    """Enter on ADX crossing into a strengthening regime; DI leadership sets direction."""
+    high, low, close = df["high"], df["low"], df["close"]
+    plus_di, minus_di, adx_values = directional_movement(high, low, close, p["period"])
+    threshold = p["adx_threshold"]
+    regime_entry = (adx_values.shift(1) < threshold) & (adx_values >= threshold) & (adx_values > adx_values.shift(1))
+    long_entry = (regime_entry & (plus_di > minus_di)).to_numpy(bool)
+    short_entry = (regime_entry & (minus_di > plus_di)).to_numpy(bool)
+    long_exit = ((adx_values < threshold) | (plus_di <= minus_di)).to_numpy(bool)
+    short_exit = ((adx_values < threshold) | (minus_di <= plus_di)).to_numpy(bool)
+    return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+
+
+def _check_adx_dmi(p, err):
+    threshold = p.get("adx_threshold")
+    if isinstance(threshold, (int, float)) and not isinstance(threshold, bool) and threshold <= 0:
+        err.append("'signals.adx_threshold' must be > 0 and <= 100")
+
+
+
 def _choppiness_expansion_raw(df, p, long_ok, short_ok):
     """Enter on a CHOP down-cross from the choppy regime when ATR expands above its prior baseline."""
     high, low, close, op = df["high"], df["low"], df["close"], df["open"]
@@ -412,6 +453,10 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "adx_dmi_transition": Family(
+        [Param("period", "int", 2, None, True, None),
+         Param("adx_threshold", "float", 0, 100, True, None)],
+        _check_adx_dmi, _adx_dmi_transition_raw),
     "choppiness_volatility_expansion": Family(
         [Param("chop_period", "int", 2, None, True, None),
          Param("chop_threshold", "float", 0, 100, True, None),
