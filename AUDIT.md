@@ -657,3 +657,14 @@ drawdown within the predeclared risk limit, no reliance on a single oversized tr
 trade-level review of fees/funding. Report the full period and monthly/weekly breakdown, but
 do not optimize settings on the holdout. If the holdout fails, keep the result and investigate
 the failure; do not roll the test window forward until it becomes profitable.
+
+
+## Clean strategy baseline reset (2026-12)
+
+Research policy is reset to ticker-universal hypotheses with fixed rules and minimal optimization. Existing result artifacts are retained as historical evidence, but they are not the new baseline and must not be mixed with the next run.
+
+Added `tools/fresh_baseline.py` to evaluate every YAML under `strategies/` with the current engine across BTC, ETH, SOL, BNB and XRP datasets. It uses one fixed interval (2026-03-02 inclusive to 2026-11-27 exclusive), 60 calendar days of unscored warm-up, each config's unchanged parameters and configured base costs, plus a common 5 bp fee + 5 bp slippage per-side stress. Cached funding is applied where available and coverage is recorded; missing funding is never synthesized. Missing or invalid asset/strategy runs remain explicit failure rows.
+
+The runner writes a new timestamped CSV and does not overwrite old results. The initial baseline is pending local execution and review; no fresh backtest result is claimed in this commit. No CI was triggered.
+
+Added `STRATEGY_REGISTRY.md` with provisional historical classifications so weak or redundant hypotheses are not recreated under cosmetic parameter changes. Those labels are historical priors only; the clean baseline will confirm or revise them without deleting the old evidence.
