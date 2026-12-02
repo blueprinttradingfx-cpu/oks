@@ -816,7 +816,8 @@ def test_chaikin_money_flow_matches_close_location_weighted_volume():
     # Multipliers are +0.5, -0.5, 0; rolling CMF at bar 1 is (-10)/(40)=-0.25.
     assert np.isnan(got.iloc[0])
     assert got.iloc[1] == pytest.approx(-0.25)
-    assert got.iloc[2] == pytest.approx(-0.30 / 50.0)
+    # The last two bars contribute -15 + 0 money-flow volume over 50 volume.
+    assert got.iloc[2] == pytest.approx(-15.0 / 50.0)
 
 
 @pytest.mark.parametrize("values,want", [
