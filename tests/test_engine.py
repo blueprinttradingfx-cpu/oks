@@ -975,3 +975,48 @@ def test_vwap_acceptance_waits_for_valid_atr_warmup(monkeypatch):
     got = sg.FAMILIES["vwap_daily_acceptance"].raw_target(
         df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
     assert got.tolist() == [0, 0, 0, 0]
+
+# ------------------------------------------------ normalized Ease of Movement
+def test_normalized_eom_formula_and_prior_only_warmup():
+    close = pd.Series(100.0 + 0.1 * np.arange(210))
+    high, low = close + 1.0, close - 1.0
+    quote = pd.Series(np.full(len(close), 100.0))
+    eom, trigger = sg.normalized_ease_of_movement(high, low, close, quote, window=96)
+    prior_close = close.iloc[95]
+    expected = (0.1 / prior_close) * (2.0 / prior_close)
+    assert eom.iloc[96] == pytest.approx(expected)
+    assert pd.isna(eom.iloc[95])
+    assert pd.isna(trigger.iloc[191])
+    assert np.isfinite(trigger.iloc[192])
+
+
+@pytest.mark.parametrize("field,values", [
+    ("vol_quote", [100.0, 0.0, 100.0]),
+    ("vol_quote", [100.0, -1.0, 100.0]),
+    ("vol_quote", [100.0, np.nan, 100.0]),
+    ("close", [100.0, 0.0, 100.0]),
+    ("high", [100.0, 99.0, 100.0]),
+])
+def test_normalized_eom_rejects_invalid_market_data(field, values):
+    high = pd.Series([101.0, 101.0, 101.0])
+    low = pd.Series([99.0, 99.0, 99.0])
+    close = pd.Series([100.0, 100.0, 100.0])
+    quote = pd.Series([100.0, 100.0, 100.0])
+    {"high": high, "close": close, "vol_quote": quote}[field].iloc[1] = values[1]
+    if field == "high":
+        high.iloc[1] = values[1]
+    with pytest.raises(eng.DataError):
+        sg.normalized_ease_of_movement(high, low, close, quote, window=2)
+
+
+def test_normalized_eom_entry_and_zero_cross_exit(monkeypatch):
+    eom = pd.Series([0.1, 0.1, 0.1, 0.5, 0.2, 0.0])
+    trigger = pd.Series([0.2, 0.2, 0.2, 0.3, 0.3, 0.3])
+    monkeypatch.setattr(sg, "normalized_ease_of_movement", lambda *args, **kwargs: (eom, trigger))
+    monkeypatch.setattr(sg, "atr", lambda *args, **kwargs: pd.Series(np.ones(6)))
+    df = pd.DataFrame({"open": [100.0] * 6, "high": [101.0] * 6,
+                       "low": [99.0] * 6, "close": [100.0] * 6,
+                       "vol_quote": [100.0] * 6})
+    got = sg._normalized_eom_continuation_raw(
+        df, {}, np.ones(6, dtype=bool), np.ones(6, dtype=bool))
+    assert got.tolist() == [1, 1, 1, 1, 1, 0]
