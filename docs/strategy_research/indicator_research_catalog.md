@@ -40,7 +40,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
 2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
 3. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
-4. **VWAP acceptance/rejection** — consider only after the data model explicitly defines session boundaries, UTC handling, and volume validity across all five perpetual instruments.
+4. **VWAP acceptance/rejection** — data feasibility is **PASSED WITH LIMITATIONS** (see [vwap_data_feasibility.md](vwap_data_feasibility.md)). Use OKX quote turnover divided by base volume, anchored to the UTC calendar day; do not call 00:00 UTC an exchange-defined session. Local cache validation and a separate frozen behavioural hypothesis are still required before implementation.
 
 Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
 
