@@ -513,3 +513,31 @@ the gzip JSONL capture; checks total and per-instrument snapshot coverage; recon
 count and per-instrument coverage; validates the summary's complete instrument/notional group matrix; and
 rejects artifact paths that escape the study directory. Added fixture-based tests for a valid study, capture
 hash mismatch, replay row-count mismatch and path traversal. No test execution or CI run is claimed.
+
+
+## Breakout entry optimization experiment (prepared, not yet run)
+
+Added `tools/breakout_entry_walkforward.py` as a separate research runner. It preserves
+`strategies/giveback/breakout_slow.yaml` and its 4 ATR / 35% profit-lock setting unchanged.
+The runner tests a predeclared 54-cell entry grid (Donchian entry/exit lookbacks, 1h EMA
+pairs and optional volume confirmation), selects parameters on each 120-day training fold,
+and evaluates the next 30-day test fold from flat. The lock itself is held fixed to avoid
+re-tuning a setting already selected after inspecting the 2026 sample.
+
+Each test fold reports the walk-forward-selected candidate, the frozen benchmark entry
+parameters with the lock, the frozen entry parameters without the lock, and the selected
+candidate under 5 bp fee + 5 bp slippage per side. It runs BTC, SOL, BNB and XRP by default;
+XRP remains a stress asset rather than being silently dropped. The runner records input
+file hashes and the funding mode. The available funding caches are incomplete, so
+`cached_when_available` does not mean all historical settlements were charged.
+
+The experiment is **not yet executed**. Run locally:
+
+```bash
+python -m pytest -q tests/test_breakout_entry_walkforward.py
+python tools/breakout_entry_walkforward.py
+```
+
+Outputs are written to `results/breakout_entry_optimization/`. No CI workflow is
+triggered. Results must be reviewed for fold consistency, asset dependence, stress-cost
+survival and parameter stability before any strategy configuration is changed.
