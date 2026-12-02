@@ -152,8 +152,8 @@ def run_study(output_root="data/orderbook/studies", seconds=3600,
     notionals = tuple(float(value) for value in notionals)
     if not instruments or any(not isinstance(item, str) or not item.strip() for item in instruments):
         raise ValueError("at least one valid instrument is required")
-    if not notionals or any(value <= 0 for value in notionals):
-        raise ValueError("notionals must be positive")
+    if not notionals or any(not math.isfinite(value) or value <= 0 for value in notionals):
+        raise ValueError("notionals must be finite positive numbers")
 
     started = datetime.now(timezone.utc)
     study_id = started.strftime("%Y%m%dT%H%M%SZ")
