@@ -107,3 +107,21 @@ The baseline must evaluate this exact frozen configuration across all five asset
 ## New strategy admission rule
 
 A new strategy must express a materially different market hypothesis—not just a new parameterization of a registered weak family. It must use the same rules across all eligible instruments. Its hypothesis, rules, evaluation period, universe and cost assumptions must be documented before results are inspected.
+
+## Failed range-break reversal v1 — screened and retired (2026-12-02)
+
+The refreshed clean baseline is committed in `b668eab` and contains 135 successful rows: 27 YAML configurations × BTC, ETH, SOL, BNB and XRP. It uses the same fixed interval (2026-03-02 inclusive to 2026-11-27 exclusive), 60 unscored warm-up days, unchanged strategy parameters and common base/stress costs. No strategy/asset run failed.
+
+| Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -53.32% | -57.71% | 494 | 0.74 | -65.31% |
+| ETH | -23.43% | -39.13% | 416 | 0.91 | -40.36% |
+| SOL | -72.35% | -74.06% | 502 | 0.68 | -79.56% |
+| BNB | -60.04% | -61.06% | 527 | 0.66 | -70.90% |
+| XRP | -72.91% | -75.19% | 566 | 0.68 | -80.73% |
+
+**Decision: REJECTED_SCREEN.** The hypothesis lost on all five instruments at base costs and deteriorated further under stress. Mean base return was -56.4%, mean stress return -67.4%, mean max drawdown -61.4%, with roughly 501 trades per instrument on average. Do not recreate the same prior-range wick sweep / close-back-inside / fade-to-midpoint hypothesis with a nearby lookback, altered boundary fraction, ticker exclusion or cosmetic stop/target changes. A future proposal must express a materially different market hypothesis.
+
+The broader result table reinforces that most existing families remain weak. `breakout_slow_giveback_v3` is the strongest row set by mean base return (+5.4%), positive on BTC/ETH/SOL/BNB but -38.9% on XRP; mean stressed return is slightly negative (-0.6%). It remains **MIXED_NOT_UNIVERSAL**, not a candidate to rescue by excluding XRP. No configuration qualifies for `RETAIN_FOR_FURTHER_VALIDATION` under the universal standard.
+
+Funding remains materially incomplete: BTC coverage is 34.28%; ETH/SOL/BNB/XRP are 0%. Treat all reported returns as not fully funding-adjusted, potentially optimistic. This is one historical screen, not independent forward validation. Preserve the 135-row CSV unchanged. The repository review did not run pytest or trigger CI.
