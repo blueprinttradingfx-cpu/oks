@@ -2,7 +2,7 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — awaiting implementation and deterministic tests.** This is one predeclared candidate, not a claim that EOM has predictive value. No signal code, strategy YAML or baseline is approved until implementation and local tests are reviewed.
+**IMPLEMENTED_AWAITING_LOCAL_TESTS.** The signal family, strategy YAML and deterministic regression tests are committed. The owner must run the targeted and full local test suites before running the standard baseline. This is one predeclared candidate, not a claim that EOM has predictive value.
 
 ## Hypothesis
 
