@@ -843,3 +843,16 @@ The owner ran the unchanged fresh baseline locally and pushed `results/fresh_bas
 **Decision: `MIXED_NOT_UNIVERSAL`.** Three of five instruments are positive at base costs and remain positive under stress; ETH and XRP are negative in both cases. Mean base return is +0.88%, while mean stressed return is -2.07%. This is not a universal strategy and does not qualify for `RETAIN_FOR_FURTHER_VALIDATION`. Do not remove XRP/ETH or tune the fixed rule to rescue them. Trade counts are modest (37–68 per asset), so estimates are also relatively sparse.
 
 Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%). The reported returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the CSV unchanged. This audit update reviewed committed artifacts only; it did not execute pytest or trigger CI.
+
+
+## Indicator research expansion (2026-12-02)
+
+Added `docs/strategy_research/indicator_research_catalog.md` to broaden the research queue beyond the price-action and indicator families already screened. It distinguishes genuinely new market-behaviour hypotheses from cosmetic substitutions (for example, Stochastic/Williams %R oversold rules for rejected RSI mean reversion, or Keltner bands used as a renamed Donchian breakout).
+
+The initial priority order is:
+1. Choppiness-to-volatility-expansion regime transition.
+2. ADX/DMI directional-strength transition.
+3. Chaikin Money Flow pressure persistence.
+4. VWAP acceptance/rejection, contingent on explicit session and volume-data definitions.
+
+The catalog is an exploratory map, not a set of implemented or baseline-pending strategies. No indicator was added to the engine and no tests/backtests were run for this documentation-only change. No CI was triggered.
