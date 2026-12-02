@@ -74,20 +74,25 @@ The baseline protocol remains:
 - No optimization, per-asset override, performance-based asset exclusion or cherry-picked dates.
 
 
-## Next registered hypothesis: trend pullback continuation v1
+## Trend pullback continuation v1 — screened and retired
 
-| Strategy | Rules | Status | Anti-overfitting constraints |
+| Strategy | Rules | Status | Screen result |
 |---|---|---|---|
-| `trend_pullback_v1` | 15m EMA(20/50) local trend; 1H EMA(50/200) regime; enter only on a close reclaim of EMA20 after a pullback; exit on close crossing EMA50 or higher-timeframe regime invalidation; next-bar-open execution | **PENDING_BASELINE** | One fixed YAML for BTC, ETH, SOL, BNB and XRP; no parameter sweep, volume/volatility filter, profit lock, time stop, per-ticker override or performance-based asset exclusion |
+| `trend_pullback_v1` | 15m EMA(20/50) pullback reclaim; 1H EMA(50/200) regime; next-bar-open execution | **REJECTED_SCREEN** | Negative net return on all five instruments at base costs and again under stress; no ticker-specific rescue or parameter retuning |
 
-This is a different entry hypothesis from EMA crossover (pullback reclaim rather than holding a fast/slow EMA state) and from Donchian breakout (no new high/low trigger). It is not assumed to have an edge. The first clean baseline CSV predates this strategy and therefore does not score it.
+The refreshed artifact `results/fresh_baseline_20261202T090242Z.csv` contains 130 rows (26 configurations × five instruments), all status `ok`. The five `trend_pullback_v1` results were:
 
-After the implementation is tested locally, rerun the full unchanged baseline command:
+| Instrument | Base net return | Base max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -43.10% | -49.44% | 442 | 0.60 | -56.37% |
+| ETH | -42.02% | -54.85% | 447 | 0.70 | -55.67% |
+| SOL | -15.71% | -29.16% | 439 | 0.91 | -35.25% |
+| BNB | -37.05% | -50.36% | 446 | 0.65 | -51.84% |
+| XRP | -35.99% | -39.03% | 486 | 0.78 | -52.22% |
 
-    python -m pytest -q tests/test_engine.py
-    python tools/fresh_baseline.py
+All five assets lost money at base costs; all five deteriorated further under stress. The family meets the predeclared `REJECTED_SCREEN` rule. Do not recreate this same pullback-reclaim hypothesis through small EMA-period changes, extra filters, ticker exclusions or date selection. A future proposal must be a materially different market hypothesis.
 
-The next baseline should contain 130 rows (26 strategy YAMLs × five instruments) if every run completes. Keep the original 125-row artifact unchanged. Classify trend_pullback_v1 only after reviewing all five asset rows and the same base/stress costs. Do not tune or rerun with modified parameters to improve its result.
+This is a research-screen retirement, not proof that every possible pullback strategy is universally unworkable. The run is one historical interval, and funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so the figures are not fully funding-adjusted. The runner reports all 130 rows successful; this repository audit did not execute pytest and did not trigger CI. Preserve both baseline CSVs unchanged.
 
 ## New strategy admission rule
 
