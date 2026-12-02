@@ -40,7 +40,7 @@ Baseline protocol:
 - Every YAML in the registered strategy directories.
 - BTC, ETH, SOL, BNB and XRP datasets, with one fixed shared test interval: 2026-03-02 inclusive to 2026-11-27 exclusive.
 - 60 calendar days of indicator warm-up; warm-up is not scored.
-- Existing strategy parameters remain unchanged. All strategies receive identical execution costs: 5 bp fee + 2 bp slippage per side for the base run, then 5 bp + 5 bp per side for the stress run.
+- Signal-family parameters remain unchanged. All strategies use the same $10,000 starting equity, 100% equity allocation, 1x leverage, long/short execution mode as authored, no funding-time forced flat, cached funding when available with zero fallback, and the same 5 bp fee + 2 bp slippage per side for base plus 5 bp + 5 bp per side for stress. Margin proxies are disabled because the baseline is unlevered.
 - Base configured costs and a common 5 bp fee + 5 bp slippage per side stress.
 - Actual cached funding is used only where available; coverage must be inspected, and missing funding is never fabricated.
 - Every asset/strategy failure is retained as a failed row, not silently skipped.
