@@ -44,3 +44,42 @@ def test_training_score_rewards_return_per_drawdown():
     lower = training_score({"net_return": 0.1, "max_drawdown": -0.1, "trades": 10})
     higher = training_score({"net_return": 0.2, "max_drawdown": -0.1, "trades": 10})
     assert higher > lower
+
+
+def test_selection_falls_back_to_fixed_benchmark_when_no_candidate_qualifies():
+    from tools.breakout_entry_walkforward import select_candidate
+
+    benchmark_spec = {"lookback": 96, "exit_lookback": 48, "htf_fast": 50,
+                      "htf_slow": 200, "volume_mult": 0.0}
+    benchmark = (-1.0e9, benchmark_spec, {"id": "benchmark"}, [0, 0], 
+                 {"net_return": -0.02, "max_drawdown": -0.1, "trades": 8})
+    other = (-1.0e9, {"lookback": 72}, {"id": "other"}, [1, 1],
+             {"net_return": -0.03, "max_drawdown": -0.2, "trades": 9})
+    spec, cfg, raw, metrics, score, status = select_candidate(
+        [other, benchmark], benchmark_spec
+    )
+    assert spec == benchmark_spec
+    assert cfg == {"id": "benchmark"}
+    assert metrics["net_return"] == -0.02
+    assert score == -1.0e9
+    assert status == "benchmark_fallback_no_valid_training_candidate"
+
+
+def test_selection_uses_only_eligible_training_candidates():
+    from tools.breakout_entry_walkforward import select_candidate
+
+    benchmark_spec = {"lookback": 96}
+    benchmark = (0.4, benchmark_spec, {"id": "benchmark"}, [], 
+                 {"net_return": 0.1, "max_drawdown": -0.2, "trades": 8})
+    winner_spec = {"lookback": 120}
+    winner = (0.8, winner_spec, {"id": "winner"}, [], 
+              {"net_return": 0.2, "max_drawdown": -0.2, "trades": 8})
+    rejected = (-1.0e9, {"lookback": 72}, {"id": "rejected"}, [],
+                {"net_return": -0.1, "max_drawdown": -0.1, "trades": 8})
+    spec, cfg, raw, metrics, score, status = select_candidate(
+        [rejected, benchmark, winner], benchmark_spec
+    )
+    assert spec == winner_spec
+    assert cfg == {"id": "winner"}
+    assert score == 0.8
+    assert status == "optimized_training_pick"
