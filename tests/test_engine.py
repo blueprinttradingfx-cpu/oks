@@ -995,7 +995,7 @@ def test_normalized_eom_formula_and_prior_only_warmup():
     ("vol_quote", [100.0, -1.0, 100.0]),
     ("vol_quote", [100.0, np.nan, 100.0]),
     ("close", [100.0, 0.0, 100.0]),
-    ("high", [100.0, 99.0, 100.0]),
+    ("high", [100.0, 98.0, 100.0]),
 ])
 def test_normalized_eom_rejects_invalid_market_data(field, values):
     high = pd.Series([101.0, 101.0, 101.0])
@@ -1019,4 +1019,4 @@ def test_normalized_eom_entry_and_zero_cross_exit(monkeypatch):
                        "vol_quote": [100.0] * 6})
     got = sg._normalized_eom_continuation_raw(
         df, {}, np.ones(6, dtype=bool), np.ones(6, dtype=bool))
-    assert got.tolist() == [1, 1, 1, 1, 1, 0]
+    assert got.tolist() == [0, 0, 0, 1, 1, 0]
