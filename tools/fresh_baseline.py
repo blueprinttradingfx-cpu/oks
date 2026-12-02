@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import strategy_engine as E  # noqa: E402
-from out_of_time import DIRS, _test_plan  # noqa: E402
+from out_of_time import _test_plan  # noqa: E402
 
 DEFAULT_ASSETS = {
     "BTC-USDT-SWAP": "data",
@@ -72,9 +72,7 @@ def main() -> int:
     if unknown:
         parser.error(f"unknown assets: {unknown}; available: {sorted(DEFAULT_ASSETS)}")
 
-    strategy_paths = []
-    for folder in DIRS:
-        strategy_paths.extend(sorted((ROOT / folder).glob("*.yaml")))
+    strategy_paths = sorted((ROOT / "strategies").rglob("*.yaml"))
     if not strategy_paths:
         print("No strategy YAML files found in the registered strategy directories.", file=sys.stderr)
         return 2
