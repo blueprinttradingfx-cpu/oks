@@ -894,3 +894,22 @@ Added the second candidate from the indicator research queue. The frozen contrac
 The rule uses Wilder DMI/ADX(14). It enters only when ADX crosses from below 20 to at/above 20 while rising; +DI/-DI leadership selects long/short direction. It exits when ADX falls below 20 or DI leadership ceases to support the open position. The common engine applies a close-based 2×ATR(14) protective stop. Higher-timeframe alignment is disabled. No EMA gate, channel breakout, CHOP/ATR gate, volume filter, parameter sweep or ticker-specific rule is included.
 
 Added deterministic tests for DMI/ADX output, long/short transition state, DI-leadership exit, absence of entry without a fresh ADX threshold cross, and parameter validation. Expected full baseline size is 150 rows (30 YAMLs × five assets), assuming all runs complete. This is a forecast, not a result. The repository editing session did not execute pytest or run a backtest, and no CI was triggered. Owner should pull main, run the test suite locally, then run the fixed fresh baseline and push the new timestamped CSV. Preserve all prior artifacts.
+
+
+## ADX/DMI directional-strength transition v1 — screened and retired (2026-12-03)
+
+The owner ran the frozen 30-configuration baseline and pushed `results/fresh_baseline_20261202T212043Z.csv`. It contains **150 rows** (30 YAML configurations × BTC, ETH, SOL, BNB and XRP); all 150 rows report `status=ok`. The evaluation interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up and the common execution/cost protocol.
+
+| Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -40.59% | -47.96% | 418 | 0.68 | -53.78% |
+| ETH | -29.00% | -40.99% | 433 | 0.82 | -45.25% |
+| SOL | -59.69% | -60.38% | 463 | 0.63 | -69.49% |
+| BNB | -49.01% | -50.21% | 490 | 0.65 | -62.02% |
+| XRP | -53.46% | -55.61% | 452 | 0.63 | -64.53% |
+
+**Decision: `REJECTED_SCREEN`.** No instrument was profitable at base costs or stress costs. Mean base return was -46.35%, mean stressed return -59.01%, and mean max drawdown -51.03%. The system generated 2,256 trades in total. The result is a broad failure, not an isolated asset or marginal cost sensitivity.
+
+Retire this exact ADX(14) crossing above 20 with rising-strength / DI-leadership entry, ADX-or-DI exit and 2×ATR stop. Do not tune the period, threshold, DI direction, exits or stop; do not add gates or exclude assets. Any future ADX-related proposal must express a materially different market hypothesis, not a cosmetic variant.
+
+Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 150-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
