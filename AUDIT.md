@@ -885,3 +885,12 @@ The exact CHOP(96) 61.8 regime down-cross with ATR(14) expansion, candle-body di
 
 Funding coverage remains BTC 34.28% and 0% for ETH/SOL/BNB/XRP. These returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. The 145-row artifact is preserved unchanged. This review inspected committed results only; no pytest execution or CI workflow is claimed.
 
+
+
+## ADX/DMI directional-strength transition v1 registered (2026-12-03)
+
+Added the second candidate from the indicator research queue. The frozen contract is docs/strategy_research/adx_dmi_directional_transition_v1.md; configuration is strategies/adx_dmi_directional_transition_v1.yaml; signal family is adx_dmi_transition in signals.py.
+
+The rule uses Wilder DMI/ADX(14). It enters only when ADX crosses from below 20 to at/above 20 while rising; +DI/-DI leadership selects long/short direction. It exits when ADX falls below 20 or DI leadership ceases to support the open position. The common engine applies a close-based 2×ATR(14) protective stop. Higher-timeframe alignment is disabled. No EMA gate, channel breakout, CHOP/ATR gate, volume filter, parameter sweep or ticker-specific rule is included.
+
+Added deterministic tests for DMI/ADX output, long/short transition state, DI-leadership exit, absence of entry without a fresh ADX threshold cross, and parameter validation. Expected full baseline size is 150 rows (30 YAMLs × five assets), assuming all runs complete. This is a forecast, not a result. The repository editing session did not execute pytest or run a backtest, and no CI was triggered. Owner should pull main, run the test suite locally, then run the fixed fresh baseline and push the new timestamped CSV. Preserve all prior artifacts.
