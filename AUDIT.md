@@ -722,3 +722,36 @@ momentum and giveback-overlay lines of exploration unless a future proposal is a
 different market hypothesis. New candidates must be simple, ticker-universal, predeclared and
 evaluated unchanged across the complete fixed universe. A failed result is recorded and retired;
 do not optimize, add per-ticker filters, or cherry-pick instruments or dates.
+
+
+## Frozen trend-pullback hypothesis registered (2026-12-02)
+
+Added `trend_pullback_v1` as a new signal family and one fixed YAML configuration. This is a
+pullback-reclaim entry, not a fast/slow EMA state crossover and not a Donchian new-high/new-low
+breakout:
+
+- 15m EMA(20/50) defines local trend.
+- 1H EMA(50/200) provides the common directional regime gate.
+- Long entry: previous 15m close at/below EMA20, current close above EMA20, and EMA20 > EMA50.
+  Short entry is the exact mirror.
+- Exit when close crosses EMA50 against the position or the 1H regime gate turns off.
+- Signal decisions fill at the next 15m open. No volume/volatility filter, ATR/profit-lock/time
+  exit, funding-time avoidance, scaling, or ticker-specific condition.
+
+The signal family is implemented in `signals.py`; the frozen configuration is
+`strategies/trend_pullback_v1.yaml`; the predeclared hypothesis and evaluation contract are in
+`docs/strategy_research/trend_pullback_v1.md`. Regression tests were added to
+`tests/test_engine.py` for hand-traced reclaim/exit behavior, higher-timeframe gate invalidation,
+and config validation.
+
+The prior 125-row baseline predates this new YAML and does not score it. Run locally:
+
+```bash
+python -m pytest -q tests/test_engine.py
+python tools/fresh_baseline.py
+```
+
+The refreshed baseline should contain 130 rows (26 configs × five instruments) if every run
+completes. Preserve the 125-row artifact. No tests were executed in this repository-editing
+session and no CI workflow was triggered. Do not tune the new strategy after seeing the five
+asset results; classify it as rejected, mixed or retained using the same predeclared screen.
