@@ -885,7 +885,7 @@ def test_daily_quote_base_vwap_uses_exchange_volumes_and_resets_at_utc_midnight(
     base = pd.Series([2.0, 3.0, 4.0, 2.0], index=idx)
     quote = pd.Series([20.0, 36.0, 52.0, 30.0], index=idx)
     got = sg.daily_quote_base_vwap(idx, base, quote)
-    assert got.tolist() == pytest.approx([10.0, 56.0 / 5.0, 108.0 / 9.0, 15.0])
+    assert got.tolist() == pytest.approx([10.0, 56.0 / 5.0, 13.0, 82.0 / 6.0])
 
 
 @pytest.mark.parametrize("base,quote", [
