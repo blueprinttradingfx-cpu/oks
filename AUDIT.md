@@ -774,3 +774,13 @@ The user ran and pushed `results/fresh_baseline_20261202T090242Z.csv`. It contai
 **Decision: REJECTED_SCREEN.** This is a clean failure under the predeclared ticker-universal screen. Do not optimize it or recreate it with minor EMA changes, extra filters, per-ticker exclusions or cherry-picked dates. Future work should test a materially different hypothesis.
 
 Limitations remain unchanged: one historical interval, incomplete funding data (BTC 34.28%; all other assets 0%), so results are not fully funding-adjusted. All 130 backtest rows completed successfully, but this audit did not execute pytest or trigger CI. Both baseline artifacts remain immutable.
+
+## Next pre-registered hypothesis: failed range-break reversal v1 (2026-12-02)
+
+Added `range_sweep_reversal_v1` as a new OHLC-only hypothesis. It looks for a wick beyond the prior 96-bar range followed by a close back inside the range, in the half nearest the swept boundary. The position fades the failed extension; its stop is the signal candle extreme and its target is the frozen prior-range midpoint. Signals are decided at close and filled at the next bar open. Ambiguous candles that sweep both sides are ignored.
+
+The implementation is in `signals.py`, the frozen configuration is `strategies/range_sweep_reversal_v1.yaml`, the hypothesis contract is `docs/strategy_research/range_sweep_reversal_v1.md`, and regression tests are in `tests/test_engine.py`.
+
+This is not an order-book strategy: "range sweep" is only an OHLC price-action description. It does not infer actual liquidity, stop placement or hidden orders. The hypothesis uses no higher-timeframe gate, volume filter, oscillator, per-ticker override or parameter sweep.
+
+After local tests pass, run the unchanged baseline command. With 27 strategy YAMLs, the next run should contain 135 rows (27 × five assets) if all runs complete. Preserve the existing 125-row and 130-row artifacts. Do not tune the new rules after seeing results. No CI was triggered by these repository changes; pytest has not been run in this environment.
