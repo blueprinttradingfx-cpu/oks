@@ -232,3 +232,12 @@ Mean base return is **-2.24%**; mean stressed return is **-8.29%**; mean max dra
 **Decision: `MIXED_NOT_UNIVERSAL`.** The hypothesis does not meet the universal screen. ETH is materially negative, and all but BTC fail the stress case. The tiny positive XRP base return is not evidence of robust edge given its -5.45% stress return and -23.19% drawdown. Do not tune thresholds, persistence, period, release band or stop; do not add filters or exclude assets. Retire this exact CMF pressure-persistence hypothesis from cosmetic variants.
 
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 155-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
+
+
+## UTC-day anchored VWAP acceptance v1 — implemented; awaiting local tests
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `vwap_daily_acceptance_v1` | 15m UTC-day VWAP from cumulative `vol_quote / vol_base`; cross from one side and two consecutive closes on the new side; next-open entry; exit on close back through VWAP or at UTC-day boundary; close-based 2×ATR(14) stop | **IMPLEMENTED — AWAITING LOCAL TESTS** | Identical rules across BTC, ETH, SOL, BNB and XRP; no alternative anchor, hold length, extra indicator, filter, ticker override or asset exclusion |
+
+The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the signal family is `vwap_daily_acceptance` in `signals.py`; the config is `strategies/vwap_daily_acceptance_v1.yaml`. The owner reported a passing local cache audit for all five 15m datasets. Deterministic tests cover volume arithmetic/validation, UTC reset, acceptance/reclaim, day-boundary flattening and ATR warm-up. Expected full baseline size is **160 rows** (32 strategy YAMLs × five assets), assuming every run completes. This is a forecast only; tests and baseline have not been run in this editing session. Do not run CI. After local tests pass, run the standard fresh baseline and preserve all artifacts.
