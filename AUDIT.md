@@ -805,3 +805,24 @@ The owner ran the refreshed baseline locally and pushed commit `b668eab` (135 ro
 Across the full inventory, `breakout_slow_giveback_v3` has the highest mean base return (+5.4%) and is positive on four assets, but loses 38.9% on XRP; its mean stressed return is -0.6%. It remains mixed and is not universal. No strategy is promoted to `RETAIN_FOR_FURTHER_VALIDATION`.
 
 Funding coverage remains BTC 34.28%, ETH/SOL/BNB/XRP 0%. Results are therefore not fully funding-adjusted. The artifact is retained unchanged. This review inspected committed results only; no pytest execution or CI workflow is claimed.
+
+
+## Volume-climax exhaustion v1 implementation (2026-12-02)
+
+The next hypothesis is registered and implemented as `volume_climax_exhaustion_v1`:
+
+- Signal implementation: `signals.py` (`volume_climax_exhaustion` family).
+- Frozen config: `strategies/volume_climax_exhaustion_v1.yaml`.
+- Predeclared contract: `docs/strategy_research/volume_climax_exhaustion_v1.md`.
+- Regression coverage: `tests/test_engine.py` for long/short mirrored confirmation, close-based stop/2R exit behavior, missing-volume failure and parameter validation.
+
+Frozen parameters: 96-bar prior-volume mean, relative volume >= 3.0, ATR(96), true range >= 2.0 ATR, close in outer 20% of the climax candle, one immediately following opposite-colour confirmation candle, and 2R target measured from confirmation close. Stop and target are frozen at confirmation. No HTF gate, extra filters, delayed confirmation, ticker overrides or optimization.
+
+The new YAML adds five expected rows to the complete baseline (28 configurations × five assets = 140 rows). This is only a forecast; no test or backtest has yet been executed in this repository-editing session. Run locally:
+
+```bash
+python -m pytest -q tests/test_engine.py
+python tools/fresh_baseline.py
+```
+
+Preserve all earlier CSV artifacts. If tests fail, fix the implementation before running the baseline. If volume is absent for an instrument, retain the explicit failure row rather than substituting a different volume field or excluding the instrument. No CI workflow was triggered.
