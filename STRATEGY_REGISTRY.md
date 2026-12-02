@@ -125,3 +125,12 @@ The refreshed clean baseline is committed in `b668eab` and contains 135 successf
 The broader result table reinforces that most existing families remain weak. `breakout_slow_giveback_v3` is the strongest row set by mean base return (+5.4%), positive on BTC/ETH/SOL/BNB but -38.9% on XRP; mean stressed return is slightly negative (-0.6%). It remains **MIXED_NOT_UNIVERSAL**, not a candidate to rescue by excluding XRP. No configuration qualifies for `RETAIN_FOR_FURTHER_VALIDATION` under the universal standard.
 
 Funding remains materially incomplete: BTC coverage is 34.28%; ETH/SOL/BNB/XRP are 0%. Treat all reported returns as not fully funding-adjusted, potentially optimistic. This is one historical screen, not independent forward validation. Preserve the 135-row CSV unchanged. The repository review did not run pytest or trigger CI.
+
+
+## Next registered hypothesis: volume-climax exhaustion reversal v1
+
+| Strategy | Rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `volume_climax_exhaustion_v1` | Relative volume >= 3.0 and true range >= 2.0 ATR(96); close in outer 20% of candle; require an opposite-colour next-bar confirmation beyond the climax midpoint; enter next open; frozen climax-extreme stop and 2R target | **PENDING_BASELINE** | One fixed OHLCV rule set across BTC, ETH, SOL, BNB and XRP; 96-bar references; no HTF gate, ticker override, optimization, or delayed confirmation |
+
+This is a volume/price-event exhaustion hypothesis, distinct from the registered EMA, Donchian, Bollinger/RSI, trend-pullback and prior-range sweep families. It requires real volume data; missing volume must cause an explicit failure, never a silent fallback. The full frozen contract is in `docs/strategy_research/volume_climax_exhaustion_v1.md`. The hypothesis is not yet implemented or backtested.
