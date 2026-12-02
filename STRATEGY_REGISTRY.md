@@ -35,7 +35,7 @@ Historical labels are retained as provenance. The clean-baseline classifications
 
 ## Clean baseline outcome (2026-12-02)
 
-<escape>results/fresh_baseline_20261202T081647Z.csv</escape> contains **125 successful rows**: 25 YAML configurations × five instruments (BTC, ETH, SOL, BNB, XRP). There are no failed rows. Test interval: 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up. All rules/indicator parameters were unchanged; no optimization was performed.
+`results/fresh_baseline_20261202T081647Z.csv` contains **125 successful rows**: 25 YAML configurations × five instruments (BTC, ETH, SOL, BNB, XRP). There are no failed rows. Test interval: 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up. All rules/indicator parameters were unchanged; no optimization was performed.
 
 The baseline is a screen, not a profitability certification. Base costs are 5 bp fee + 2 bp slippage per side. The stress column uses 5 bp fee + 5 bp slippage per side (total stress costs, not an extra 5 bp added to both base components). Funding is materially incomplete: BTC coverage is 34.28%; ETH, SOL, BNB and XRP coverage is 0%. Thus returns, especially for the four alt instruments, are not fully funding-adjusted and may be optimistic.
 
@@ -73,21 +73,6 @@ The baseline protocol remains:
 - Base 5 bp fee + 2 bp slippage per side; stress 5 bp fee + 5 bp slippage per side.
 - No optimization, per-asset override, performance-based asset exclusion or cherry-picked dates.
 
-Baseline protocol:
-- Every YAML file recursively under `strategies/`, including original starters, no-flat starters, signal-family variants and giveback variants.
-- BTC, ETH, SOL, BNB and XRP datasets, with one fixed shared test interval: 2026-03-02 inclusive to 2026-11-27 exclusive.
-- 60 calendar days of indicator warm-up; warm-up is not scored.
-- Signal-family parameters remain unchanged. All strategies use the same $10,000 starting equity, 100% equity allocation, 1x leverage, long/short execution mode as authored, no funding-time forced flat, cached funding when available with zero fallback, and the same 5 bp fee + 2 bp slippage per side for base plus 5 bp + 5 bp per side for stress. Margin proxies are disabled because the baseline is unlevered.
-- Base configured costs and a common 5 bp fee + 5 bp slippage per side stress.
-- Actual cached funding is used only where available; coverage must be inspected, and missing funding is never fabricated.
-- Every asset/strategy failure is retained as a failed row, not silently skipped.
-- No optimization, per-asset override, asset exclusion by performance, or cherry-picked period.
-
-Command:
-
-    python tools/fresh_baseline.py
-
-Expected output: a new timestamped results/fresh_baseline_<UTC timestamp>.csv. Historical result files are retained.
 
 ## New strategy admission rule
 
