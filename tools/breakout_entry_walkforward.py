@@ -73,13 +73,13 @@ def training_score(metrics, min_trades=3, max_drawdown=0.30):
     return net / max(dd, 0.01)
 
 
-def run_window(cfg, df, raw, atr, start, end, funding, stress=False):
+def run_window(cfg, df, raw, atr, start, end, funding, stress=False, use_profit_lock=True):
     """Run one flat-reset [start,end) slice with causal precomputed signals."""
     if end <= start:
         raise ValueError("empty evaluation window")
     c = copy.deepcopy(cfg)
-    c["exits"]["giveback_atr"] = LOCK_ATR
-    c["exits"]["giveback_frac"] = LOCK_FRAC
+    c["exits"]["giveback_atr"] = LOCK_ATR if use_profit_lock else None
+    c["exits"]["giveback_frac"] = LOCK_FRAC if use_profit_lock else None
     c["exits"]["atr_period"] = LOCK_PERIOD
     target = E.sg.apply_exits(
         raw[start:end], df["close"].to_numpy(float)[start:end], atr[start:end],
@@ -158,7 +158,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         no_lock_raw_cfg = copy.deepcopy(no_lock_cfg)
         no_lock_raw_cfg["exits"].update(stop_atr=None, trail_atr=None, max_hold_bars=None)
         no_lock_raw = E.build_signals(df, htf, no_lock_raw_cfg)["raw_target"].to_numpy(int)
-        no_lock_result = run_window(no_lock_cfg, df, no_lock_raw, atr, b, c, funding)
+        no_lock_result = run_window(no_lock_cfg, df, no_lock_raw, atr, b, c, funding, use_profit_lock=False)
         for label, result, paths in (
             ("walk_forward_selected", chosen, picked_equity),
             ("fixed_benchmark_entry", fixed_result, fixed_equity),
