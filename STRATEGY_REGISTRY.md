@@ -156,3 +156,23 @@ The frozen hypothesis contract remains in `docs/strategy_research/volume_climax_
 | `choppiness_volatility_expansion_v1` | 15m CHOP(96) crosses down through 61.8 while ATR(14) exceeds its preceding 96-bar mean; candle body sets direction; exit when CHOP returns to 61.8; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rule across BTC, ETH, SOL, BNB and XRP; no channel breakout, HTF gate, volume filter, parameter sweep, ticker override or asset exclusion |
 
 This tests a regime transition plus volatility expansion, not a price-channel breakout. The signal does not require a new high/low. Its full frozen formula, warm-up, exit and screening contract is in `docs/strategy_research/choppiness_volatility_expansion_v1.md`. Do not tune the CHOP threshold/period, ATR period/reference, stop or candle-direction rule after inspecting results. If it fails, retire this exact hypothesis rather than creating cosmetic variants.
+
+
+## Choppiness-to-volatility expansion v1 — screened and retired (2026-12-02)
+
+The owner ran the frozen 29-configuration baseline and pushed `results/fresh_baseline_20261202T171146Z.csv`. It contains **145 rows** (29 YAML configurations × BTC, ETH, SOL, BNB and XRP); all 145 rows report `status=ok`. The evaluation interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up and the unchanged common execution/cost protocol.
+
+| Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -0.73% | -6.16% | 5 | 0.82 | -1.03% |
+| ETH | -12.70% | -12.70% | 10 | 0.01 | -13.23% |
+| SOL | -10.83% | -20.16% | 12 | 0.26 | -11.47% |
+| BNB | -4.43% | -6.40% | 5 | undefined | -4.72% |
+| XRP | -0.005% | -18.38% | 25 | 1.00 | -1.49% |
+
+**Decision: `REJECTED_SCREEN`.** No instrument produced a positive base-cost return; every instrument was negative under the common stress case as well. Mean base return was -5.74%, mean stressed return -6.39%, and mean max drawdown -12.76%. XRP was effectively flat before costs but still slightly negative; it is not a positive exception. The very low trade counts (5–25 per instrument) also mean the result is sparse, but sparsity does not justify tuning or extending this exact hypothesis.
+
+Retire this precise CHOP(96) 61.8 down-cross plus ATR(14) expansion / candle-direction entry and CHOP-regime exit. Do not optimize the CHOP threshold/period, ATR reference, stop, or direction rule; do not add gates or exclude assets. A future indicator proposal must test a materially different market hypothesis rather than a cosmetic variant of this one.
+
+Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Results are not fully funding-adjusted and may be optimistic. This is one historical screen, not independent forward validation. Preserve the 145-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
+
