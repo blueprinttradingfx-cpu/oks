@@ -206,10 +206,29 @@ Retire this exact ADX(14) crossing above 20 with rising-strength / DI-leadership
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 150-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
 
 
-## CMF pressure persistence v1 — registered for baseline
+## CMF pressure persistence v1 — screened; mixed and retired (2026-12-03)
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `cmf_pressure_persistence_v1` | 15m CMF(96); enter after three consecutive closes with CMF >= +0.10 (long) or <= -0.10 (short); exit when CMF returns to +0.05 or -0.05 release band; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rule across BTC, ETH, SOL, BNB and XRP; no EMA/ADX/CHOP/RSI gate, breakout, divergence, volume spike filter, parameter sweep, ticker override or asset exclusion |
+| `cmf_pressure_persistence_v1` | 15m CMF(96); three consecutive closes beyond ±0.10; exit through ±0.05 release band; shared close-based 2×ATR(14) stop | **MIXED_NOT_UNIVERSAL** | Identical rule across BTC, ETH, SOL, BNB and XRP; no EMA/ADX/CHOP/RSI gate, breakout, divergence, volume spike filter, parameter sweep, ticker override or asset exclusion |
 
-The full frozen formula, OHLCV validation, warm-up, persistence and exit contract is in `docs/strategy_research/cmf_pressure_persistence_v1.md`. Signal family is `cmf_pressure_persistence` in `signals.py`; configuration is `strategies/cmf_pressure_persistence_v1.yaml`. Expected next baseline size is 155 rows (31 YAML configurations × five instruments), assuming all runs complete. This is a forecast only. Do not alter CMF period, thresholds, persistence length, release levels or stop after seeing results.
+The full frozen formula, OHLCV validation, warm-up, persistence and exit contract is in `docs/strategy_research/cmf_pressure_persistence_v1.md`. Signal family is `cmf_pressure_persistence` in `signals.py`; configuration is `strategies/cmf_pressure_persistence_v1.yaml`. The frozen baseline has now been completed; see the screening record below. Do not alter CMF period, thresholds, persistence length, release levels or stop after seeing results.
+
+
+### CMF pressure persistence v1 — baseline screen (2026-12-03)
+
+The owner pushed `results/fresh_baseline_20261202T214121Z.csv`. It contains **155 rows** (31 strategy YAMLs × BTC, ETH, SOL, BNB and XRP); all rows report `status=ok`. The common evaluation interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up.
+
+| Instrument | Base return | Stress return | Max drawdown | Trades | Profit factor |
+|---|---:|---:|---:|---:|---:|
+| BTC | +7.98% | +0.72% | -13.25% | 116 | 1.126 |
+| ETH | -16.00% | -20.34% | -24.80% | 88 | 0.755 |
+| SOL | -1.88% | -7.16% | -21.10% | 92 | 0.972 |
+| BNB | -1.87% | -9.23% | -27.42% | 130 | 0.970 |
+| XRP | +0.58% | -5.45% | -23.19% | 103 | 1.009 |
+
+Mean base return is **-2.24%**; mean stressed return is **-8.29%**; mean max drawdown is **-21.95%**. Only two of five instruments are positive at base costs, and only BTC remains positive under stress. Total sample is 529 trades.
+
+**Decision: `MIXED_NOT_UNIVERSAL`.** The hypothesis does not meet the universal screen. ETH is materially negative, and all but BTC fail the stress case. The tiny positive XRP base return is not evidence of robust edge given its -5.45% stress return and -23.19% drawdown. Do not tune thresholds, persistence, period, release band or stop; do not add filters or exclude assets. Retire this exact CMF pressure-persistence hypothesis from cosmetic variants.
+
+Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 155-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
