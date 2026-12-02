@@ -299,6 +299,50 @@ def _volume_climax_raw(df, p, long_ok, short_ok):
     return out
 
 
+
+def choppiness_index(high, low, close, period):
+    """Choppiness Index: log-scaled sum of true range relative to the rolling high-low span."""
+    prev = close.shift(1)
+    tr = pd.concat([high - low, (high - prev).abs(), (low - prev).abs()], axis=1).max(axis=1)
+    tr_sum = tr.rolling(period, min_periods=period).sum()
+    span = high.rolling(period, min_periods=period).max() - low.rolling(period, min_periods=period).min()
+    ratio = (tr_sum / span.where(span > 0)).clip(lower=1.0)
+    return 100.0 * np.log10(ratio) / np.log10(period)
+
+
+def _choppiness_expansion_raw(df, p, long_ok, short_ok):
+    """Enter on a CHOP down-cross from the choppy regime when ATR expands above its prior baseline."""
+    high, low, close, op = df["high"], df["low"], df["close"], df["open"]
+    chop = choppiness_index(high, low, close, p["chop_period"])
+    atr_values = atr(high, low, close, p["atr_period"])
+    atr_reference = atr_values.rolling(p["atr_baseline_period"], min_periods=p["atr_baseline_period"]).mean().shift(1)
+    expansion = atr_values > atr_reference
+    crossed_out = (chop.shift(1) >= p["chop_threshold"]) & (chop < p["chop_threshold"])
+    long_entry = (crossed_out & expansion & (close > op)).to_numpy(bool)
+    short_entry = (crossed_out & expansion & (close < op)).to_numpy(bool)
+
+    n = len(df)
+    out = np.zeros(n, dtype=int)
+    cur = 0
+    for i in range(n):
+        if cur != 0 and (not np.isfinite(chop.iloc[i]) or chop.iloc[i] >= p["chop_threshold"]):
+            cur = 0
+        if cur == 0:
+            if long_entry[i] and long_ok[i]:
+                cur = 1
+            elif short_entry[i] and short_ok[i]:
+                cur = -1
+        out[i] = cur
+    return out
+
+
+def _check_choppiness_expansion(p, err):
+    threshold = p.get("chop_threshold")
+    if isinstance(threshold, (int, float)) and not isinstance(threshold, bool) and not 0 < threshold < 100:
+        err.append("'signals.chop_threshold' must be > 0 and < 100")
+
+
+
 def _check_volume_climax(p, err):
     for key in ("volume_mult", "range_atr_mult", "reward_r"):
         value = p.get(key)
@@ -368,6 +412,12 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "choppiness_volatility_expansion": Family(
+        [Param("chop_period", "int", 2, None, True, None),
+         Param("chop_threshold", "float", 0, 100, True, None),
+         Param("atr_period", "int", 2, None, True, None),
+         Param("atr_baseline_period", "int", 2, None, True, None)],
+        _check_choppiness_expansion, _choppiness_expansion_raw),
     "volume_climax_exhaustion": Family(
         [Param("volume_window", "int", 1, None, True, None),
          Param("volume_mult", "float", 0, None, True, None),
