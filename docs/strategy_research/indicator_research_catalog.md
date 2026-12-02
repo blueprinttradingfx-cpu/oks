@@ -39,7 +39,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 
 1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
 2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
-3. **CMF pressure persistence** — **PENDING_BASELINE (2026-12-03)**. Frozen as CMF(96), three consecutive closes at or beyond ±0.10, exit through ±0.05 release band, plus shared 2×ATR(14) stop. See `docs/strategy_research/cmf_pressure_persistence_v1.md`.
+3. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
 4. **VWAP acceptance/rejection** — consider only after the data model explicitly defines session boundaries, UTC handling, and volume validity across all five perpetual instruments.
 
 Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
@@ -71,3 +71,8 @@ ADX/DMI directional-strength transition v1 completed its frozen five-asset scree
 ## Candidate status update (2026-12-03)
 
 CMF pressure persistence v1 is frozen, implemented and registered as `PENDING_BASELINE`. It uses rolling CMF(96), three-bar persistence beyond ±0.10 and a ±0.05 release band. The next full baseline is expected to contain 155 rows (31 strategies × five assets). This is a forecast only; local tests and the baseline remain to be run by the repository owner. Do not tune the frozen contract after results.
+
+
+## CMF pressure persistence screen result (2026-12-03)
+
+The fixed baseline produced BTC +7.98% base / +0.72% stress; ETH -16.00% / -20.34%; SOL -1.88% / -7.16%; BNB -1.87% / -9.23%; XRP +0.58% / -5.45%. Mean drawdown was -21.95%. Funding coverage was 34.28% for BTC and 0% for the other four instruments. The result is not funding-complete or forward-validated. Do not adjust CMF period, thresholds, persistence or release levels to rescue it.
