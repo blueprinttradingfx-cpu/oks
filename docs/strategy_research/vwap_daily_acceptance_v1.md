@@ -2,7 +2,7 @@
 
 ## Status
 
-**PENDING_IMPLEMENTATION.** The five-asset local cache audit passed. This document freezes one behavioural hypothesis only; it does not establish an edge. Do not implement a second VWAP variant alongside it.
+**IMPLEMENTED — AWAITING LOCAL TESTS.** The five-asset local cache audit passed. The signal family, frozen YAML and deterministic regression tests are committed. The owner must run the tests locally before the strategy is promoted to PENDING_BASELINE. This does not establish an edge. Do not implement a second VWAP variant alongside it.
 
 ## Hypothesis
 
