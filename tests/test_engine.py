@@ -593,7 +593,6 @@ def test_volume_climax_long_requires_next_bar_confirmation_and_uses_frozen_2r_ta
         "close":[100, 100, 100, 100, 91, 97, 112, 99],
         "vol_contracts": [10, 10, 10, 10, 100, 10, 10, 10],
     }, index=idx, dtype=float)
-    p = eng.sg.FAMILIES["volume_climax_exhaustion"].raw_target
     c = _climax_cfg()
     got = eng.build_signals(df, pd.DataFrame({
         "open": [100] * 3, "high": [100] * 3, "low": [100] * 3, "close": [100] * 3,
