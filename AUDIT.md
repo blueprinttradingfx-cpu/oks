@@ -541,3 +541,45 @@ python tools/breakout_entry_walkforward.py
 Outputs are written to `results/breakout_entry_optimization/`. No CI workflow is
 triggered. Results must be reviewed for fold consistency, asset dependence, stress-cost
 survival and parameter stability before any strategy configuration is changed.
+
+
+## First breakout entry walk-forward results (2026-12-02)
+
+Results were committed in `53c1847` under `results/breakout_entry_optimization/`.
+Initial read:
+- BTC: adaptive selection +6.19% / -14.87% stitched OOS DD; fixed benchmark entry
+  +46.76% / -13.08%; adaptive underperformed materially.
+- SOL: adaptive +12.59% / -12.10%; fixed benchmark +11.27% / -20.96%.
+- BNB: adaptive +7.71% / -10.59%; fixed benchmark +12.38% / -14.59%.
+- XRP: adaptive -7.72% / -34.38%; still a poor fit.
+- Adaptive selected under 5bp fee + 5bp slippage per side: BTC +1.58%, SOL +8.82%,
+  BNB +2.66%, XRP -11.57%.
+
+The result does not justify replacing the fixed BTC benchmark. SOL is the most interesting
+adaptive candidate; BNB has a lower-DD trade-off. However, six of 28 training folds had no
+eligible candidate (all candidates had negative return, insufficient trades or >30% DD).
+The original selector still picked one of the rejected candidates by tie-break, which
+misrepresented a failed training window as an optimized pick. This was corrected in
+`tools/breakout_entry_walkforward.py`: such folds now fall back to the fixed benchmark
+entry settings and are labelled `benchmark_fallback_no_valid_training_candidate`.
+The existing committed result files predate this correction and must be regenerated before
+using adaptive OOS summaries.
+
+Important limitations:
+- The stress test was applied to the adaptive selection only, not the fixed benchmark.
+- BTC has a funding cache but coverage is incomplete; SOL, BNB and XRP have no funding
+  files in the recorded fingerprints. Missing funding is therefore not charged.
+- This is one year of 2026 candles, seven overlapping rolling train/test folds, and not
+  independent market-regime evidence. The overlapping training windows and repeated
+  candidate search can still overfit.
+- No strategy YAML was changed and no live deployment is recommended.
+
+After the selector correction, rerun:
+
+```bash
+python -m pytest -q tests/test_breakout_entry_walkforward.py
+python tools/breakout_entry_walkforward.py
+```
+
+Then compare the regenerated outputs. Also run the fixed benchmark under the same stressed
+cost assumptions before ranking it against adaptive selection.
