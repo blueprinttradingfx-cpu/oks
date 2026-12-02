@@ -73,7 +73,7 @@ Use identical rules on BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWA
 
 ## Frozen baseline screen — rejected (2026-12-03)
 
-The owner pushed `results/fresh_baseline_20261202T220931Z.csv` (161 lines including header: 160 result rows, 32 configurations × five instruments). All 160 rows report `status=ok`. The common interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 calendar days of unscored warm-up.
+The owner pushed `results/fresh_baseline_20261202T220618Z.csv` (161 lines including header: 160 result rows, 32 configurations × five instruments). All 160 rows report `status=ok`. The common interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 calendar days of unscored warm-up.
 
 | Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
 |---|---:|---:|---:|---:|---:|
