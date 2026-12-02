@@ -212,6 +212,43 @@ def _momentum_raw(df, p, long_ok, short_ok):
 
 
 
+def _range_sweep_raw(df, p, long_ok, short_ok):
+    """Fade a failed range extension: wick beyond the prior range, close back inside.
+
+    The entry candle must close in the half of the range nearest the swept boundary.
+    Stop and target levels are frozen from the signal candle: the sweep extreme and
+    midpoint of the prior range. All decisions are close-based and fill next bar open.
+    """
+    prior_high, prior_low = donchian(df["high"], df["low"], p["lookback"])
+    midpoint = (prior_high + prior_low) / 2.0
+    high, low, close = df["high"], df["low"], df["close"]
+    long_sweep = ((low < prior_low) & (close > prior_low) & (close < midpoint)).to_numpy(bool)
+    short_sweep = ((high > prior_high) & (close < prior_high) & (close > midpoint)).to_numpy(bool)
+
+    n = len(df)
+    out = np.zeros(n, dtype=int)
+    cur, stop, target = 0, np.nan, np.nan
+    for i in range(n):
+        if cur == 1 and (close.iloc[i] <= stop or close.iloc[i] >= target):
+            cur, stop, target = 0, np.nan, np.nan
+        elif cur == -1 and (close.iloc[i] >= stop or close.iloc[i] <= target):
+            cur, stop, target = 0, np.nan, np.nan
+
+        if cur == 0:
+            if long_sweep[i] and long_ok[i] and not short_sweep[i]:
+                cur, stop, target = 1, low.iloc[i], midpoint.iloc[i]
+            elif short_sweep[i] and short_ok[i] and not long_sweep[i]:
+                cur, stop, target = -1, high.iloc[i], midpoint.iloc[i]
+        out[i] = cur
+    return out
+
+
+def _check_range_sweep(p, err):
+    lookback = p.get("lookback")
+    if isinstance(lookback, int) and not isinstance(lookback, bool) and lookback < 2:
+        err.append("'signals.lookback' must be >= 2")
+
+
 def _trend_pullback_raw(df, p, long_ok, short_ok):
     """Enter on a close reclaim of the fast EMA in the direction of the local trend.
 
@@ -265,6 +302,9 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "range_sweep_reversal": Family(
+        [Param("lookback", "int", 2, None, True, None)],
+        _check_range_sweep, _range_sweep_raw),
     "trend_pullback": Family(
         [Param("fast_ema", "int", 1, None, True, None), Param("slow_ema", "int", 2, None, True, None)],
         _check_ema, _trend_pullback_raw),
