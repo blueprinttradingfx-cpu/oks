@@ -92,6 +92,7 @@ def main() -> int:
                 cfg["execution"]["flat_before_funding"]["enabled"] = False
                 cfg["execution"]["leverage"] = 1
                 cfg["risk"]["equity_fraction"] = 1.0
+                cfg["risk"]["initial_equity"] = 10000.0
                 cfg["risk"]["margin_model"] = "none"
                 cfg["data"]["instrument"] = instrument
                 cfg["_warmup_days"] = args.warmup_days
