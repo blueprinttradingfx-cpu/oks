@@ -38,8 +38,8 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 ## Recommended research order
 
 1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
-2. **ADX/DMI directional transition** — test whether directional pressure becomes persistent when trend strength transitions from weak to strong. Use DI direction and ADX state only; no EMA gate or channel breakout.
-3. **CMF pressure persistence** — test whether sustained volume-weighted accumulation/distribution predicts subsequent directional return. Use a fixed persistence rule, not an optimized threshold or a collection of confirming indicators.
+2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
+3. **CMF pressure persistence** — next candidate. Test whether sustained volume-weighted accumulation/distribution predicts subsequent directional return. Use a fixed persistence rule, not an optimized threshold or a collection of confirming indicators.
 4. **VWAP acceptance/rejection** — consider only after the data model explicitly defines session boundaries, UTC handling, and volume validity across all five perpetual instruments.
 
 Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
@@ -61,3 +61,8 @@ Only then implement one candidate at a time, add deterministic regression tests,
 ## Candidate status update (2026-12-02)
 
 The first priority candidate, Choppiness-to-volatility expansion, has completed its five-asset screen and is **REJECTED_SCREEN**. The exact hypothesis is retired from tuning and cosmetic variants. The next indicator hypothesis, ADX/DMI directional-strength transition, has now been frozen and registered as PENDING_BASELINE in docs/strategy_research/adx_dmi_directional_transition_v1.md. Its implementation and regression tests are committed; it awaits the same fixed five-asset baseline.
+
+
+## Candidate status update (2026-12-03)
+
+ADX/DMI directional-strength transition v1 completed its frozen five-asset screen and is **REJECTED_SCREEN**. The pushed artifact is `results/fresh_baseline_20261202T212043Z.csv` (150 rows, all status=ok). Mean base return was -46.35%, mean stress return -59.01%; all five instruments were negative in both cases. The exact ADX(14) crossing / DI-leadership hypothesis is retired from tuning and cosmetic variants. CMF pressure persistence is now the next candidate for a separately frozen hypothesis contract.
