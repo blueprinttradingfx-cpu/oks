@@ -40,7 +40,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
 2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
 3. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
-4. **VWAP acceptance/rejection** — data feasibility is **PASSED WITH LIMITATIONS** (see [vwap_data_feasibility.md](vwap_data_feasibility.md)). Use OKX quote turnover divided by base volume, anchored to the UTC calendar day; do not call 00:00 UTC an exchange-defined session. Local cache validation and a separate frozen behavioural hypothesis are still required before implementation.
+4. **VWAP acceptance/rejection** — data feasibility is **PASSED WITH LIMITATIONS** (see [vwap_data_feasibility.md](vwap_data_feasibility.md)); the local five-asset cache audit also passed. The single selected hypothesis is frozen in [vwap_daily_acceptance_v1.md](vwap_daily_acceptance_v1.md): UTC-day anchored VWAP cross followed by one completed-bar hold, with no cross-day signals or overnight positions. It is ready for implementation; do not add alternative VWAP variants.
 
 Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
 
@@ -76,3 +76,10 @@ CMF pressure persistence v1 is frozen, implemented and registered as `PENDING_BA
 ## CMF pressure persistence screen result (2026-12-03)
 
 The fixed baseline produced BTC +7.98% base / +0.72% stress; ETH -16.00% / -20.34%; SOL -1.88% / -7.16%; BNB -1.87% / -9.23%; XRP +0.58% / -5.45%. Mean drawdown was -21.95%. Funding coverage was 34.28% for BTC and 0% for the other four instruments. The result is not funding-complete or forward-validated. Do not adjust CMF period, thresholds, persistence or release levels to rescue it.
+
+
+## VWAP data audit and hypothesis freeze (2026-12-03)
+
+The owner confirmed that `python tools/audit_vwap_data.py` passed for all five 15-minute caches: zero duplicate timestamps, misaligned timestamps, gaps or zero-volume bars; UTC timestamps and base/quote volume fields were valid. This satisfies the local cache feasibility gate.
+
+The single next hypothesis is now frozen in `docs/strategy_research/vwap_daily_acceptance_v1.md`: UTC-day anchored quote-turnover/base-volume VWAP; a close crosses VWAP and holds on the new side for a second completed bar; enter next open; exit on a close back through VWAP or flatten at the UTC-day boundary; 2×ATR(14) protective stop. The 00:00 UTC anchor is explicitly a research convention, not an exchange-defined session. Status is **PENDING_IMPLEMENTATION**. Implement only this contract, with fail-closed volume validation and deterministic tests; do not test alternate anchors, hold lengths or VWAP behaviours.
