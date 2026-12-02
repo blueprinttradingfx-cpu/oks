@@ -15,7 +15,7 @@ This is not CMF accumulation/distribution pressure: it does not weight close loc
 - Timeframe: completed 15-minute candles.
 - Required columns: `high`, `low`, `close`, `vol_quote`; use the engine's confirmed-candle filter and UTC index.
 - Use OKX quote turnover (`vol_quote`, USDT) rather than contract count or base quantity. No fallback to `vol_contracts` or `vol_base`.
-- All OHLC and quote-volume values must be finite; `close` must be positive; `high >= low`; quote turnover must be strictly positive. Invalid or missing data is a hard data error, not a silent row drop.
+- All required high, low, close and quote-volume values must be finite; `close` must be positive; `high >= low`; quote turnover must be strictly positive. Invalid or missing data is a hard data error, not a silent row drop.
 - Let midpoint (M_t=(H_t+L_t)/2), prior close (C_{t-1}), and quote turnover (Q_t).
 - Let the prior-turnover reference be (Q^{med}_t=median(Q_{t-96},...,Q_{t-1})), excluding the current candle. Require 96 prior valid observations and (Q^{med}_t>0).
 - Define normalized movement (D_t=(M_t-M_{t-1})/C_{t-1}).
