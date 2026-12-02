@@ -204,3 +204,12 @@ The owner ran the frozen 30-configuration baseline and pushed `results/fresh_bas
 Retire this exact ADX(14) crossing above 20 with rising-strength / DI-leadership entry, ADX-or-DI exit and 2×ATR stop. Do not tune the period, threshold, DI direction, exits or stop; do not add gates or exclude assets. Any future ADX-related proposal must express a materially different market hypothesis, not a cosmetic variant.
 
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 150-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
+
+
+## CMF pressure persistence v1 — registered for baseline
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `cmf_pressure_persistence_v1` | 15m CMF(96); enter after three consecutive closes with CMF >= +0.10 (long) or <= -0.10 (short); exit when CMF returns to +0.05 or -0.05 release band; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rule across BTC, ETH, SOL, BNB and XRP; no EMA/ADX/CHOP/RSI gate, breakout, divergence, volume spike filter, parameter sweep, ticker override or asset exclusion |
+
+The full frozen formula, OHLCV validation, warm-up, persistence and exit contract is in `docs/strategy_research/cmf_pressure_persistence_v1.md`. Signal family is `cmf_pressure_persistence` in `signals.py`; configuration is `strategies/cmf_pressure_persistence_v1.yaml`. Expected next baseline size is 155 rows (31 YAML configurations × five instruments), assuming all runs complete. This is a forecast only. Do not alter CMF period, thresholds, persistence length, release levels or stop after seeing results.
