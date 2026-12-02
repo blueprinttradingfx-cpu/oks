@@ -913,3 +913,12 @@ The owner ran the frozen 30-configuration baseline and pushed `results/fresh_bas
 Retire this exact ADX(14) crossing above 20 with rising-strength / DI-leadership entry, ADX-or-DI exit and 2×ATR stop. Do not tune the period, threshold, DI direction, exits or stop; do not add gates or exclude assets. Any future ADX-related proposal must express a materially different market hypothesis, not a cosmetic variant.
 
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 150-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
+
+
+## CMF pressure persistence v1 registered (2026-12-03)
+
+Added a distinct volume-weighted pressure hypothesis. Frozen contract: `docs/strategy_research/cmf_pressure_persistence_v1.md`; config: `strategies/cmf_pressure_persistence_v1.yaml`; signal family: `cmf_pressure_persistence` in `signals.py`.
+
+CMF uses the 96-bar rolling sum of close-location multiplier × `vol_contracts`, divided by rolling volume. Zero-range candles contribute zero money-flow volume. Missing, non-finite or negative volume is an explicit data error. Enter after three consecutive CMF closes >= +0.10 (long) or <= -0.10 (short); exit at the +0.05 / -0.05 release band. Shared close-based 2×ATR(14) stop, next-bar-open execution, no HTF alignment. No other indicator gates, breakout, divergence, volume spike, ticker-specific rule or sweep.
+
+Added deterministic regression tests for CMF arithmetic, long/short persistence and release exits, invalid/missing volume, and parameter validation. Expected full baseline size is 155 rows (31 YAML configurations × five assets), assuming all runs complete. This is a forecast, not a result. The repository editing session did not execute pytest or backtests and did not trigger CI. Owner should pull main, run tests locally, then run the standard fresh baseline and push the timestamped CSV. Preserve all previous artifacts.
