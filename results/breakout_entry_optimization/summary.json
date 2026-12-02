@@ -173,6 +173,15 @@
       },
       {
         "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.01704653,
+        "max_drawdown": -0.04202023,
+        "sharpe": -1.21286291,
+        "trades": 9
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
         "fold": 2,
         "variant": "walk_forward_selected",
         "net_return": 0.01496916,
@@ -206,6 +215,15 @@
         "max_drawdown": -0.02736338,
         "sharpe": 1.25447855,
         "trades": 6
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.17321816,
+        "max_drawdown": -0.06971444,
+        "sharpe": 6.62631862,
+        "trades": 8
       },
       {
         "instrument": "BTC-USDT-SWAP",
@@ -245,6 +263,15 @@
       },
       {
         "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.0514432,
+        "max_drawdown": -0.06641777,
+        "sharpe": -4.12471887,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
         "fold": 4,
         "variant": "walk_forward_selected",
         "net_return": 0.15420945,
@@ -281,6 +308,15 @@
       },
       {
         "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.14238953,
+        "max_drawdown": -0.05021562,
+        "sharpe": 6.00086185,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
         "fold": 5,
         "variant": "walk_forward_selected",
         "net_return": -0.00313714,
@@ -313,6 +349,15 @@
         "net_return": -0.00911021,
         "max_drawdown": -0.09100251,
         "sharpe": -0.42598934,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.02576544,
+        "max_drawdown": -0.05861484,
+        "sharpe": 1.65318991,
         "trades": 10
       },
       {
@@ -353,6 +398,15 @@
       },
       {
         "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.03154031,
+        "max_drawdown": -0.05273649,
+        "sharpe": -2.03356034,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
         "fold": 7,
         "variant": "walk_forward_selected",
         "net_return": 0.03533267,
@@ -386,6 +440,15 @@
         "max_drawdown": -0.08523791,
         "sharpe": 1.29956418,
         "trades": 15
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.13248029,
+        "max_drawdown": -0.07231799,
+        "sharpe": 4.39865068,
+        "trades": 11
       }
     ],
     "summary": {
@@ -416,6 +479,13 @@
         "positive_folds": 3,
         "folds": 7,
         "trades": 74
+      },
+      "fixed_benchmark_stress_5bp_5bp": {
+        "compounded_oos_return": 0.4058842320556253,
+        "stitched_oos_drawdown": -0.14173973230145476,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 72
       }
     },
     "funding_mode": "cached_when_available",
@@ -595,6 +665,15 @@
       },
       {
         "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.04279417,
+        "max_drawdown": -0.07613652,
+        "sharpe": -2.23662745,
+        "trades": 11
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
         "fold": 2,
         "variant": "walk_forward_selected",
         "net_return": 0.08167462,
@@ -628,6 +707,15 @@
         "max_drawdown": -0.04158876,
         "sharpe": 3.41357015,
         "trades": 6
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.11654777,
+        "max_drawdown": -0.21302574,
+        "sharpe": -3.52126596,
+        "trades": 10
       },
       {
         "instrument": "SOL-USDT-SWAP",
@@ -667,6 +755,15 @@
       },
       {
         "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.01246758,
+        "max_drawdown": -0.06010362,
+        "sharpe": -0.64882854,
+        "trades": 9
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
         "fold": 4,
         "variant": "walk_forward_selected",
         "net_return": 0.2628506,
@@ -696,6 +793,15 @@
         "instrument": "SOL-USDT-SWAP",
         "fold": 4,
         "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.25530414,
+        "max_drawdown": -0.11161366,
+        "sharpe": 6.73395915,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
         "net_return": 0.25530414,
         "max_drawdown": -0.11161366,
         "sharpe": 6.73395915,
@@ -739,6 +845,15 @@
       },
       {
         "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.00706411,
+        "max_drawdown": -0.0661953,
+        "sharpe": 0.44367204,
+        "trades": 12
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
         "fold": 6,
         "variant": "walk_forward_selected",
         "net_return": 0.02441413,
@@ -775,6 +890,15 @@
       },
       {
         "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.05461861,
+        "max_drawdown": -0.12847995,
+        "sharpe": -2.55018305,
+        "trades": 14
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
         "fold": 7,
         "variant": "walk_forward_selected",
         "net_return": 0.11260309,
@@ -808,6 +932,15 @@
         "max_drawdown": -0.05044354,
         "sharpe": 4.12633931,
         "trades": 7
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.06368056,
+        "max_drawdown": -0.05880495,
+        "sharpe": 2.25005348,
+        "trades": 12
       }
     ],
     "summary": {
@@ -838,6 +971,13 @@
         "positive_folds": 5,
         "folds": 7,
         "trades": 60
+      },
+      "fixed_benchmark_stress_5bp_5bp": {
+        "compounded_oos_return": 0.061607848526478604,
+        "stitched_oos_drawdown": -0.21302574271177854,
+        "positive_folds": 3,
+        "folds": 7,
+        "trades": 78
       }
     },
     "funding_mode": "cached_when_available",
@@ -1017,6 +1157,15 @@
       },
       {
         "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.03544197,
+        "max_drawdown": -0.02879604,
+        "sharpe": 2.55808712,
+        "trades": 12
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
         "fold": 2,
         "variant": "walk_forward_selected",
         "net_return": 0.05943134,
@@ -1050,6 +1199,15 @@
         "max_drawdown": -0.02619086,
         "sharpe": 3.58264543,
         "trades": 8
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.02666828,
+        "max_drawdown": -0.06378237,
+        "sharpe": 1.42487686,
+        "trades": 10
       },
       {
         "instrument": "BNB-USDT-SWAP",
@@ -1089,6 +1247,15 @@
       },
       {
         "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.10320483,
+        "max_drawdown": -0.10789709,
+        "sharpe": -8.7316243,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
         "fold": 4,
         "variant": "walk_forward_selected",
         "net_return": 0.03394375,
@@ -1118,6 +1285,15 @@
         "instrument": "BNB-USDT-SWAP",
         "fold": 4,
         "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.02712925,
+        "max_drawdown": -0.03208015,
+        "sharpe": 1.71800377,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
         "net_return": 0.02712925,
         "max_drawdown": -0.03208015,
         "sharpe": 1.71800377,
@@ -1161,6 +1337,15 @@
       },
       {
         "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.04789831,
+        "max_drawdown": -0.04646299,
+        "sharpe": 2.69067854,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
         "fold": 6,
         "variant": "walk_forward_selected",
         "net_return": -0.04998738,
@@ -1193,6 +1378,15 @@
         "net_return": -0.05735095,
         "max_drawdown": -0.07428139,
         "sharpe": -4.39358574,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.05255261,
+        "max_drawdown": -0.0777955,
+        "sharpe": -3.41197871,
         "trades": 13
       },
       {
@@ -1230,6 +1424,15 @@
         "max_drawdown": -0.0737427,
         "sharpe": 4.06250055,
         "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.10315996,
+        "max_drawdown": -0.0737427,
+        "sharpe": 4.06250055,
+        "trades": 10
       }
     ],
     "summary": {
@@ -1260,6 +1463,13 @@
         "positive_folds": 5,
         "folds": 7,
         "trades": 80
+      },
+      "fixed_benchmark_stress_5bp_5bp": {
+        "compounded_oos_return": 0.07247456056549173,
+        "stitched_oos_drawdown": -0.15463585523534862,
+        "positive_folds": 5,
+        "folds": 7,
+        "trades": 78
       }
     },
     "funding_mode": "cached_when_available",
@@ -1439,6 +1649,15 @@
       },
       {
         "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": 0.01109708,
+        "max_drawdown": -0.0522298,
+        "sharpe": 0.67433555,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
         "fold": 2,
         "variant": "walk_forward_selected",
         "net_return": -0.01768565,
@@ -1475,6 +1694,15 @@
       },
       {
         "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.04230979,
+        "max_drawdown": -0.11125463,
+        "sharpe": -1.2621859,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
         "fold": 3,
         "variant": "walk_forward_selected",
         "net_return": -0.04737413,
@@ -1504,6 +1732,15 @@
         "instrument": "XRP-USDT-SWAP",
         "fold": 3,
         "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.05256809,
+        "max_drawdown": -0.10029923,
+        "sharpe": -3.16884276,
+        "trades": 9
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
         "net_return": -0.05256809,
         "max_drawdown": -0.10029923,
         "sharpe": -3.16884276,
@@ -1547,6 +1784,15 @@
       },
       {
         "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.08051279,
+        "max_drawdown": -0.10219763,
+        "sharpe": -4.45278327,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
         "fold": 5,
         "variant": "walk_forward_selected",
         "net_return": -0.14699636,
@@ -1579,6 +1825,15 @@
         "net_return": -0.15313275,
         "max_drawdown": -0.22579507,
         "sharpe": -5.32617311,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.09936323,
+        "max_drawdown": -0.20304664,
+        "sharpe": -3.30371279,
         "trades": 12
       },
       {
@@ -1619,6 +1874,15 @@
       },
       {
         "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
+        "net_return": -0.14332154,
+        "max_drawdown": -0.14332154,
+        "sharpe": -6.83698555,
+        "trades": 13
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
         "fold": 7,
         "variant": "walk_forward_selected",
         "net_return": 0.07873873,
@@ -1648,6 +1912,15 @@
         "instrument": "XRP-USDT-SWAP",
         "fold": 7,
         "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.07237925,
+        "max_drawdown": -0.07972038,
+        "sharpe": 2.84051557,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_stress_5bp_5bp",
         "net_return": 0.07237925,
         "max_drawdown": -0.07972038,
         "sharpe": 2.84051557,
@@ -1682,6 +1955,13 @@
         "positive_folds": 2,
         "folds": 7,
         "trades": 70
+      },
+      "fixed_benchmark_stress_5bp_5bp": {
+        "compounded_oos_return": -0.3020448370210219,
+        "stitched_oos_drawdown": -0.4049590947435322,
+        "positive_folds": 2,
+        "folds": 7,
+        "trades": 78
       }
     },
     "funding_mode": "cached_when_available",
