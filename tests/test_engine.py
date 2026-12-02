@@ -790,3 +790,77 @@ def test_adx_dmi_requires_threshold_cross_and_validates_parameters(monkeypatch):
     bad["signals"].pop("slow_ema", None)
     with pytest.raises(eng.ConfigError, match="adx_threshold"):
         eng.validate_config(bad)
+
+
+# -------------------------------- CMF pressure-persistence family
+
+def _cmf_cfg():
+    raw = cfg(signals={
+        "type": "cmf_pressure_persistence",
+        "cmf_period": 2, "pressure_threshold": 0.10,
+        "release_threshold": 0.05, "persistence_bars": 2,
+        "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    raw["exits"] = {"atr_period": 2, "stop_atr": 2.0}
+    return eng.validate_config(raw)
+
+
+def test_chaikin_money_flow_matches_close_location_weighted_volume():
+    high = pd.Series([12.0, 12.0, 12.0])
+    low = pd.Series([8.0, 8.0, 8.0])
+    close = pd.Series([11.0, 9.0, 10.0])
+    volume = pd.Series([10.0, 30.0, 20.0])
+    got = sg.chaikin_money_flow(high, low, close, volume, 2)
+    # Multipliers are +0.5, -0.5, 0; rolling CMF at bar 1 is (-10)/(40)=-0.25.
+    assert np.isnan(got.iloc[0])
+    assert got.iloc[1] == pytest.approx(-0.25)
+    assert got.iloc[2] == pytest.approx(-0.30 / 50.0)
+
+
+@pytest.mark.parametrize("values,want", [
+    ([0.0, 0.12, 0.11, 0.14, 0.08, 0.04], [0, 0, 1, 1, 1, 0]),
+    ([0.0, -0.12, -0.11, -0.14, -0.08, -0.04], [0, 0, -1, -1, -1, 0]),
+])
+def test_cmf_pressure_requires_persistence_and_exits_at_release_band(monkeypatch, values, want):
+    idx = pd.date_range("2026-01-01", periods=len(values), freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10.0] * len(values), "high": [11.0] * len(values),
+        "low": [9.0] * len(values), "close": [10.5] * len(values),
+        "vol_contracts": [100.0] * len(values),
+    }, index=idx)
+    monkeypatch.setattr(sg, "chaikin_money_flow", lambda *args: pd.Series(values, index=idx))
+    c = _cmf_cfg()
+    got = sg.FAMILIES["cmf_pressure_persistence"].raw_target(
+        df, c["signals"], np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
+    assert got.tolist() == want
+
+
+def test_cmf_pressure_requires_volume_and_rejects_invalid_volume():
+    c = _cmf_cfg()
+    idx = pd.date_range("2026-01-01", periods=4, freq="15min", tz="UTC")
+    base = pd.DataFrame({
+        "open": [10.0] * 4, "high": [11.0] * 4,
+        "low": [9.0] * 4, "close": [10.0] * 4,
+    }, index=idx)
+    with pytest.raises(eng.DataError, match="volume column"):
+        sg.FAMILIES["cmf_pressure_persistence"].raw_target(
+            base, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+    for invalid in ([1.0, 1.0, -1.0, 1.0], [1.0, 1.0, np.nan, 1.0]):
+        bad = base.assign(vol_contracts=invalid)
+        with pytest.raises(eng.DataError, match="finite and non-negative"):
+            sg.FAMILIES["cmf_pressure_persistence"].raw_target(
+                bad, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+
+
+def test_cmf_pressure_config_rejects_release_not_below_pressure():
+    raw = cfg(signals={
+        "type": "cmf_pressure_persistence", "cmf_period": 96,
+        "pressure_threshold": 0.10, "release_threshold": 0.10,
+        "persistence_bars": 3,
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    with pytest.raises(eng.ConfigError, match="release_threshold"):
+        eng.validate_config(raw)
