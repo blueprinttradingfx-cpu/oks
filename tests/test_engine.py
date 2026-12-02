@@ -401,6 +401,36 @@ def test_require_alignment_false_lets_ltf_trend_trade_against_htf_bias():
     assert (free.iloc[3:] == 1).all()
 
 
+# ------------------------------------------------------ trend pullback family
+
+def test_trend_pullback_family_uses_reclaim_entries_and_slow_ema_exits():
+    """Hand-traced 2/3 EMA example: pullback reclaim enters; slow-EMA cross exits."""
+    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 11.0, 10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
+    df = pd.DataFrame({"close": closes})
+    p = {"fast_ema": 2, "slow_ema": 3}
+    ok = np.ones(len(df), dtype=bool)
+    got = eng.sg._trend_pullback_raw(df, p, ok, ok)
+    assert got.tolist() == [0, 0, 0, 1, 1, 0, -1, 1, 1, 1, 1, 0, 0, 0]
+
+
+def test_trend_pullback_higher_timeframe_gate_blocks_and_closes_positions():
+    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 11.0, 10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
+    df = pd.DataFrame({"close": closes})
+    p = {"fast_ema": 2, "slow_ema": 3}
+    long_ok = np.ones(len(df), dtype=bool)
+    short_ok = np.ones(len(df), dtype=bool)
+    long_ok[4] = False  # turns the bullish regime gate off while long
+    got = eng.sg._trend_pullback_raw(df, p, long_ok, short_ok)
+    assert got[3:6].tolist() == [1, 0, 0]
+
+
+def test_trend_pullback_family_config_validation():
+    good = eng.validate_config(cfg(signals={"type": "trend_pullback", "fast_ema": 20, "slow_ema": 50}))
+    assert good["signals"]["type"] == "trend_pullback"
+    with pytest.raises(eng.ConfigError, match="fast_ema"):
+        eng.validate_config(cfg(signals={"type": "trend_pullback", "fast_ema": 50, "slow_ema": 20}))
+
+
 # ------------------------------------------------- turnover controls (state machine)
 NAN = float("nan")
 
