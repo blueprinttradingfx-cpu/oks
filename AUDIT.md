@@ -784,3 +784,24 @@ The implementation is in `signals.py`, the frozen configuration is `strategies/r
 This is not an order-book strategy: "range sweep" is only an OHLC price-action description. It does not infer actual liquidity, stop placement or hidden orders. The hypothesis uses no higher-timeframe gate, volume filter, oscillator, per-ticker override or parameter sweep.
 
 After local tests pass, run the unchanged baseline command. With 27 strategy YAMLs, the next run should contain 135 rows (27 × five assets) if all runs complete. Preserve the existing 125-row and 130-row artifacts. Do not tune the new rules after seeing results. No CI was triggered by these repository changes; pytest has not been run in this environment.
+
+
+## Failed range-break reversal v1 baseline outcome (2026-12-02)
+
+The owner ran the refreshed baseline locally and pushed commit `b668eab` (135 rows = 27 YAML configurations × five instruments). Every row reports `status=ok`; no strategy/asset run failed. The fixed interval, 60-day warm-up, unchanged rules and common cost assumptions match the registered clean-baseline protocol.
+
+`range_sweep_reversal_v1` failed on every instrument:
+
+| Instrument | Base net | Max DD | Trades | Profit factor | Stress net |
+|---|---:|---:|---:|---:|---:|
+| BTC | -53.32% | -57.71% | 494 | 0.74 | -65.31% |
+| ETH | -23.43% | -39.13% | 416 | 0.91 | -40.36% |
+| SOL | -72.35% | -74.06% | 502 | 0.68 | -79.56% |
+| BNB | -60.04% | -61.06% | 527 | 0.66 | -70.90% |
+| XRP | -72.91% | -75.19% | 566 | 0.68 | -80.73% |
+
+**Registry decision: `REJECTED_SCREEN`.** The mean base return is -56.4%, mean stress return -67.4%, and mean drawdown -61.4%. This failed-auction / prior-range wick-sweep fade is retired. Do not retune its lookback, close location, stop or target, and do not exclude assets to make it pass. The next strategy must be a materially different hypothesis.
+
+Across the full inventory, `breakout_slow_giveback_v3` has the highest mean base return (+5.4%) and is positive on four assets, but loses 38.9% on XRP; its mean stressed return is -0.6%. It remains mixed and is not universal. No strategy is promoted to `RETAIN_FOR_FURTHER_VALIDATION`.
+
+Funding coverage remains BTC 34.28%, ETH/SOL/BNB/XRP 0%. Results are therefore not fully funding-adjusted. The artifact is retained unchanged. This review inspected committed results only; no pytest execution or CI workflow is claimed.
