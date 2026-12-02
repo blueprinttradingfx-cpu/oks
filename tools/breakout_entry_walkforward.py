@@ -117,12 +117,12 @@ def prepare_asset(instrument, data_dir, train_days, test_days, step_days):
                                 giveback_atr=None, giveback_frac=None)
         raw = E.build_signals(df, htf, raw_cfg)["raw_target"].to_numpy(int)
         candidates.append((spec, cfg, raw))
-    return base, df, funding, atr, folds, candidates
+    return base, df, htf, funding, atr, folds, candidates
 
 
 def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_DAYS,
                    step_days=STEP_DAYS):
-    base, df, funding, atr, folds, candidates = prepare_asset(
+    base, df, htf, funding, atr, folds, candidates = prepare_asset(
         instrument, data_dir, train_days, test_days, step_days
     )
     picked_rows, test_rows = [], []

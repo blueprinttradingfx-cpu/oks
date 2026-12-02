@@ -1,0 +1,1663 @@
+[
+  {
+    "instrument": "BTC-USDT-SWAP",
+    "data_fingerprint": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a",
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd",
+      "BTC-USDT-SWAP_funding_2026.csv.gz": "9e020fb68b6ff13b45cc28eb6bb674245d7fa458fd97f7cef18dc5afb7a328b6"
+    },
+    "folds": [
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "train_start": "2026-01-01T00:00:00+00:00",
+        "train_end": "2026-04-30T23:45:00+00:00",
+        "test_start": "2026-05-01T00:00:00+00:00",
+        "test_end": "2026-05-30T23:45:00+00:00",
+        "train_score": 0.539191405809328,
+        "train_return": 0.06256439,
+        "train_drawdown": -0.11603373,
+        "train_trades": 36,
+        "lookback": 120,
+        "exit_lookback": 48,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "train_start": "2026-01-31T00:00:00+00:00",
+        "train_end": "2026-05-30T23:45:00+00:00",
+        "test_start": "2026-05-31T00:00:00+00:00",
+        "test_end": "2026-06-29T23:45:00+00:00",
+        "train_score": 0.8444470848321787,
+        "train_return": 0.09708294,
+        "train_drawdown": -0.11496628,
+        "train_trades": 34,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "train_start": "2026-03-02T00:00:00+00:00",
+        "train_end": "2026-06-29T23:45:00+00:00",
+        "test_start": "2026-06-30T00:00:00+00:00",
+        "test_end": "2026-07-29T23:45:00+00:00",
+        "train_score": 0.9440553924106148,
+        "train_return": 0.09729534,
+        "train_drawdown": -0.10306105,
+        "train_trades": 39,
+        "lookback": 72,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "train_start": "2026-04-01T00:00:00+00:00",
+        "train_end": "2026-07-29T23:45:00+00:00",
+        "test_start": "2026-07-30T00:00:00+00:00",
+        "test_end": "2026-08-28T23:45:00+00:00",
+        "train_score": 1.2105889395675205,
+        "train_return": 0.09308452,
+        "train_drawdown": -0.07689193,
+        "train_trades": 37,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "train_start": "2026-05-01T00:00:00+00:00",
+        "train_end": "2026-08-28T23:45:00+00:00",
+        "test_start": "2026-08-29T00:00:00+00:00",
+        "test_end": "2026-09-27T23:45:00+00:00",
+        "train_score": 2.4611596532948723,
+        "train_return": 0.27015992,
+        "train_drawdown": -0.10976936,
+        "train_trades": 37,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "train_start": "2026-05-31T00:00:00+00:00",
+        "train_end": "2026-09-27T23:45:00+00:00",
+        "test_start": "2026-09-28T00:00:00+00:00",
+        "test_end": "2026-10-27T23:45:00+00:00",
+        "train_score": 2.760352690077107,
+        "train_return": 0.33553434,
+        "train_drawdown": -0.12155488,
+        "train_trades": 40,
+        "lookback": 96,
+        "exit_lookback": 48,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "train_start": "2026-06-30T00:00:00+00:00",
+        "train_end": "2026-10-27T23:45:00+00:00",
+        "test_start": "2026-10-28T00:00:00+00:00",
+        "test_end": "2026-11-26T23:45:00+00:00",
+        "train_score": 1.9517272615997594,
+        "train_return": 0.13888216,
+        "train_drawdown": -0.07115859,
+        "train_trades": 53,
+        "lookback": 96,
+        "exit_lookback": 24,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 1.2
+      }
+    ],
+    "test_results": [
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "variant": "walk_forward_selected",
+        "net_return": 0.00046302,
+        "max_drawdown": -0.048409,
+        "sharpe": 0.11424202,
+        "trades": 8
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.0117063,
+        "max_drawdown": -0.04026441,
+        "sharpe": -0.81139927,
+        "trades": 9
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.00845536,
+        "max_drawdown": -0.05963963,
+        "sharpe": -0.39613723,
+        "trades": 9
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 1,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.00431332,
+        "max_drawdown": -0.0507132,
+        "sharpe": -0.25538127,
+        "trades": 8
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "variant": "walk_forward_selected",
+        "net_return": 0.01496916,
+        "max_drawdown": -0.02500982,
+        "sharpe": 1.65136931,
+        "trades": 6
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.17865412,
+        "max_drawdown": -0.06854551,
+        "sharpe": 6.83069337,
+        "trades": 8
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.11865795,
+        "max_drawdown": -0.08277786,
+        "sharpe": 4.19447814,
+        "trades": 8
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 2,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.01133421,
+        "max_drawdown": -0.02736338,
+        "sharpe": 1.25447855,
+        "trades": 6
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "variant": "walk_forward_selected",
+        "net_return": -0.1000659,
+        "max_drawdown": -0.11232053,
+        "sharpe": -6.52924768,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.04571357,
+        "max_drawdown": -0.06191075,
+        "sharpe": -3.67410028,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.05802835,
+        "max_drawdown": -0.07060119,
+        "sharpe": -4.37802319,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 3,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.10655488,
+        "max_drawdown": -0.11833622,
+        "sharpe": -6.92762716,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "variant": "walk_forward_selected",
+        "net_return": 0.15420945,
+        "max_drawdown": -0.06084093,
+        "sharpe": 6.41910065,
+        "trades": 11
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.15063791,
+        "max_drawdown": -0.04857259,
+        "sharpe": 6.33320071,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.1016285,
+        "max_drawdown": -0.07408045,
+        "sharpe": 3.9168088,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 4,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.14660126,
+        "max_drawdown": -0.06444532,
+        "sharpe": 6.11551588,
+        "trades": 11
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "variant": "walk_forward_selected",
+        "net_return": -0.00313714,
+        "max_drawdown": -0.08716858,
+        "sharpe": -0.07900062,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.0319324,
+        "max_drawdown": -0.05748386,
+        "sharpe": 2.02913185,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.01694318,
+        "max_drawdown": -0.05748386,
+        "sharpe": 1.0418226,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 5,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.00911021,
+        "max_drawdown": -0.09100251,
+        "sharpe": -0.42598934,
+        "trades": 10
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "variant": "walk_forward_selected",
+        "net_return": -0.0245174,
+        "max_drawdown": -0.04872336,
+        "sharpe": -1.56759514,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.0245174,
+        "max_drawdown": -0.04872336,
+        "sharpe": -1.56759514,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.0854443,
+        "max_drawdown": -0.09093512,
+        "sharpe": -5.08903157,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 6,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.03154031,
+        "max_drawdown": -0.05273649,
+        "sharpe": -2.03356034,
+        "trades": 12
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "variant": "walk_forward_selected",
+        "net_return": 0.03533267,
+        "max_drawdown": -0.08186181,
+        "sharpe": 1.71210108,
+        "trades": 15
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.13981125,
+        "max_drawdown": -0.0694678,
+        "sharpe": 4.62919472,
+        "trades": 11
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.08008941,
+        "max_drawdown": -0.08068997,
+        "sharpe": 2.57532047,
+        "trades": 11
+      },
+      {
+        "instrument": "BTC-USDT-SWAP",
+        "fold": 7,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.02609446,
+        "max_drawdown": -0.08523791,
+        "sharpe": 1.29956418,
+        "trades": 15
+      }
+    ],
+    "summary": {
+      "walk_forward_selected": {
+        "compounded_oos_return": 0.061901131432645196,
+        "stitched_oos_drawdown": -0.1486923887721151,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 74
+      },
+      "fixed_benchmark_entry": {
+        "compounded_oos_return": 0.4675521799431148,
+        "stitched_oos_drawdown": -0.13077051827818154,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 72
+      },
+      "benchmark_no_lock": {
+        "compounded_oos_return": 0.15624305899577307,
+        "stitched_oos_drawdown": -0.1912552899784885,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 72
+      },
+      "selected_stress_5bp_5bp": {
+        "compounded_oos_return": 0.0157619436989751,
+        "stitched_oos_drawdown": -0.15911106649324347,
+        "positive_folds": 3,
+        "folds": 7,
+        "trades": 74
+      }
+    },
+    "funding_mode": "cached_when_available",
+    "funding_note": "cached_when_available: missing settlements are not charged; coverage is incomplete",
+    "candidate_count": 54
+  },
+  {
+    "instrument": "SOL-USDT-SWAP",
+    "data_fingerprint": {
+      "SOL-USDT-SWAP_15m_2026.csv.gz": "0eec257dbf06d4c0855ca565b10e113e66d2d7d1861c0c85bb010284f69a13ad",
+      "SOL-USDT-SWAP_1H_2026.csv.gz": "c8a8df195e9ce31835fac4d08c5c2454cd98a38d3fdf42d1b877c1241255ed85"
+    },
+    "folds": [
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "train_start": "2026-01-01T00:00:00+00:00",
+        "train_end": "2026-04-30T23:45:00+00:00",
+        "test_start": "2026-05-01T00:00:00+00:00",
+        "test_end": "2026-05-30T23:45:00+00:00",
+        "train_score": 1.9882038675732623,
+        "train_return": 0.25162396,
+        "train_drawdown": -0.12655843,
+        "train_trades": 34,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "train_start": "2026-01-31T00:00:00+00:00",
+        "train_end": "2026-05-30T23:45:00+00:00",
+        "test_start": "2026-05-31T00:00:00+00:00",
+        "test_end": "2026-06-29T23:45:00+00:00",
+        "train_score": 0.4959679203293828,
+        "train_return": 0.08475078,
+        "train_drawdown": -0.17087956,
+        "train_trades": 33,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "train_start": "2026-03-02T00:00:00+00:00",
+        "train_end": "2026-06-29T23:45:00+00:00",
+        "test_start": "2026-06-30T00:00:00+00:00",
+        "test_end": "2026-07-29T23:45:00+00:00",
+        "train_score": 0.17431505558651952,
+        "train_return": 0.02978688,
+        "train_drawdown": -0.17087956,
+        "train_trades": 32,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "train_start": "2026-04-01T00:00:00+00:00",
+        "train_end": "2026-07-29T23:45:00+00:00",
+        "test_start": "2026-07-30T00:00:00+00:00",
+        "test_end": "2026-08-28T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.06807154,
+        "train_drawdown": -0.15062651,
+        "train_trades": 34,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "train_start": "2026-05-01T00:00:00+00:00",
+        "train_end": "2026-08-28T23:45:00+00:00",
+        "test_start": "2026-08-29T00:00:00+00:00",
+        "test_end": "2026-09-27T23:45:00+00:00",
+        "train_score": 2.7185548701034095,
+        "train_return": 0.23750622,
+        "train_drawdown": -0.08736488,
+        "train_trades": 27,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "train_start": "2026-05-31T00:00:00+00:00",
+        "train_end": "2026-09-27T23:45:00+00:00",
+        "test_start": "2026-09-28T00:00:00+00:00",
+        "test_end": "2026-10-27T23:45:00+00:00",
+        "train_score": 3.0088359926526613,
+        "train_return": 0.34531836,
+        "train_drawdown": -0.11476809,
+        "train_trades": 29,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "train_start": "2026-06-30T00:00:00+00:00",
+        "train_end": "2026-10-27T23:45:00+00:00",
+        "test_start": "2026-10-28T00:00:00+00:00",
+        "test_end": "2026-11-26T23:45:00+00:00",
+        "train_score": 2.6991495582554523,
+        "train_return": 0.29419413,
+        "train_drawdown": -0.10899512,
+        "train_trades": 36,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      }
+    ],
+    "test_results": [
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "variant": "walk_forward_selected",
+        "net_return": -0.0840744,
+        "max_drawdown": -0.11623193,
+        "sharpe": -4.27737053,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.03639637,
+        "max_drawdown": -0.07022785,
+        "sharpe": -1.89068131,
+        "trades": 11
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.00709121,
+        "max_drawdown": -0.09136545,
+        "sharpe": 0.4283007,
+        "trades": 11
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 1,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.08962445,
+        "max_drawdown": -0.12133555,
+        "sharpe": -4.56058772,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "variant": "walk_forward_selected",
+        "net_return": 0.08167462,
+        "max_drawdown": -0.04101588,
+        "sharpe": 3.57532748,
+        "trades": 6
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.11113551,
+        "max_drawdown": -0.20957886,
+        "sharpe": -3.34831485,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.01549657,
+        "max_drawdown": -0.22630518,
+        "sharpe": 0.61506528,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 2,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.07784966,
+        "max_drawdown": -0.04158876,
+        "sharpe": 3.41357015,
+        "trades": 6
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "variant": "walk_forward_selected",
+        "net_return": -0.04040036,
+        "max_drawdown": -0.0680363,
+        "sharpe": -2.21616187,
+        "trades": 9
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.0071558,
+        "max_drawdown": -0.05671668,
+        "sharpe": -0.33037731,
+        "trades": 9
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.03959489,
+        "max_drawdown": -0.07422467,
+        "sharpe": 1.87510218,
+        "trades": 9
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 3,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.04553429,
+        "max_drawdown": -0.07138625,
+        "sharpe": -2.50579252,
+        "trades": 9
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "variant": "walk_forward_selected",
+        "net_return": -0.04394588,
+        "max_drawdown": -0.07059802,
+        "sharpe": -4.18872027,
+        "trades": 7
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.2628506,
+        "max_drawdown": -0.11108021,
+        "sharpe": 6.91908511,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.2407364,
+        "max_drawdown": -0.11088966,
+        "sharpe": 5.18038992,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 4,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.04800416,
+        "max_drawdown": -0.07342817,
+        "sharpe": -4.55624708,
+        "trades": 7
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "variant": "walk_forward_selected",
+        "net_return": 0.08676648,
+        "max_drawdown": -0.04117394,
+        "sharpe": 3.97385491,
+        "trades": 8
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.01438427,
+        "max_drawdown": -0.06326449,
+        "sharpe": 0.75659106,
+        "trades": 12
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.01136846,
+        "max_drawdown": -0.08373759,
+        "sharpe": 0.56188223,
+        "trades": 12
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 5,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.08157279,
+        "max_drawdown": -0.04174935,
+        "sharpe": 3.74139951,
+        "trades": 8
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "variant": "walk_forward_selected",
+        "net_return": 0.02441413,
+        "max_drawdown": -0.05314519,
+        "sharpe": 1.30904918,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.04657412,
+        "max_drawdown": -0.12287056,
+        "sharpe": -2.1582252,
+        "trades": 14
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.09842628,
+        "max_drawdown": -0.14594659,
+        "sharpe": -3.56946912,
+        "trades": 14
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 6,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.01833889,
+        "max_drawdown": -0.05484005,
+        "sharpe": 1.01361151,
+        "trades": 10
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "variant": "walk_forward_selected",
+        "net_return": 0.11260309,
+        "max_drawdown": -0.04926572,
+        "sharpe": 4.29698433,
+        "trades": 7
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.07128304,
+        "max_drawdown": -0.05734858,
+        "sharpe": 2.49689381,
+        "trades": 12
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.05760863,
+        "max_drawdown": -0.09066658,
+        "sharpe": 1.58011198,
+        "trades": 12
+      },
+      {
+        "instrument": "SOL-USDT-SWAP",
+        "fold": 7,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.10807823,
+        "max_drawdown": -0.05044354,
+        "sharpe": 4.12633931,
+        "trades": 7
+      }
+    ],
+    "summary": {
+      "walk_forward_selected": {
+        "compounded_oos_return": 0.12585236591293825,
+        "stitched_oos_drawdown": -0.12104136960440925,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 57
+      },
+      "fixed_benchmark_entry": {
+        "compounded_oos_return": 0.11265553057050792,
+        "stitched_oos_drawdown": -0.2095788561887263,
+        "positive_folds": 3,
+        "folds": 7,
+        "trades": 78
+      },
+      "benchmark_no_lock": {
+        "compounded_oos_return": 0.272115556103917,
+        "stitched_oos_drawdown": -0.22630518438635194,
+        "positive_folds": 6,
+        "folds": 7,
+        "trades": 78
+      },
+      "selected_stress_5bp_5bp": {
+        "compounded_oos_return": 0.08815975900693873,
+        "stitched_oos_drawdown": -0.1375066954602675,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 57
+      }
+    },
+    "funding_mode": "cached_when_available",
+    "funding_note": "cached_when_available: missing settlements are not charged; coverage is incomplete",
+    "candidate_count": 54
+  },
+  {
+    "instrument": "BNB-USDT-SWAP",
+    "data_fingerprint": {
+      "BNB-USDT-SWAP_15m_2026.csv.gz": "77648f1ce73a96845ec4b70be9fc0a8f70f83b851ab72587014988c5374a010f",
+      "BNB-USDT-SWAP_1H_2026.csv.gz": "c6100373e9247325d5b26bbe4a2fb1aad3ee943a8269077cf366bbcb519f40d9"
+    },
+    "folds": [
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "train_start": "2026-01-01T00:00:00+00:00",
+        "train_end": "2026-04-30T23:45:00+00:00",
+        "test_start": "2026-05-01T00:00:00+00:00",
+        "test_end": "2026-05-30T23:45:00+00:00",
+        "train_score": 1.733995068779133,
+        "train_return": 0.14452242,
+        "train_drawdown": -0.0833465,
+        "train_trades": 43,
+        "lookback": 72,
+        "exit_lookback": 72,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "train_start": "2026-01-31T00:00:00+00:00",
+        "train_end": "2026-05-30T23:45:00+00:00",
+        "test_start": "2026-05-31T00:00:00+00:00",
+        "test_end": "2026-06-29T23:45:00+00:00",
+        "train_score": 1.4897331283301283,
+        "train_return": 0.13431127,
+        "train_drawdown": -0.09015794,
+        "train_trades": 43,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "train_start": "2026-03-02T00:00:00+00:00",
+        "train_end": "2026-06-29T23:45:00+00:00",
+        "test_start": "2026-06-30T00:00:00+00:00",
+        "test_end": "2026-07-29T23:45:00+00:00",
+        "train_score": 1.8178856775963335,
+        "train_return": 0.12471941,
+        "train_drawdown": -0.06860685,
+        "train_trades": 42,
+        "lookback": 96,
+        "exit_lookback": 72,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "train_start": "2026-04-01T00:00:00+00:00",
+        "train_end": "2026-07-29T23:45:00+00:00",
+        "test_start": "2026-07-30T00:00:00+00:00",
+        "test_end": "2026-08-28T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.0019118,
+        "train_drawdown": -0.09627619,
+        "train_trades": 41,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "train_start": "2026-05-01T00:00:00+00:00",
+        "train_end": "2026-08-28T23:45:00+00:00",
+        "test_start": "2026-08-29T00:00:00+00:00",
+        "test_end": "2026-09-27T23:45:00+00:00",
+        "train_score": 0.4052524388851986,
+        "train_return": 0.03880778,
+        "train_drawdown": -0.09576199,
+        "train_trades": 46,
+        "lookback": 120,
+        "exit_lookback": 24,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "train_start": "2026-05-31T00:00:00+00:00",
+        "train_end": "2026-09-27T23:45:00+00:00",
+        "test_start": "2026-09-28T00:00:00+00:00",
+        "test_end": "2026-10-27T23:45:00+00:00",
+        "train_score": 0.6496041311612416,
+        "train_return": 0.05649244,
+        "train_drawdown": -0.08696441,
+        "train_trades": 41,
+        "lookback": 120,
+        "exit_lookback": 24,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "train_start": "2026-06-30T00:00:00+00:00",
+        "train_end": "2026-10-27T23:45:00+00:00",
+        "test_start": "2026-10-28T00:00:00+00:00",
+        "test_end": "2026-11-26T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.0189131,
+        "train_drawdown": -0.08394253,
+        "train_trades": 47,
+        "lookback": 96,
+        "exit_lookback": 48,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 0.0
+      }
+    ],
+    "test_results": [
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "variant": "walk_forward_selected",
+        "net_return": 0.0145691,
+        "max_drawdown": -0.066497,
+        "sharpe": 1.05886274,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.04293043,
+        "max_drawdown": -0.02694132,
+        "sharpe": 3.09700463,
+        "trades": 12
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.02268144,
+        "max_drawdown": -0.07026913,
+        "sharpe": 1.23667226,
+        "trades": 12
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 1,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.00665543,
+        "max_drawdown": -0.06987642,
+        "sharpe": 0.53184667,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "variant": "walk_forward_selected",
+        "net_return": 0.05943134,
+        "max_drawdown": -0.02500186,
+        "sharpe": 3.91912024,
+        "trades": 8
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.03284641,
+        "max_drawdown": -0.06260031,
+        "sharpe": 1.72894664,
+        "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.00600936,
+        "max_drawdown": -0.0909715,
+        "sharpe": -0.00465348,
+        "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 2,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.0543929,
+        "max_drawdown": -0.02619086,
+        "sharpe": 3.58264543,
+        "trades": 8
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "variant": "walk_forward_selected",
+        "net_return": -0.0904859,
+        "max_drawdown": -0.09551314,
+        "sharpe": -7.12466323,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.09719202,
+        "max_drawdown": -0.1021822,
+        "sharpe": -8.27616541,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.11990819,
+        "max_drawdown": -0.12477281,
+        "sharpe": -9.6689915,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 3,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.09654956,
+        "max_drawdown": -0.10127664,
+        "sharpe": -7.56861349,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "variant": "walk_forward_selected",
+        "net_return": 0.02183433,
+        "max_drawdown": -0.03465725,
+        "sharpe": 1.40546681,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.03394375,
+        "max_drawdown": -0.02916153,
+        "sharpe": 2.1266988,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.07694362,
+        "max_drawdown": -0.08094353,
+        "sharpe": 2.77898475,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 4,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.01509963,
+        "max_drawdown": -0.03825376,
+        "sharpe": 1.00200191,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "variant": "walk_forward_selected",
+        "net_return": 0.02280703,
+        "max_drawdown": -0.05983813,
+        "sharpe": 1.49680899,
+        "trades": 14
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.05482367,
+        "max_drawdown": -0.04474421,
+        "sharpe": 3.06776545,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.03004195,
+        "max_drawdown": -0.06398257,
+        "sharpe": 1.42473603,
+        "trades": 11
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 5,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.01422227,
+        "max_drawdown": -0.06324361,
+        "sharpe": 0.96833551,
+        "trades": 14
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "variant": "walk_forward_selected",
+        "net_return": -0.04998738,
+        "max_drawdown": -0.07109845,
+        "sharpe": -3.84054237,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.04513872,
+        "max_drawdown": -0.07361075,
+        "sharpe": -2.92602527,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.05372686,
+        "max_drawdown": -0.08778269,
+        "sharpe": -2.74215511,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 6,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.05735095,
+        "max_drawdown": -0.07428139,
+        "sharpe": -4.39358574,
+        "trades": 13
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "variant": "walk_forward_selected",
+        "net_return": 0.10968475,
+        "max_drawdown": -0.07203227,
+        "sharpe": 4.30984453,
+        "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.10968475,
+        "max_drawdown": -0.07203227,
+        "sharpe": 4.30984453,
+        "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.08514341,
+        "max_drawdown": -0.08265609,
+        "sharpe": 2.86274688,
+        "trades": 10
+      },
+      {
+        "instrument": "BNB-USDT-SWAP",
+        "fold": 7,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.10315996,
+        "max_drawdown": -0.0737427,
+        "sharpe": 4.06250055,
+        "trades": 10
+      }
+    ],
+    "summary": {
+      "walk_forward_selected": {
+        "compounded_oos_return": 0.07712739207061725,
+        "stitched_oos_drawdown": -0.10585050430328036,
+        "positive_folds": 5,
+        "folds": 7,
+        "trades": 80
+      },
+      "fixed_benchmark_entry": {
+        "compounded_oos_return": 0.12383655135153915,
+        "stitched_oos_drawdown": -0.14585913804021844,
+        "positive_folds": 5,
+        "folds": 7,
+        "trades": 78
+      },
+      "benchmark_no_lock": {
+        "compounded_oos_return": 0.01906569023110305,
+        "stitched_oos_drawdown": -0.2022126725023421,
+        "positive_folds": 4,
+        "folds": 7,
+        "trades": 78
+      },
+      "selected_stress_5bp_5bp": {
+        "compounded_oos_return": 0.026639541621969354,
+        "stitched_oos_drawdown": -0.13237210036215596,
+        "positive_folds": 5,
+        "folds": 7,
+        "trades": 80
+      }
+    },
+    "funding_mode": "cached_when_available",
+    "funding_note": "cached_when_available: missing settlements are not charged; coverage is incomplete",
+    "candidate_count": 54
+  },
+  {
+    "instrument": "XRP-USDT-SWAP",
+    "data_fingerprint": {
+      "XRP-USDT-SWAP_15m_2026.csv.gz": "b05ec7c065a35586fc5829cf9b973c01d4b67dcce083cbada1af9b371217ed03",
+      "XRP-USDT-SWAP_1H_2026.csv.gz": "617068366066b1aaeed26aaf6d6369025fc5b3a14e926cf7f23221e91290ab2e"
+    },
+    "folds": [
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "train_start": "2026-01-01T00:00:00+00:00",
+        "train_end": "2026-04-30T23:45:00+00:00",
+        "test_start": "2026-05-01T00:00:00+00:00",
+        "test_end": "2026-05-30T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.0956341,
+        "train_drawdown": -0.18438947,
+        "train_trades": 32,
+        "lookback": 120,
+        "exit_lookback": 48,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "train_start": "2026-01-31T00:00:00+00:00",
+        "train_end": "2026-05-30T23:45:00+00:00",
+        "test_start": "2026-05-31T00:00:00+00:00",
+        "test_end": "2026-06-29T23:45:00+00:00",
+        "train_score": 0.12535839888212677,
+        "train_return": 0.02686697,
+        "train_drawdown": -0.21432126,
+        "train_trades": 36,
+        "lookback": 120,
+        "exit_lookback": 48,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "train_start": "2026-03-02T00:00:00+00:00",
+        "train_end": "2026-06-29T23:45:00+00:00",
+        "test_start": "2026-06-30T00:00:00+00:00",
+        "test_end": "2026-07-29T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.10962763,
+        "train_drawdown": -0.1612727,
+        "train_trades": 44,
+        "lookback": 72,
+        "exit_lookback": 48,
+        "htf_fast": 60,
+        "htf_slow": 240,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "train_start": "2026-04-01T00:00:00+00:00",
+        "train_end": "2026-07-29T23:45:00+00:00",
+        "test_start": "2026-07-30T00:00:00+00:00",
+        "test_end": "2026-08-28T23:45:00+00:00",
+        "train_score": 0.057375649421633444,
+        "train_return": 0.00616189,
+        "train_drawdown": -0.10739556,
+        "train_trades": 39,
+        "lookback": 72,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "train_start": "2026-05-01T00:00:00+00:00",
+        "train_end": "2026-08-28T23:45:00+00:00",
+        "test_start": "2026-08-29T00:00:00+00:00",
+        "test_end": "2026-09-27T23:45:00+00:00",
+        "train_score": 0.8377302056996101,
+        "train_return": 0.1050321,
+        "train_drawdown": -0.125377,
+        "train_trades": 29,
+        "lookback": 120,
+        "exit_lookback": 72,
+        "htf_fast": 50,
+        "htf_slow": 200,
+        "volume_mult": 0.0
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "train_start": "2026-05-31T00:00:00+00:00",
+        "train_end": "2026-09-27T23:45:00+00:00",
+        "test_start": "2026-09-28T00:00:00+00:00",
+        "test_end": "2026-10-27T23:45:00+00:00",
+        "train_score": 0.1709148169503156,
+        "train_return": 0.03048148,
+        "train_drawdown": -0.17834311,
+        "train_trades": 47,
+        "lookback": 120,
+        "exit_lookback": 24,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 1.2
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "train_start": "2026-06-30T00:00:00+00:00",
+        "train_end": "2026-10-27T23:45:00+00:00",
+        "test_start": "2026-10-28T00:00:00+00:00",
+        "test_end": "2026-11-26T23:45:00+00:00",
+        "train_score": -1000000000.0,
+        "train_return": -0.01232874,
+        "train_drawdown": -0.11901458,
+        "train_trades": 46,
+        "lookback": 120,
+        "exit_lookback": 24,
+        "htf_fast": 40,
+        "htf_slow": 160,
+        "volume_mult": 1.2
+      }
+    ],
+    "test_results": [
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "variant": "walk_forward_selected",
+        "net_return": 0.08370293,
+        "max_drawdown": -0.03589104,
+        "sharpe": 4.46044253,
+        "trades": 8
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.0177952,
+        "max_drawdown": -0.05050147,
+        "sharpe": 1.00900187,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.03591691,
+        "max_drawdown": -0.07843072,
+        "sharpe": -1.21222218,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 1,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.07855867,
+        "max_drawdown": -0.03705142,
+        "sharpe": 4.18947406,
+        "trades": 8
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "variant": "walk_forward_selected",
+        "net_return": -0.01768565,
+        "max_drawdown": -0.10822435,
+        "sharpe": -0.43377713,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.03587356,
+        "max_drawdown": -0.10822435,
+        "sharpe": -1.04259878,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.02627351,
+        "max_drawdown": -0.12746481,
+        "sharpe": 0.89925181,
+        "trades": 11
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 2,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.02363528,
+        "max_drawdown": -0.11125463,
+        "sharpe": -0.63900093,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "variant": "walk_forward_selected",
+        "net_return": -0.06039904,
+        "max_drawdown": -0.07493301,
+        "sharpe": -3.9947342,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.04737413,
+        "max_drawdown": -0.0964288,
+        "sharpe": -2.85505983,
+        "trades": 9
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.03556359,
+        "max_drawdown": -0.10615045,
+        "sharpe": -1.7314794,
+        "trades": 9
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 3,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.06610405,
+        "max_drawdown": -0.0788725,
+        "sharpe": -4.36582282,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "variant": "walk_forward_selected",
+        "net_return": -0.00713172,
+        "max_drawdown": -0.03988782,
+        "sharpe": -0.38079423,
+        "trades": 8
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.07383903,
+        "max_drawdown": -0.09821819,
+        "sharpe": -4.08294296,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.22712293,
+        "max_drawdown": -0.19503756,
+        "sharpe": 3.90117061,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 4,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.01188591,
+        "max_drawdown": -0.04017607,
+        "sharpe": -0.69393435,
+        "trades": 8
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "variant": "walk_forward_selected",
+        "net_return": -0.14699636,
+        "max_drawdown": -0.22112086,
+        "sharpe": -5.10406717,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.09285253,
+        "max_drawdown": -0.1982486,
+        "sharpe": -3.07505174,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.14392079,
+        "max_drawdown": -0.24368618,
+        "sharpe": -3.8738697,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 5,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.15313275,
+        "max_drawdown": -0.22579507,
+        "sharpe": -5.32617311,
+        "trades": 12
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "variant": "walk_forward_selected",
+        "net_return": -0.00567089,
+        "max_drawdown": -0.05089868,
+        "sharpe": -0.25460117,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "variant": "fixed_benchmark_entry",
+        "net_return": -0.13658954,
+        "max_drawdown": -0.13659658,
+        "sharpe": -6.51283306,
+        "trades": 13
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "variant": "benchmark_no_lock",
+        "net_return": -0.14490669,
+        "max_drawdown": -0.14491366,
+        "sharpe": -5.21077681,
+        "trades": 13
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 6,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": -0.01158235,
+        "max_drawdown": -0.05262635,
+        "sharpe": -0.61961235,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "variant": "walk_forward_selected",
+        "net_return": 0.09558389,
+        "max_drawdown": -0.07204901,
+        "sharpe": 3.53403223,
+        "trades": 13
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "variant": "fixed_benchmark_entry",
+        "net_return": 0.07873873,
+        "max_drawdown": -0.07799772,
+        "sharpe": 3.07885825,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "variant": "benchmark_no_lock",
+        "net_return": 0.04655311,
+        "max_drawdown": -0.12989011,
+        "sharpe": 1.42676304,
+        "trades": 10
+      },
+      {
+        "instrument": "XRP-USDT-SWAP",
+        "fold": 7,
+        "variant": "selected_stress_5bp_5bp",
+        "net_return": 0.08718429,
+        "max_drawdown": -0.07433354,
+        "sharpe": 3.23683692,
+        "trades": 13
+      }
+    ],
+    "summary": {
+      "walk_forward_selected": {
+        "compounded_oos_return": -0.07716831318470707,
+        "stitched_oos_drawdown": -0.34382392402811635,
+        "positive_folds": 2,
+        "folds": 7,
+        "trades": 71
+      },
+      "fixed_benchmark_entry": {
+        "compounded_oos_return": -0.26849935508075673,
+        "stitched_oos_drawdown": -0.385956467643116,
+        "positive_folds": 2,
+        "folds": 7,
+        "trades": 78
+      },
+      "benchmark_no_lock": {
+        "compounded_oos_return": -0.10292657994930976,
+        "stitched_oos_drawdown": -0.4094269131480718,
+        "positive_folds": 3,
+        "folds": 7,
+        "trades": 78
+      },
+      "selected_stress_5bp_5bp": {
+        "compounded_oos_return": -0.11565762046581218,
+        "stitched_oos_drawdown": -0.3572113822891373,
+        "positive_folds": 2,
+        "folds": 7,
+        "trades": 71
+      }
+    },
+    "funding_mode": "cached_when_available",
+    "funding_note": "cached_when_available: missing settlements are not charged; coverage is incomplete",
+    "candidate_count": 54
+  }
+]
