@@ -148,3 +148,11 @@ Mean base return is +0.88%; mean stressed return is -2.07%. Only three of five i
 Keep the exact hypothesis retired from tuning: do not adjust volume/ATR thresholds, close-location boundaries, confirmation timing, target, or stop to rescue ETH/XRP. A later materially different idea may be considered, but not a cosmetic variant of this same event/confirmation rule.
 
 The frozen hypothesis contract remains in `docs/strategy_research/volume_climax_exhaustion_v1.md`. Funding coverage is still incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so returns are not fully funding-adjusted. This is one historical interval, not independent forward validation. Preserve the 140-row CSV unchanged. The repository review inspected committed results only; it did not execute pytest or trigger CI.
+
+## Choppiness-to-volatility expansion v1 — pending baseline
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `choppiness_volatility_expansion_v1` | 15m CHOP(96) crosses down through 61.8 while ATR(14) exceeds its preceding 96-bar mean; candle body sets direction; exit when CHOP returns to 61.8; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rule across BTC, ETH, SOL, BNB and XRP; no channel breakout, HTF gate, volume filter, parameter sweep, ticker override or asset exclusion |
+
+This tests a regime transition plus volatility expansion, not a price-channel breakout. The signal does not require a new high/low. Its full frozen formula, warm-up, exit and screening contract is in `docs/strategy_research/choppiness_volatility_expansion_v1.md`. Do not tune the CHOP threshold/period, ATR period/reference, stop or candle-direction rule after inspecting results. If it fails, retire this exact hypothesis rather than creating cosmetic variants.
