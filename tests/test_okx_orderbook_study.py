@@ -1,3 +1,6 @@
+import gzip
+import json
+
 import pytest
 
 from tools.okx_orderbook_study import _inspect_capture, _percentile, run_study, summarize_replay_rows
