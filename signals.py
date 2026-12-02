@@ -340,8 +340,9 @@ def _vwap_daily_acceptance_raw(df, p, long_ok, short_ok):
                              & (close < vwap) & same_day)
     day_end = (utc_index + pd.Timedelta(minutes=15)).normalize() != days
     can_enter = ~day_end
-    long_entry = (crossed_up_and_held & can_enter).to_numpy(bool)
-    short_entry = (crossed_down_and_held & can_enter).to_numpy(bool)
+    atr_ready = atr(df["high"], df["low"], close, 14).notna()
+    long_entry = (crossed_up_and_held & can_enter & atr_ready).to_numpy(bool)
+    short_entry = (crossed_down_and_held & can_enter & atr_ready).to_numpy(bool)
     long_exit = ((close <= vwap) | day_end).to_numpy(bool)
     short_exit = ((close >= vwap) | day_end).to_numpy(bool)
     return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
