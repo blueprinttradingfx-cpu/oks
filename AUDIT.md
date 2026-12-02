@@ -755,3 +755,22 @@ The refreshed baseline should contain 130 rows (26 configs × five instruments) 
 completes. Preserve the 125-row artifact. No tests were executed in this repository-editing
 session and no CI workflow was triggered. Do not tune the new strategy after seeing the five
 asset results; classify it as rejected, mixed or retained using the same predeclared screen.
+
+
+## Trend pullback v1 baseline outcome (2026-12-02)
+
+The user ran and pushed `results/fresh_baseline_20261202T090242Z.csv`. It contains 130 rows across 26 strategy configurations and BTC, ETH, SOL, BNB and XRP; all 130 rows report `status=ok`, with no failed rows.
+
+`trend_pullback_v1` was negative on every instrument at base costs and under the 5bp fee + 5bp slippage stress case:
+
+| Instrument | Base net return | Base max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -43.10% | -49.44% | 442 | 0.60 | -56.37% |
+| ETH | -42.02% | -54.85% | 447 | 0.70 | -55.67% |
+| SOL | -15.71% | -29.16% | 439 | 0.91 | -35.25% |
+| BNB | -37.05% | -50.36% | 446 | 0.65 | -51.84% |
+| XRP | -35.99% | -39.03% | 486 | 0.78 | -52.22% |
+
+**Decision: REJECTED_SCREEN.** This is a clean failure under the predeclared ticker-universal screen. Do not optimize it or recreate it with minor EMA changes, extra filters, per-ticker exclusions or cherry-picked dates. Future work should test a materially different hypothesis.
+
+Limitations remain unchanged: one historical interval, incomplete funding data (BTC 34.28%; all other assets 0%), so results are not fully funding-adjusted. All 130 backtest rows completed successfully, but this audit did not execute pytest or trigger CI. Both baseline artifacts remain immutable.
