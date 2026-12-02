@@ -1,6 +1,6 @@
 import pytest
 
-from tools.okx_orderbook_study import _percentile, summarize_replay_rows
+from tools.okx_orderbook_study import _percentile, run_study, summarize_replay_rows
 
 
 def replay_row(instrument, target, buy_fill, sell_fill, buy_slippage, sell_slippage):
@@ -19,7 +19,7 @@ def replay_row(instrument, target, buy_fill, sell_fill, buy_slippage, sell_slipp
 def test_percentile_uses_nearest_rank_and_handles_empty_values():
     assert _percentile([1, 2, 3, 4], 50) == 2
     assert _percentile([1, 2, 3, 4], 95) == 4
-    assert _percentile([], 95) is None
+    assert _percentile([], 95) is None\n\n\ndef test_percentile_ignores_non_finite_observations():\n    assert _percentile([1, float("nan"), float("inf"), 3], 50) == 1\n    assert _percentile([float("nan"), float("-inf")], 95) is None
 
 
 def test_summary_groups_by_instrument_and_target_notional():
@@ -55,3 +55,4 @@ def test_summary_preserves_groups_with_no_slippage_observations():
 
     assert summary["buy_median_slippage_bps"] is None
     assert summary["sell_p95_slippage_bps"] is None
+\n\n@pytest.mark.parametrize("notional", [float("nan"), float("inf"), float("-inf"), 0, -1])\ndef test_run_study_rejects_non_finite_or_non_positive_notionals(notional, tmp_path):\n    with pytest.raises(ValueError, match="finite positive"):\n        run_study(output_root=tmp_path, seconds=1, instruments=("BTC-USDT-SWAP",), notionals=(notional,))\n
