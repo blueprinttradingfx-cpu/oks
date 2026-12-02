@@ -6,7 +6,8 @@ The clean baseline has been run with the current engine and reviewed. Historical
 
 ## Status definitions
 
-- **PENDING_BASELINE** — not yet scored under the clean cross-asset protocol.
+- **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.
+- **PENDING_BASELINE** — implemented and tested locally; not yet scored under the clean cross-asset protocol.
 - **HISTORICALLY_WEAK** — prior research was materially negative or failed robustness/cost checks; do not recreate the same signal hypothesis as a new strategy.
 - **HISTORICALLY_PROMISING_UNCONFIRMED** — prior result was positive in at least one study but had major selection, sample, or cross-asset limitations; not an approved strategy.
 - **REJECTED_SCREEN** — failed the predeclared clean cross-asset screen (no positive base-cost result on any of the five instruments); do not recreate the same hypothesis. This is a research-screen decision, not proof it can never work.
@@ -234,10 +235,19 @@ Mean base return is **-2.24%**; mean stressed return is **-8.29%**; mean max dra
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the 155-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
 
 
-## UTC-day anchored VWAP acceptance v1 — implemented; awaiting local tests
+## UTC-day anchored VWAP acceptance v1 — screened and retired (2026-12-03)
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
 | `vwap_daily_acceptance_v1` | 15m UTC-day VWAP from cumulative `vol_quote / vol_base`; cross from one side and two consecutive closes on the new side; next-open entry; exit on close back through VWAP or at UTC-day boundary; close-based 2×ATR(14) stop | **REJECTED_SCREEN** | Identical rules across BTC, ETH, SOL, BNB and XRP; no alternative anchor, hold length, extra indicator, filter, ticker override or asset exclusion |
 
-The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the signal family is `vwap_daily_acceptance` in `signals.py`; the config is `strategies/vwap_daily_acceptance_v1.yaml`. The owner reported a passing local cache audit for all five 15m datasets. Deterministic tests cover volume arithmetic/validation, UTC reset, acceptance/reclaim, day-boundary flattening and ATR warm-up. Expected full baseline size is **160 rows** (32 strategy YAMLs × five assets), assuming every run completes. This is a forecast only; tests and baseline have not been run in this editing session. Do not run CI. After local tests pass, run the standard fresh baseline and preserve all artifacts.
+The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the signal family is `vwap_daily_acceptance` in `signals.py`; the config is `strategies/vwap_daily_acceptance_v1.yaml`. The local five-asset cache audit passed. The baseline artifact `results/fresh_baseline_20261202T220618Z.csv` contains 160 successful rows. Returns were deeply negative on all five instruments (mean base -94.28%, mean stress -98.15%); the exact hypothesis is retired. The review did not independently execute pytest or trigger CI.
+
+
+## Normalized Ease of Movement continuation v1 — hypothesis frozen
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **HYPOTHESIS_FROZEN** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
+
+The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. This is an EOM movement-per-quote-turnover hypothesis, not CMF close-location pressure, VWAP acceptance or a raw return threshold. Implementation and deterministic tests are the next gate; no strategy YAML or baseline run is authorized until those are reviewed.
