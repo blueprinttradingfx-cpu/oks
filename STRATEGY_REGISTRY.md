@@ -94,6 +94,16 @@ All five assets lost money at base costs; all five deteriorated further under st
 
 This is a research-screen retirement, not proof that every possible pullback strategy is universally unworkable. The run is one historical interval, and funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so the figures are not fully funding-adjusted. The runner reports all 130 rows successful; this repository audit did not execute pytest and did not trigger CI. Preserve both baseline CSVs unchanged.
 
+## Next registered hypothesis: failed range-break reversal v1
+
+| Strategy | Rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `range_sweep_reversal_v1` | 15m wick pierces the prior 96-bar high/low, then closes back inside the prior range and in its near-boundary half; enter against the failed extension; stop at the sweep candle extreme; target the prior range midpoint | **PENDING_BASELINE** | One fixed lookback and identical long/short rules across BTC, ETH, SOL, BNB and XRP; no trend gate, oscillator, volume filter, parameter sweep or ticker override |
+
+This is a failed-auction / rejected-range-extension hypothesis, not a trend continuation, close-through Donchian breakout or Bollinger/RSI mean-reversion rule. It uses OHLC only; the phrase "range sweep" does not imply order-book liquidity was observed. Signal levels are frozen from the entry candle, signals are close-based and fills are next-bar-open. If both range extremes are swept in one candle, the signal is ignored as ambiguous.
+
+The baseline must evaluate this exact frozen configuration across all five assets and the same date/cost protocol. The expected artifact will contain 135 rows (27 YAMLs × five instruments), assuming all runs complete. Do not change the lookback or exit levels after inspecting results.
+
 ## New strategy admission rule
 
 A new strategy must express a materially different market hypothesis—not just a new parameterization of a registered weak family. It must use the same rules across all eligible instruments. Its hypothesis, rules, evaluation period, universe and cost assumptions must be documented before results are inspected.
