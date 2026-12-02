@@ -20,7 +20,7 @@ For each completed 15-minute candle:
   `VWAP(t) = cumulative_sum(vol_quote) / cumulative_sum(vol_base)`
   with both cumulative sums reset at the UTC day boundary and including the current completed candle.
 - The VWAP is undefined until cumulative base volume for that UTC day is positive. Undefined VWAP means no signal.
-- Both columns are mandatory and must be finite and non-negative. A zero base-volume bar must also have zero quote turnover. Invalid values or inconsistent zero-volume pairs are a hard data error; no proxy, fallback, rescaling or silent row drop is permitted.
+- Both columns are mandatory and must be finite and non-negative. A zero base-volume bar must also have zero quote turnover, and a zero quote-turnover bar must have zero base volume. Thus each bar must have either both volume fields zero or both strictly positive. Invalid values or inconsistent zero-volume pairs are a hard data error; no proxy, fallback, rescaling or silent row drop is permitted.
 - The local cache audit passed for all five 15-minute caches: zero duplicate timestamps, misaligned timestamps, gaps and zero-volume bars; UTC timestamps and base/quote volume fields were valid. Runtime validation is still required so future or alternate data cannot bypass the contract.
 
 ## Frozen signal and position rules
