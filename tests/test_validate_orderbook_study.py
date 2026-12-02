@@ -23,8 +23,11 @@ def write_csv(path, rows):
 def make_study(root):
     (root / "risk_specs").mkdir()
     (root / "results").mkdir()
-    spec = root / "risk_specs" / "BTC-USDT-SWAP_isolated_risk_spec.json"
-    spec.write_text('{"instrument":"BTC-USDT-SWAP"}\n', encoding="utf-8")
+    spec_paths = {}
+    for instrument in ("BTC-USDT-SWAP", "ETH-USDT-SWAP"):
+        spec = root / "risk_specs" / f"{instrument}_isolated_risk_spec.json"
+        spec.write_text(json.dumps({"instrument": instrument}) + "\n", encoding="utf-8")
+        spec_paths[instrument] = spec
 
     capture = root / "capture.jsonl.gz"
     snapshots = [
@@ -68,11 +71,14 @@ def make_study(root):
         "snapshot_count": 2,
         "snapshot_counts_by_instrument": {"BTC-USDT-SWAP": 1, "ETH-USDT-SWAP": 1},
         "notionals_usdt": [100.0, 500.0],
-        "risk_specs": [{
-            "instrument": "BTC-USDT-SWAP",
-            "path": "risk_specs/BTC-USDT-SWAP_isolated_risk_spec.json",
-            "sha256": sha256(spec),
-        }],
+        "risk_specs": [
+            {
+                "instrument": instrument,
+                "path": str(path.relative_to(root)),
+                "sha256": sha256(path),
+            }
+            for instrument, path in spec_paths.items()
+        ],
         "capture_path": "capture.jsonl.gz",
         "capture_sha256": sha256(capture),
         "replay_files": replay_files,
@@ -95,7 +101,7 @@ def test_validate_study_accepts_consistent_artifacts(tmp_path):
         "ETH-USDT-SWAP": 1,
     }
     assert result["summary_groups"] == 4
-    assert result["hashes_verified"] == 5
+    assert result["hashes_verified"] == 6
 
 
 def test_validate_study_rejects_capture_hash_mismatch(tmp_path):
