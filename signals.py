@@ -321,6 +321,53 @@ def daily_quote_base_vwap(index, vol_base, vol_quote):
     return quote_cum / base_cum.where(base_cum > 0)
 
 
+
+def normalized_ease_of_movement(high, low, close, vol_quote, window=96):
+    """Dimensionless midpoint displacement × candle range / relative quote turnover.
+
+    The turnover reference and trigger magnitude are both based only on prior bars.
+    Returns (EOM, prior rolling median absolute EOM).
+    """
+    from strategy_engine import DataError
+    h = pd.to_numeric(high, errors="coerce").astype(float)
+    l = pd.to_numeric(low, errors="coerce").astype(float)
+    c = pd.to_numeric(close, errors="coerce").astype(float)
+    q = pd.to_numeric(vol_quote, errors="coerce").astype(float)
+    values = (h.to_numpy(), l.to_numpy(), c.to_numpy(), q.to_numpy())
+    if any(not np.isfinite(v).all() for v in values):
+        raise DataError("EOM requires finite high, low, close and vol_quote values")
+    if (c <= 0).any() or (h < l).any() or (q <= 0).any():
+        raise DataError("EOM requires positive close/quote turnover and high >= low")
+    midpoint = (h + l) / 2.0
+    prior_close = c.shift(1)
+    prior_quote_median = q.rolling(window, min_periods=window).median().shift(1)
+    relative_turnover = q / prior_quote_median.where(prior_quote_median > 0)
+    displacement = (midpoint - midpoint.shift(1)) / prior_close
+    normalized_range = (h - l) / prior_close
+    eom = (displacement * normalized_range) / relative_turnover
+    trigger = eom.abs().rolling(window, min_periods=window).median().shift(1)
+    return eom, trigger
+
+
+def _normalized_eom_continuation_raw(df, p, long_ok, short_ok):
+    """Continue a directional EOM impulse while its sign remains intact."""
+    from strategy_engine import DataError
+    if "vol_quote" not in df.columns:
+        raise DataError("EOM strategy requires 'vol_quote' quote-turnover column")
+    eom, trigger = normalized_ease_of_movement(
+        df["high"], df["low"], df["close"], df["vol_quote"], window=96)
+    av = atr(df["high"], df["low"], df["close"], 14)
+    ready = eom.notna() & trigger.notna() & (trigger > 0) & av.notna()
+    prior_ready = ready.shift(1, fill_value=False)
+    long_entry = ready & prior_ready & (eom > trigger) & (eom.shift(1) <= trigger.shift(1))
+    short_entry = ready & prior_ready & (eom < -trigger) & (eom.shift(1) >= -trigger.shift(1))
+    long_exit = (eom <= 0) | eom.isna()
+    short_exit = (eom >= 0) | eom.isna()
+    return apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
+                       long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
+
+
+
 def _vwap_daily_acceptance_raw(df, p, long_ok, short_ok):
     """Trade a same-UTC-day VWAP cross only after a second completed close holds beyond it."""
     from strategy_engine import DataError
@@ -541,6 +588,7 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "normalized_eom_continuation": Family([], lambda p, err: None, _normalized_eom_continuation_raw),
     "vwap_daily_acceptance": Family([], lambda p, err: None, _vwap_daily_acceptance_raw),
     "cmf_pressure_persistence": Family(
         [Param("cmf_period", "int", 2, None, True, None),
