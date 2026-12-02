@@ -32,11 +32,11 @@ No volume filter, volatility filter, funding-time avoidance, profit lock, ATR st
 
 - Apply the exact same YAML parameters to every instrument.
 - Initial cross-asset universe: BTC-USDT-SWAP, ETH-USDT-SWAP when a complete compatible cache exists, SOL-USDT-SWAP, BNB-USDT-SWAP, XRP-USDT-SWAP. Do not replace a missing/losing instrument with a hand-picked alternative.
-- Use the longest common contiguous 15m/1H date interval available for all eligible instruments. Record exclusions caused only by missing/incomplete data; do not exclude instruments based on strategy performance.
-- Report each instrument separately and an equal-weight portfolio diagnostic. Do not optimize portfolio weights.
-- Run the same fixed strategy at base costs and a predeclared stress case of +5 bp fee and +5 bp slippage per side.
+- Use the same fixed screen interval as the clean baseline: 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 calendar days of unscored warm-up. Run BTC, ETH, SOL, BNB and XRP. If data validation fails for an instrument, retain an explicit failure row; never exclude it because of performance.
+- Report every instrument separately. Do not optimize portfolio weights or choose an asset subset.
+- Base costs are 5 bp fee + 2 bp slippage per side. The predeclared stress case is total 5 bp fee + 5 bp slippage per side.
 - Report net return, marked-to-market maximum drawdown, Sharpe/Sortino, trade count, exposure, profit factor, monthly returns, and per-instrument contribution.
-- Funding must be reported with its actual coverage. Missing funding is not fabricated or silently treated as complete.
+- Funding must be reported with its actual coverage. Missing funding is not fabricated or silently treated as complete. The first baseline currently has BTC coverage of 34.28% and zero coverage for ETH, SOL, BNB and XRP; the result must be labelled incomplete until funding is improved.
 - Preserve losing instruments and periods in the result set.
 
 ## Decision rule
