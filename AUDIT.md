@@ -583,3 +583,33 @@ python tools/breakout_entry_walkforward.py
 
 Then compare the regenerated outputs. Also run the fixed benchmark under the same stressed
 cost assumptions before ranking it against adaptive selection.
+
+
+## Corrected breakout entry walk-forward rerun (2026-12-02)
+
+The regenerated result files now reflect the no-eligible-candidate fallback correction. Across 28 asset/fold
+training windows, 22 selected an eligible candidate and 6 fell back to the frozen benchmark (BTC 0,
+SOL 1, BNB 2, XRP 3). The fallback counts are visible in `fold_picks.csv`.
+
+Updated stitched OOS results:
+- BTC adaptive +6.19% / -14.87% DD versus fixed benchmark +46.76% / -13.08%.
+- SOL adaptive +48.71% / -11.62% DD versus fixed benchmark +11.27% / -20.96%.
+- BNB adaptive +8.99% / -10.44% DD versus fixed benchmark +12.38% / -14.59%.
+- XRP adaptive -13.48% / -33.47% DD versus fixed benchmark -26.85% / -38.60%.
+
+SOL is the strongest adaptive candidate in this run: 5/7 positive test folds, and its selected settings
+cluster around 96-120 entry bars, 72 exit bars, 50/200 higher-timeframe EMAs and no volume filter.
+This is an encouraging parameter-stability observation, not proof of a durable edge. The selected SOL
+strategy's existing 5bp fee + 5bp slippage stress result is +43.49% / -12.13% DD. BTC remains clearly
+better with the fixed benchmark in this sample. XRP remains unsuitable as a default sleeve.
+
+The original experiment only stressed the selected candidate, not the fixed benchmark. To make the
+comparison fair, `tools/breakout_entry_walkforward.py` now also runs and reports
+`fixed_benchmark_stress_5bp_5bp` with the same per-side fee and slippage assumptions. The updated
+stress comparison has **not yet been run**; regenerate the outputs before ranking SOL adaptive against
+the fixed benchmark on stressed costs.
+
+Data caveats remain material: SOL, BNB and XRP have no funding files; BTC funding coverage is incomplete.
+Funding costs are therefore not fully represented. The 2026 rolling folds overlap in their training data
+and cover only one year. Do not deploy based on these results; complete matched-cost rerun, strict funding
+coverage, unseen-period validation and paper trading first.
