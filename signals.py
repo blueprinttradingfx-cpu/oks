@@ -300,6 +300,47 @@ def _volume_climax_raw(df, p, long_ok, short_ok):
 
 
 
+
+def chaikin_money_flow(high, low, close, volume, period):
+    """Rolling Chaikin Money Flow; zero-range bars contribute zero money-flow volume."""
+    span = (high - low).replace(0, np.nan)
+    multiplier = (((close - low) - (high - close)) / span).fillna(0.0)
+    money_flow_volume = multiplier * volume
+    volume_sum = volume.rolling(period, min_periods=period).sum()
+    flow_sum = money_flow_volume.rolling(period, min_periods=period).sum()
+    return flow_sum / volume_sum.where(volume_sum > 0)
+
+
+def _cmf_pressure_raw(df, p, long_ok, short_ok):
+    """Enter after three consecutive CMF pressure bars; exit through a smaller hysteresis band."""
+    if VOLUME_COL not in df.columns:
+        from strategy_engine import DataError
+        raise DataError(f"CMF strategy needs volume column '{VOLUME_COL}'")
+    volume = pd.to_numeric(df[VOLUME_COL], errors="coerce")
+    if not np.isfinite(volume.to_numpy(float)).all() or (volume < 0).any():
+        from strategy_engine import DataError
+        raise DataError(f"CMF strategy volume column '{VOLUME_COL}' must be finite and non-negative")
+    cmf = chaikin_money_flow(df["high"], df["low"], df["close"], volume, p["cmf_period"])
+    above = cmf >= p["pressure_threshold"]
+    below = cmf <= -p["pressure_threshold"]
+    long_entry = (above.rolling(p["persistence_bars"], min_periods=p["persistence_bars"]).sum()
+                  == p["persistence_bars"]).to_numpy(bool)
+    short_entry = (below.rolling(p["persistence_bars"], min_periods=p["persistence_bars"]).sum()
+                   == p["persistence_bars"]).to_numpy(bool)
+    long_exit = (cmf <= p["release_threshold"]).to_numpy(bool)
+    short_exit = (cmf >= -p["release_threshold"]).to_numpy(bool)
+    return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+
+
+def _check_cmf_pressure(p, err):
+    pressure, release = p.get("pressure_threshold"), p.get("release_threshold")
+    if isinstance(pressure, (int, float)) and not isinstance(pressure, bool) and not 0 < pressure <= 1:
+        err.append("'signals.pressure_threshold' must be > 0 and <= 1")
+    if isinstance(release, (int, float)) and not isinstance(release, bool) and not 0 <= release < 1:
+        err.append("'signals.release_threshold' must be >= 0 and < 1")
+    if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (pressure, release)) and release >= pressure:
+        err.append("'signals.release_threshold' must be below pressure_threshold")
+
 def choppiness_index(high, low, close, period):
     """Choppiness Index: log-scaled sum of true range relative to the rolling high-low span."""
     prev = close.shift(1)
@@ -453,6 +494,12 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "cmf_pressure_persistence": Family(
+        [Param("cmf_period", "int", 2, None, True, None),
+         Param("pressure_threshold", "float", 0, 1, True, None),
+         Param("release_threshold", "float", 0, 1, True, None),
+         Param("persistence_bars", "int", 1, None, True, None)],
+        _check_cmf_pressure, _cmf_pressure_raw),
     "adx_dmi_transition": Family(
         [Param("period", "int", 2, None, True, None),
          Param("adx_threshold", "float", 0, 100, True, None)],
