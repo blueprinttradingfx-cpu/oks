@@ -59,8 +59,8 @@ If VWAP research proceeds, use this single convention across all five instrument
 
 ## Pre-implementation checklist
 
-- [ ] Confirm every cached 15m file for all five instruments contains vol_base and vol_quote.
-- [ ] Inspect finite/non-negative values and confirm zero-base bars also have zero quote turnover.
+- [ ] Run `python tools/audit_vwap_data.py` locally to confirm every cached 15m file for all five instruments contains vol_base and vol_quote.
+- [ ] Review the audit output for finite/non-negative values, zero-volume pair consistency, and candle quote/base ratios within each candle's low/high.
 - [ ] Confirm all timestamps are UTC 15-minute boundaries and that the day anchor resets at 00:00 UTC.
 - [ ] Add deterministic tests for cumulative quote/base calculation, UTC reset, zero-volume bars, missing columns, non-finite/negative values, and inconsistent zero-volume pairs.
 - [ ] Write and review a separate frozen UTC-day anchored VWAP hypothesis contract before implementing any signal.
@@ -70,4 +70,4 @@ If VWAP research proceeds, use this single convention across all five instrument
 
 OKX API v5 documentation, Market Data GET /api/v5/market/history-candles, response fields vol, volCcy, volCcyQuote, ts, and confirm: https://www.okx.com/docs-v5/en/#rest-api-market-data-get-candlesticks-history
 
-Repository files inspected: okx_fetch.py, strategy_engine.py, tools/fresh_baseline.py, tools/out_of_time.py, and signals.py.
+Repository files inspected: okx_fetch.py, strategy_engine.py, tools/fresh_baseline.py, tools/out_of_time.py, and signals.py. A local cache checker is provided at tools/audit_vwap_data.py; it has not yet been run against the repository owner's local data directories.
