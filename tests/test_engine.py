@@ -445,10 +445,20 @@ def test_range_sweep_reversal_ignores_ambiguous_two_sided_sweep():
 
 
 def test_range_sweep_reversal_config_validation():
-    good = eng.validate_config(cfg(signals={"type": "range_sweep_reversal", "lookback": 96}))
+    # cfg() starts from the EMA BASE_CFG; remove its family-specific keys when
+    # validating a different signal family so the raw config matches a real YAML.
+    raw = cfg(signals={"type": "range_sweep_reversal", "lookback": 96})
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    good = eng.validate_config(raw)
     assert good["signals"]["type"] == "range_sweep_reversal"
+    assert good["signals"]["lookback"] == 96
+
+    invalid = cfg(signals={"type": "range_sweep_reversal", "lookback": 1})
+    invalid["signals"].pop("fast_ema", None)
+    invalid["signals"].pop("slow_ema", None)
     with pytest.raises(eng.ConfigError, match="lookback"):
-        eng.validate_config(cfg(signals={"type": "range_sweep_reversal", "lookback": 1}))
+        eng.validate_config(invalid)
 
 
 # ------------------------------------------------------ trend pullback family
