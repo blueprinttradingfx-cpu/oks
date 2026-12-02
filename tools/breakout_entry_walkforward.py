@@ -4,7 +4,7 @@
 The benchmark YAML is never modified. Entry lookback, exit lookback, higher-timeframe EMA
 pair and volume confirmation are selected on each training fold only. The profit lock stays
 fixed at the already-studied 4 ATR / 35% giveback setting; it is deliberately not retuned.
-All test folds are reported at base and 5bp fee + 5bp slippage assumptions.
+All selected and fixed-benchmark test folds are reported at base and 5bp fee + 5bp slippage assumptions.
 """
 from __future__ import annotations
 
@@ -138,7 +138,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         instrument, data_dir, train_days, test_days, step_days
     )
     picked_rows, test_rows = [], []
-    picked_equity, fixed_equity, base_equity, stress_equity = [], [], [], []
+    picked_equity, fixed_equity, base_equity, stress_equity, fixed_stress_equity = [], [], [], [], []
     fixed_spec = {"lookback": 96, "exit_lookback": 48, "htf_fast": 50,
                   "htf_slow": 200, "volume_mult": 0.0}
     fixed = next(item for item in candidates if item[0] == fixed_spec)
@@ -161,6 +161,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         chosen = run_window(cfg, df, raw, atr, b, c, funding)
         chosen_stress = run_window(cfg, df, raw, atr, b, c, funding, stress=True)
         fixed_result = run_window(fixed[1], df, fixed[2], atr, b, c, funding)
+        fixed_stress_result = run_window(fixed[1], df, fixed[2], atr, b, c, funding, stress=True)
         no_lock_cfg = copy.deepcopy(base)
         no_lock_cfg["signals"] = copy.deepcopy(fixed[1]["signals"])
         no_lock_cfg["exits"]["giveback_atr"] = None
@@ -174,6 +175,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
             ("fixed_benchmark_entry", fixed_result, fixed_equity),
             ("benchmark_no_lock", no_lock_result, base_equity),
             ("selected_stress_5bp_5bp", chosen_stress, stress_equity),
+            ("fixed_benchmark_stress_5bp_5bp", fixed_stress_result, fixed_stress_equity),
         ):
             m, _, eq = result
             paths.append(eq["equity"].to_numpy(float))
@@ -189,6 +191,7 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         ("fixed_benchmark_entry", fixed_equity),
         ("benchmark_no_lock", base_equity),
         ("selected_stress_5bp_5bp", stress_equity),
+        ("fixed_benchmark_stress_5bp_5bp", fixed_stress_equity),
     ):
         ret, dd = _compound_path(paths)
         rows = [r for r in test_rows if r["variant"] == label]
