@@ -965,3 +965,12 @@ Reviewed the latest pushed 160-row fresh-baseline artifact (32 strategy configur
 Mean base return -94.28%; mean stress return -98.15%; mean max drawdown -94.54%; 9,418 trades total. All five instruments were deeply negative at both cost levels and all profit factors were below 1. **Decision: `REJECTED_SCREEN`.** Retire this exact UTC-day VWAP cross-and-hold hypothesis. No anchor, hold-length, entry, exit, stop or filter tuning; no ticker-specific rescue or cosmetic VWAP variants.
 
 Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%). The losses are sufficiently severe that missing funding data does not change the screen decision. This is one historical interval, not independent forward validation. Preserve the baseline CSV unchanged. The pushed commit contains the baseline CSV, not a pytest log; this review did not execute pytest or trigger CI and does not independently verify the local test run.
+
+
+## Normalized Ease of Movement continuation v1 implemented (2026-12-03)
+
+Selected a distinct EOM hypothesis after retiring the VWAP acceptance screen. Frozen contract: `docs/strategy_research/normalized_eom_continuation_v1.md`. The formula uses normalized midpoint displacement × normalized candle range divided by relative OKX quote turnover; both the turnover reference and trigger magnitude use prior-only 96-bar medians. Entry occurs on a directional EOM threshold cross; exit occurs when EOM returns through zero. The shared engine applies the close-based 2×ATR(14) stop.
+
+Implemented `normalized_eom_continuation` in `signals.py`, added `strategies/normalized_eom_continuation_v1.yaml`, and added deterministic tests in `tests/test_engine.py` for arithmetic/warm-up, invalid market data, entry and zero-cross exit. The rule uses `vol_quote` only and fails closed on missing, non-finite or non-positive quote turnover. No alternate normalization, CMF/VWAP/ADX/CHOP/EMA filters, parameter sweeps or ticker-specific overrides are included.
+
+Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. Expected baseline size is 165 rows (33 strategy YAMLs × five instruments), assuming all runs complete. This is a forecast only: this editing session did not execute pytest or a backtest and did not trigger CI. Owner should pull main, run the targeted EOM tests and full test suite, then run the unchanged fresh baseline only if tests pass. Preserve all earlier artifacts.
