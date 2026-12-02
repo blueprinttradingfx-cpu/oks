@@ -503,3 +503,13 @@ actual record count with the collector's returned count, and verifies that every
 The manifest now records per-instrument snapshot counts. Each notional replay must produce exactly one row
 per captured snapshot or the study fails. Regression tests cover non-finite inputs and capture count/universe
 mismatches. These tests have not been executed in this editing session; no CI workflow was triggered.
+
+
+## Independent completed-study validator (2026-12-02)
+
+Added `tools/validate_orderbook_study.py` to independently check a completed study directory without network
+access or modifying its artifacts. It verifies risk-spec, capture, replay and summary SHA-256 hashes; parses
+the gzip JSONL capture; checks total and per-instrument snapshot coverage; reconciles every replay's row
+count and per-instrument coverage; validates the summary's complete instrument/notional group matrix; and
+rejects artifact paths that escape the study directory. Added fixture-based tests for a valid study, capture
+hash mismatch, replay row-count mismatch and path traversal. No test execution or CI run is claimed.
