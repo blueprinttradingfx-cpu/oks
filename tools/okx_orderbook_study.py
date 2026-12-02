@@ -41,7 +41,8 @@ def _sha256(path):
 
 def _percentile(values, percentile):
     """Nearest-rank percentile; returns None when no finite observations exist."""
-    ordered = sorted(float(value) for value in values\n                     if value is not None and math.isfinite(float(value)))
+    ordered = sorted(float(value) for value in values
+                     if value is not None and math.isfinite(float(value)))
     if not ordered:
         return None
     index = max(0, min(len(ordered) - 1, int((percentile / 100.0) * len(ordered) + 0.999999) - 1))
