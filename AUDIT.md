@@ -826,3 +826,20 @@ python tools/fresh_baseline.py
 ```
 
 Preserve all earlier CSV artifacts. If tests fail, fix the implementation before running the baseline. If volume is absent for an instrument, retain the explicit failure row rather than substituting a different volume field or excluding the instrument. No CI workflow was triggered.
+
+
+## Volume-climax exhaustion v1 baseline outcome (2026-12-02)
+
+The owner ran the unchanged fresh baseline locally and pushed `results/fresh_baseline_20261202T094852Z.csv`. It contains 140 rows (28 strategy YAML configurations × BTC, ETH, SOL, BNB and XRP); every row reports `status=ok`. The volume-climax strategy was evaluated on the same fixed interval (2026-03-02 inclusive to 2026-11-27 exclusive), with 60 calendar days of unscored warm-up and unchanged signal parameters.
+
+| Instrument | Base net | Max DD | Trades | Profit factor | Stress net |
+|---|---:|---:|---:|---:|---:|
+| BTC | +8.57% | -10.32% | 68 | 1.25 | +4.23% |
+| ETH | -3.69% | -14.38% | 49 | 0.89 | -6.47% |
+| SOL | +8.48% | -12.35% | 37 | 1.27 | +6.10% |
+| BNB | +6.11% | -14.16% | 53 | 1.22 | +2.79% |
+| XRP | -15.09% | -19.84% | 38 | 0.56 | -17.02% |
+
+**Decision: `MIXED_NOT_UNIVERSAL`.** Three of five instruments are positive at base costs and remain positive under stress; ETH and XRP are negative in both cases. Mean base return is +0.88%, while mean stressed return is -2.07%. This is not a universal strategy and does not qualify for `RETAIN_FOR_FURTHER_VALIDATION`. Do not remove XRP/ETH or tune the fixed rule to rescue them. Trade counts are modest (37–68 per asset), so estimates are also relatively sparse.
+
+Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%). The reported returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the CSV unchanged. This audit update reviewed committed artifacts only; it did not execute pytest or trigger CI.
