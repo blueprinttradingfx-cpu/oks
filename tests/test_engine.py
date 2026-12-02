@@ -719,3 +719,74 @@ def test_choppiness_expansion_config_rejects_boundary_threshold():
     raw["signals"].pop("slow_ema", None)
     with pytest.raises(eng.ConfigError, match="chop_threshold"):
         eng.validate_config(raw)
+
+
+# -------------------------------- ADX/DMI directional-strength transition
+
+def _adx_dmi_cfg():
+    raw = cfg(signals={
+        "type": "adx_dmi_transition",
+        "period": 2, "adx_threshold": 20.0,
+        "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    raw["exits"] = {"atr_period": 2, "stop_atr": 2.0}
+    return eng.validate_config(raw)
+
+
+def test_directional_movement_returns_ordered_dmi_and_defined_adx():
+    idx = pd.RangeIndex(8)
+    high = pd.Series([10, 11, 12, 13, 14, 15, 16, 17], index=idx, dtype=float)
+    low = pd.Series([9, 10, 11, 12, 13, 14, 15, 16], index=idx, dtype=float)
+    close = pd.Series([9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5], index=idx, dtype=float)
+    plus_di, minus_di, adx_values = sg.directional_movement(high, low, close, 2)
+    assert plus_di.iloc[-1] > minus_di.iloc[-1]
+    assert np.isnan(adx_values.iloc[1])
+    assert np.isfinite(adx_values.iloc[-1])
+    assert adx_values.iloc[-1] == pytest.approx(100.0)
+
+
+@pytest.mark.parametrize("plus,minus,want", [
+    ([10, 12, 14, 16, 18], [20, 18, 16, 14, 12], [0, 0, 1, 1, 1]),
+    ([20, 18, 16, 14, 12], [10, 12, 14, 16, 18], [0, 0, -1, -1, -1]),
+])
+def test_adx_dmi_enters_on_strength_transition_and_exits_when_leadership_fails(
+        monkeypatch, plus, minus, want):
+    idx = pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10, 10, 10, 10, 10],
+        "high": [11, 11, 12, 13, 12],
+        "low": [9, 9, 8, 7, 8],
+        "close": [10, 10, 11, 12, 10],
+    }, index=idx, dtype=float)
+    monkeypatch.setattr(sg, "directional_movement", lambda *args: (
+        pd.Series(plus, index=idx, dtype=float),
+        pd.Series(minus, index=idx, dtype=float),
+        pd.Series([10.0, 19.0, 21.0, 25.0, 24.0], index=idx),
+    ))
+    c = _adx_dmi_cfg()
+    got = sg.FAMILIES["adx_dmi_transition"].raw_target(
+        df, c["signals"], np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
+    assert got.tolist() == want
+
+
+def test_adx_dmi_requires_threshold_cross_and_validates_parameters(monkeypatch):
+    idx = pd.date_range("2026-01-01", periods=4, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10] * 4, "high": [11] * 4, "low": [9] * 4, "close": [10] * 4,
+    }, index=idx, dtype=float)
+    monkeypatch.setattr(sg, "directional_movement", lambda *args: (
+        pd.Series([30.0] * 4, index=idx), pd.Series([10.0] * 4, index=idx),
+        pd.Series([22.0, 23.0, 24.0, 25.0], index=idx),
+    ))
+    c = _adx_dmi_cfg()
+    got = sg.FAMILIES["adx_dmi_transition"].raw_target(
+        df, c["signals"], np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+    assert got.tolist() == [0, 0, 0, 0]
+
+    bad = cfg(signals={"type": "adx_dmi_transition", "period": 14, "adx_threshold": 0.0})
+    bad["signals"].pop("fast_ema", None)
+    bad["signals"].pop("slow_ema", None)
+    with pytest.raises(eng.ConfigError, match="adx_threshold"):
+        eng.validate_config(bad)
