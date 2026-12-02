@@ -301,6 +301,52 @@ def _volume_climax_raw(df, p, long_ok, short_ok):
 
 
 
+def daily_quote_base_vwap(index, vol_base, vol_quote):
+    """UTC-calendar-day VWAP from OKX base quantity and quote turnover candle aggregates."""
+    from strategy_engine import DataError
+    if not isinstance(index, pd.DatetimeIndex) or index.tz is None:
+        raise DataError("VWAP strategy requires a timezone-aware UTC candle index")
+    utc_index = index.tz_convert("UTC")
+    base = pd.Series(pd.to_numeric(vol_base, errors="coerce").to_numpy(float), index=index)
+    quote = pd.Series(pd.to_numeric(vol_quote, errors="coerce").to_numpy(float), index=index)
+    base_values, quote_values = base.to_numpy(float), quote.to_numpy(float)
+    if (not np.isfinite(base_values).all() or not np.isfinite(quote_values).all()
+            or (base_values < 0).any() or (quote_values < 0).any()):
+        raise DataError("VWAP volume fields vol_base and vol_quote must be finite and non-negative")
+    if ((base_values == 0) != (quote_values == 0)).any():
+        raise DataError("VWAP volume fields vol_base and vol_quote must both be zero or both be positive")
+    days = utc_index.normalize()
+    base_cum = base.groupby(days, sort=False).cumsum()
+    quote_cum = quote.groupby(days, sort=False).cumsum()
+    return quote_cum / base_cum.where(base_cum > 0)
+
+
+def _vwap_daily_acceptance_raw(df, p, long_ok, short_ok):
+    """Trade a same-UTC-day VWAP cross only after a second completed close holds beyond it."""
+    from strategy_engine import DataError
+    if "vol_base" not in df.columns or "vol_quote" not in df.columns:
+        raise DataError("VWAP strategy requires both 'vol_base' and 'vol_quote' columns")
+    if not isinstance(df.index, pd.DatetimeIndex) or df.index.tz is None:
+        raise DataError("VWAP strategy requires a timezone-aware UTC candle index")
+    utc_index = df.index.tz_convert("UTC")
+    vwap = daily_quote_base_vwap(df.index, df["vol_base"], df["vol_quote"])
+    close = df["close"]
+    days = utc_index.normalize()
+    same_day = (days == pd.Series(days, index=df.index).shift(1)) & (
+        days == pd.Series(days, index=df.index).shift(2))
+    crossed_up_and_held = ((close.shift(2) <= vwap.shift(2)) & (close.shift(1) > vwap.shift(1))
+                           & (close > vwap) & same_day)
+    crossed_down_and_held = ((close.shift(2) >= vwap.shift(2)) & (close.shift(1) < vwap.shift(1))
+                             & (close < vwap) & same_day)
+    day_end = (utc_index + pd.Timedelta(minutes=15)).normalize() != days
+    can_enter = ~day_end
+    long_entry = (crossed_up_and_held & can_enter).to_numpy(bool)
+    short_entry = (crossed_down_and_held & can_enter).to_numpy(bool)
+    long_exit = ((close <= vwap) | day_end).to_numpy(bool)
+    short_exit = ((close >= vwap) | day_end).to_numpy(bool)
+    return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+
+
 def chaikin_money_flow(high, low, close, volume, period):
     """Rolling Chaikin Money Flow; zero-range bars contribute zero money-flow volume."""
     span = (high - low).replace(0, np.nan)
@@ -494,6 +540,7 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "vwap_daily_acceptance": Family([], lambda p, err: None, _vwap_daily_acceptance_raw),
     "cmf_pressure_persistence": Family(
         [Param("cmf_period", "int", 2, None, True, None),
          Param("pressure_threshold", "float", 0, 1, True, None),
