@@ -603,13 +603,57 @@ This is an encouraging parameter-stability observation, not proof of a durable e
 strategy's existing 5bp fee + 5bp slippage stress result is +43.49% / -12.13% DD. BTC remains clearly
 better with the fixed benchmark in this sample. XRP remains unsuitable as a default sleeve.
 
-The original experiment only stressed the selected candidate, not the fixed benchmark. To make the
-comparison fair, `tools/breakout_entry_walkforward.py` now also runs and reports
-`fixed_benchmark_stress_5bp_5bp` with the same per-side fee and slippage assumptions. The updated
-stress comparison has **not yet been run**; regenerate the outputs before ranking SOL adaptive against
-the fixed benchmark on stressed costs.
+Matched-cost rerun completed in commit `429cb7e`. Both the selected candidate and fixed benchmark now receive
+an additional 5bp fee + 5bp slippage per side. Stressed stitched OOS results:
+- BTC selected +1.58% / -15.91% DD; fixed benchmark +40.59% / -14.17% DD.
+- SOL selected +43.49% / -12.13% DD; fixed benchmark +6.16% / -21.30% DD.
+- BNB selected +3.88% / -12.21% DD; fixed benchmark +7.25% / -15.46% DD.
+- XRP selected -17.04% / -34.79% DD; fixed benchmark -30.20% / -40.50% DD.
+The matched-cost comparison supports SOL adaptive as the leading adaptive research candidate and BTC fixed
+benchmark as the leading fixed candidate. It does not resolve incomplete funding coverage or the short,
+overlapping 2026 validation horizon.
 
 Data caveats remain material: SOL, BNB and XRP have no funding files; BTC funding coverage is incomplete.
 Funding costs are therefore not fully represented. The 2026 rolling folds overlap in their training data
 and cover only one year. Do not deploy based on these results; complete matched-cost rerun, strict funding
 coverage, unseen-period validation and paper trading first.
+
+
+## Matched-cost breakout optimization results (2026-12-02)
+
+Commit `429cb7e` adds all 28 fixed-benchmark stress fold results to the optimizer outputs. The result
+files now contain 140 test rows (four assets × seven folds × five variants). The stress assumptions
+are identical for selected and fixed configurations: 5bp fee and 5bp slippage per side, in addition
+to the base configuration's cost assumptions.
+
+Research ranking:
+1. SOL adaptive: +48.71% base / -11.62% stitched DD; +43.49% stressed / -12.13% DD; positive in 5/7 folds.
+2. BTC fixed benchmark: +46.76% base / -13.08% DD; +40.59% stressed / -14.17% DD; positive in 4/7 folds.
+3. BNB fixed benchmark has higher base and stressed returns than BNB adaptive, while adaptive has lower drawdown.
+4. XRP remains negative in both variants and is excluded from candidate portfolio recommendations.
+
+Do not select SOL solely from the headline compound return: its seven 30-day test folds cover one year,
+training windows overlap, there are only 60 selected trades, and no SOL funding cache exists. BTC
+funding coverage is incomplete. The stress case is a fixed cost bump, not a calibrated spread/impact
+model. No live or demo readiness follows from this study.
+
+## Next validation gate: untouched forward SOL holdout
+
+Freeze the SOL candidate without further parameter changes at lookback 120, exit lookback 72,
+higher-timeframe EMA 50/200, volume filter disabled, and the existing 4 ATR / 35% giveback exit.
+This is the modal configuration among SOL's eligible training-fold picks. Keep the BTC fixed
+benchmark as a separate comparator; do not blend or retune them using the forward period.
+
+The cached candles currently end at 2026-11-26. As of 2026-12-02, the new untouched period is too
+short for a meaningful 30-day test. After at least 30 complete days have accrued, fetch SOL 15m and
+1H candles for the holdout plus at least 60 days of warm-up using `okx_fetch.py`, then evaluate
+the frozen configuration on that period only. Fetch the available recent SOL funding history
+separately with `tools/okx_risk_data.py --kind funding`; explicitly disclose any part of the
+holdout that cannot be covered because the public history window is limited. Do not synthesize
+missing funding. Require gap-free candle data and exact warm-up/test boundaries.
+
+Acceptance criteria: positive net return after base costs and the matched 5bp+5bp stress,
+drawdown within the predeclared risk limit, no reliance on a single oversized trade, and
+trade-level review of fees/funding. Report the full period and monthly/weekly breakdown, but
+do not optimize settings on the holdout. If the holdout fails, keep the result and investigate
+the failure; do not roll the test window forward until it becomes profitable.
