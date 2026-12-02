@@ -948,3 +948,20 @@ The owner confirmed that the local VWAP cache audit passed for BTC, ETH, SOL, BN
 Added the frozen contract `docs/strategy_research/vwap_daily_acceptance_v1.md`, signal family `vwap_daily_acceptance` in `signals.py`, and config `strategies/vwap_daily_acceptance_v1.yaml`. VWAP uses daily cumulative OKX quote turnover divided by base quantity, resetting at 00:00 UTC. Entry requires a close crossing VWAP followed by a second completed close holding on the new side, all within the same UTC day. Exit is a close back through VWAP or a forced flatten at the UTC-day boundary; the shared engine applies the 2×ATR(14) close-based stop. Both volume columns are mandatory, finite and non-negative; zero-volume pairs must be consistent. The 00:00 UTC anchor is a research convention, not an exchange-defined session.
 
 Added deterministic tests for daily volume-weighted arithmetic and reset, invalid/missing volume, acceptance/reclaim, cross-day suppression, UTC-day flattening and ATR warm-up. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. Expected baseline size is 160 rows (32 configurations × five assets), assuming all runs complete. This editing session did not execute pytest or a backtest and did not trigger CI. Owner should pull main and run the targeted tests, then the full test suite; only after tests pass should the fixed fresh baseline be run. Preserve previous artifacts and do not tune the hypothesis.
+
+
+## UTC-day anchored VWAP acceptance v1 — screened and rejected (2026-12-03)
+
+Reviewed the latest pushed 160-row fresh-baseline artifact (32 strategy configurations × five instruments); all rows report `status=ok`. The common interval was 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 unscored calendar days of warm-up.
+
+| Instrument | Base return | Stress return | Max drawdown | Trades | Profit factor |
+|---|---:|---:|---:|---:|---:|
+| BTC | -93.70% | -97.96% | -93.95% | 1,874 | 0.522 |
+| ETH | -93.19% | -97.90% | -93.25% | 1,955 | 0.614 |
+| SOL | -96.62% | -98.93% | -96.95% | 1,909 | 0.511 |
+| BNB | -92.69% | -97.48% | -92.98% | 1,775 | 0.473 |
+| XRP | -95.18% | -98.47% | -95.59% | 1,905 | 0.502 |
+
+Mean base return -94.28%; mean stress return -98.15%; mean max drawdown -94.54%; 9,418 trades total. All five instruments were deeply negative at both cost levels and all profit factors were below 1. **Decision: `REJECTED_SCREEN`.** Retire this exact UTC-day VWAP cross-and-hold hypothesis. No anchor, hold-length, entry, exit, stop or filter tuning; no ticker-specific rescue or cosmetic VWAP variants.
+
+Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%). The losses are sufficiently severe that missing funding data does not change the screen decision. This is one historical interval, not independent forward validation. Preserve the baseline CSV unchanged. The pushed commit contains the baseline CSV, not a pytest log; this review did not execute pytest or trigger CI and does not independently verify the local test run.
