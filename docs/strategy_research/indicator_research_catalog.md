@@ -92,4 +92,9 @@ The frozen UTC-day VWAP acceptance strategy produced deeply negative base and st
 
 ## Next candidate: normalized Ease of Movement continuation (2026-12-03)
 
-The next candidate is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It measures normalized midpoint displacement and candle range relative to current quote turnover, with prior rolling medians used for scale normalization and trigger magnitude. This differs from CMF's close-location-weighted volume pressure. The candidate is **HYPOTHESIS_FROZEN**, not implemented or baseline-ready. Review the formula and data contract before coding; do not introduce alternative formulas or parameter variants.
+The next candidate is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It measures normalized midpoint displacement and candle range relative to current quote turnover, with prior rolling medians used for scale normalization and trigger magnitude. This differs from CMF's close-location-weighted volume pressure. The candidate is **IMPLEMENTED — AWAITING LOCAL TESTS**. The signal family, YAML and deterministic tests are committed; after local tests pass, run the unchanged baseline (expected 165 rows). Do not introduce alternative formulas or parameter variants.
+
+
+## Normalized EOM continuation implementation (2026-12-03)
+
+The frozen normalized EOM contract is implemented in `signals.py`, registered as `strategies/normalized_eom_continuation_v1.yaml`, and covered by deterministic tests in `tests/test_engine.py`. It uses quote turnover only, a 96-bar prior median turnover reference, a 96-bar prior median absolute EOM trigger, zero-cross exit and the shared 2×ATR(14) stop. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. The next baseline is expected to contain 165 rows (33 YAML configurations × five assets), assuming every run completes. This is a forecast, not a claim that tests or backtests have run. Do not trigger CI.
