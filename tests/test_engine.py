@@ -1020,3 +1020,23 @@ def test_normalized_eom_entry_and_zero_cross_exit(monkeypatch):
     got = sg._normalized_eom_continuation_raw(
         df, {}, np.ones(6, dtype=bool), np.ones(6, dtype=bool))
     assert got.tolist() == [0, 0, 0, 1, 1, 0]
+
+def test_normalized_eom_short_entry_and_zero_cross_exit(monkeypatch):
+    eom = pd.Series([-0.1, -0.1, -0.1, -0.5, -0.2, 0.0])
+    trigger = pd.Series([0.2, 0.2, 0.2, 0.3, 0.3, 0.3])
+    monkeypatch.setattr(sg, "normalized_ease_of_movement", lambda *args, **kwargs: (eom, trigger))
+    monkeypatch.setattr(sg, "atr", lambda *args, **kwargs: pd.Series(np.ones(6)))
+    df = pd.DataFrame({"open": [100.0] * 6, "high": [101.0] * 6,
+                       "low": [99.0] * 6, "close": [100.0] * 6,
+                       "vol_quote": [100.0] * 6})
+    got = sg._normalized_eom_continuation_raw(
+        df, {}, np.ones(6, dtype=bool), np.ones(6, dtype=bool))
+    assert got.tolist() == [0, 0, 0, -1, -1, 0]
+
+
+def test_normalized_eom_requires_quote_turnover_column():
+    df = pd.DataFrame({"open": [100.0] * 3, "high": [101.0] * 3,
+                       "low": [99.0] * 3, "close": [100.0] * 3})
+    with pytest.raises(eng.DataError, match="vol_quote"):
+        sg._normalized_eom_continuation_raw(
+            df, {}, np.ones(3, dtype=bool), np.ones(3, dtype=bool))
