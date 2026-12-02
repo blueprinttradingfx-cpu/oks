@@ -127,10 +127,24 @@ The broader result table reinforces that most existing families remain weak. `br
 Funding remains materially incomplete: BTC coverage is 34.28%; ETH/SOL/BNB/XRP are 0%. Treat all reported returns as not fully funding-adjusted, potentially optimistic. This is one historical screen, not independent forward validation. Preserve the 135-row CSV unchanged. The repository review did not run pytest or trigger CI.
 
 
-## Next registered hypothesis: volume-climax exhaustion reversal v1
+## Volume-climax exhaustion reversal v1 — screened; not universal (2026-12-02)
 
-| Strategy | Rules | Status | Anti-overfitting constraints |
+| Strategy | Rules | Status | Screen result |
 |---|---|---|---|
-| `volume_climax_exhaustion_v1` | Relative volume >= 3.0 and true range >= 2.0 ATR(96); close in outer 20% of candle; require an opposite-colour next-bar confirmation beyond the climax midpoint; enter next open; frozen climax-extreme stop and 2R target | **PENDING_BASELINE** | One fixed OHLCV rule set across BTC, ETH, SOL, BNB and XRP; 96-bar references; no HTF gate, ticker override, optimization, or delayed confirmation |
+| `volume_climax_exhaustion_v1` | Relative volume >= 3.0 and true range >= 2.0 ATR(96); close in outer 20% of candle; one opposite-colour next-bar confirmation beyond the climax midpoint; next-open entry; frozen climax-extreme stop and 2R target | **MIXED_NOT_UNIVERSAL** | Positive on BTC, SOL and BNB at base costs; negative on ETH and XRP. Stress results retain the same three winners but the five-asset mean turns negative. No ticker-specific rescue. |
 
-This is a volume/price-event exhaustion hypothesis, distinct from the registered EMA, Donchian, Bollinger/RSI, trend-pullback and prior-range sweep families. It requires real volume data; missing volume must cause an explicit failure, never a silent fallback. The full frozen contract is in `docs/strategy_research/volume_climax_exhaustion_v1.md`. The hypothesis is not yet implemented or backtested.
+The owner ran the frozen 28-configuration baseline and pushed `results/fresh_baseline_20261202T094852Z.csv`. It contains 140 rows (28 configurations × BTC, ETH, SOL, BNB and XRP); all 140 report `status=ok`. The evaluation interval, warm-up, costs and execution assumptions match the common baseline protocol. No strategy parameters were changed after inspection.
+
+| Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | +8.57% | -10.32% | 68 | 1.25 | +4.23% |
+| ETH | -3.69% | -14.38% | 49 | 0.89 | -6.47% |
+| SOL | +8.48% | -12.35% | 37 | 1.27 | +6.10% |
+| BNB | +6.11% | -14.16% | 53 | 1.22 | +2.79% |
+| XRP | -15.09% | -19.84% | 38 | 0.56 | -17.02% |
+
+Mean base return is +0.88%; mean stressed return is -2.07%. Only three of five instruments are positive in both cases. The result is materially better than the previously rejected hypotheses on several instruments, but it fails the universal rule and is not promoted to `RETAIN_FOR_FURTHER_VALIDATION`. XRP is a meaningful loss, not an outlier to remove; ETH is also negative. The low trade counts (37–68 per instrument) make the screen relatively sparse.
+
+Keep the exact hypothesis retired from tuning: do not adjust volume/ATR thresholds, close-location boundaries, confirmation timing, target, or stop to rescue ETH/XRP. A later materially different idea may be considered, but not a cosmetic variant of this same event/confirmation rule.
+
+The frozen hypothesis contract remains in `docs/strategy_research/volume_climax_exhaustion_v1.md`. Funding coverage is still incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so returns are not fully funding-adjusted. This is one historical interval, not independent forward validation. Preserve the 140-row CSV unchanged. The repository review inspected committed results only; it did not execute pytest or trigger CI.
