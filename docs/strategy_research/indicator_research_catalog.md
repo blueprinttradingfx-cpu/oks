@@ -60,4 +60,4 @@ Only then implement one candidate at a time, add deterministic regression tests,
 
 ## Candidate status update (2026-12-02)
 
-The first priority candidate, Choppiness-to-volatility expansion, has now been frozen and registered separately as `choppiness_volatility_expansion_v1`. It is **PENDING_BASELINE**, not a result or recommendation. The next unregistered indicator hypothesis in the queue is ADX/DMI directional-strength transition. Do not implement another candidate until this one has a recorded five-asset screen.
+The first priority candidate, Choppiness-to-volatility expansion, has completed its five-asset screen and is **REJECTED_SCREEN**. The exact hypothesis is retired from tuning and cosmetic variants. The next unregistered indicator hypothesis in the queue is ADX/DMI directional-strength transition. It may now be specified as a separate falsifiable hypothesis, with the same fixed five-asset and no-optimization rules.
