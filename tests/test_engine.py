@@ -663,12 +663,12 @@ def test_choppiness_index_matches_log_scaled_true_range_ratio():
     assert got.iloc[1] == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("side,closes,want", [
-    (1, [10, 10, 11, 12, 11], [0, 0, 1, 1, 0]),
-    (-1, [10, 10, 9, 8, 9], [0, 0, -1, -1, 0]),
+@pytest.mark.parametrize("closes,want", [
+    ([10, 10, 11, 12, 11], [0, 0, 1, 1, 0]),
+    ([10, 10, 9, 8, 9], [0, 0, -1, -1, 0]),
 ])
 def test_choppiness_expansion_enters_on_regime_cross_and_exits_when_chop_returns(
-        monkeypatch, side, closes, want):
+        monkeypatch, closes, want):
     idx = pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC")
     df = pd.DataFrame({
         "open": [10, 10, 10, 10, 10],
@@ -686,18 +686,21 @@ def test_choppiness_expansion_enters_on_regime_cross_and_exits_when_chop_returns
     assert got.tolist() == want
 
 
-def test_choppiness_expansion_requires_direction_and_atr_expansion(monkeypatch):
+@pytest.mark.parametrize("closes,atr_values", [
+    ([10, 10, 11, 12, 12], [1.0, 1.0, 1.0, 1.0, 1.0]),  # directional candle, no expansion
+    ([10, 10, 10, 10, 10], [1.0, 1.0, 2.0, 2.0, 2.0]),  # expansion, but no candle direction
+])
+def test_choppiness_expansion_requires_both_direction_and_atr_expansion(monkeypatch, closes, atr_values):
     idx = pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC")
     df = pd.DataFrame({
         "open": [10, 10, 10, 10, 10],
         "high": [11, 11, 11, 11, 11],
         "low": [9, 9, 9, 9, 9],
-        "close": [10, 10, 10, 10, 10],
+        "close": closes,
     }, index=idx, dtype=float)
     monkeypatch.setattr(sg, "choppiness_index", lambda *args: pd.Series(
         [70.0, 65.0, 60.0, 55.0, 55.0], index=idx))
-    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series(
-        [1.0, 1.0, 1.0, 1.0, 1.0], index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series(atr_values, index=idx))
     cfg_ok = _choppiness_cfg()
     got = sg.FAMILIES["choppiness_volatility_expansion"].raw_target(
         df, cfg_ok["signals"], np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
