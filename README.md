@@ -225,7 +225,16 @@ python tools/okx_orderbook_study.py --seconds 3600
 
 The default run takes about one hour plus metadata/replay time. For a short connectivity smoke test, use
 `--seconds 60`; do not treat a short sample as a representative liquidity study. Output is written under
-`data/orderbook/studies/<UTC timestamp>/`. The runner reconciles the collector's reported total against
+`data/orderbook/studies/<UTC timestamp>/`.
+
+Independently verify a completed study (file hashes, raw capture counts and instrument coverage, replay row
+counts, and summary groups) with:
+
+```bash
+python tools/validate_orderbook_study.py data/orderbook/studies/<UTC timestamp>
+```
+
+The validator is read-only and does not contact OKX or modify study artifacts. The runner reconciles the collector's reported total against
 actual JSONL records, records per-instrument snapshot counts in the manifest, rejects unexpected or missing
 instruments, and checks every replay row count against the capture total. Any mismatch fails the study rather
 than silently producing an incomplete cross-asset comparison.
