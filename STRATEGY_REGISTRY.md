@@ -74,6 +74,21 @@ The baseline protocol remains:
 - No optimization, per-asset override, performance-based asset exclusion or cherry-picked dates.
 
 
+## Next registered hypothesis: trend pullback continuation v1
+
+| Strategy | Rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `trend_pullback_v1` | 15m EMA(20/50) local trend; 1H EMA(50/200) regime; enter only on a close reclaim of EMA20 after a pullback; exit on close crossing EMA50 or higher-timeframe regime invalidation; next-bar-open execution | **PENDING_BASELINE** | One fixed YAML for BTC, ETH, SOL, BNB and XRP; no parameter sweep, volume/volatility filter, profit lock, time stop, per-ticker override or performance-based asset exclusion |
+
+This is a different entry hypothesis from EMA crossover (pullback reclaim rather than holding a fast/slow EMA state) and from Donchian breakout (no new high/low trigger). It is not assumed to have an edge. The first clean baseline CSV predates this strategy and therefore does not score it.
+
+After the implementation is tested locally, rerun the full unchanged baseline command:
+
+    python -m pytest -q tests/test_engine.py
+    python tools/fresh_baseline.py
+
+The next baseline should contain 130 rows (26 strategy YAMLs × five instruments) if every run completes. Keep the original 125-row artifact unchanged. Classify trend_pullback_v1 only after reviewing all five asset rows and the same base/stress costs. Do not tune or rerun with modified parameters to improve its result.
+
 ## New strategy admission rule
 
 A new strategy must express a materially different market hypothesis—not just a new parameterization of a registered weak family. It must use the same rules across all eligible instruments. Its hypothesis, rules, evaluation period, universe and cost assumptions must be documented before results are inspected.
