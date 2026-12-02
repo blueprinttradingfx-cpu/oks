@@ -37,7 +37,7 @@ These classifications are provisional historical labels. The clean baseline will
 The first clean cross-asset baseline is **PENDING** until the baseline runner has been run locally and its CSV reviewed.
 
 Baseline protocol:
-- Every YAML in the registered strategy directories.
+- Every YAML file recursively under `strategies/`, including original starters, no-flat starters, signal-family variants and giveback variants.
 - BTC, ETH, SOL, BNB and XRP datasets, with one fixed shared test interval: 2026-03-02 inclusive to 2026-11-27 exclusive.
 - 60 calendar days of indicator warm-up; warm-up is not scored.
 - Signal-family parameters remain unchanged. All strategies use the same $10,000 starting equity, 100% equity allocation, 1x leverage, long/short execution mode as authored, no funding-time forced flat, cached funding when available with zero fallback, and the same 5 bp fee + 2 bp slippage per side for base plus 5 bp + 5 bp per side for stress. Margin proxies are disabled because the baseline is unlevered.
