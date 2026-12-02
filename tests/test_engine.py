@@ -647,9 +647,11 @@ def _choppiness_cfg():
         "chop_period": 2, "chop_threshold": 61.8,
         "atr_period": 2, "atr_baseline_period": 2,
         "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
-    }, exits={"atr_period": 2, "stop_atr": 2.0})
+    })
     raw["signals"].pop("fast_ema", None)
     raw["signals"].pop("slow_ema", None)
+    # BASE_CFG intentionally omits optional engine sections; add exits explicitly.
+    raw["exits"] = {"atr_period": 2, "stop_atr": 2.0}
     return eng.validate_config(raw)
 
 
