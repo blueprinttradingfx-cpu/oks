@@ -865,3 +865,23 @@ Registered and implemented the first indicator-led hypothesis from the expanded 
 The rule is a 15m CHOP(96) down-cross through 61.8 while ATR(14) is above the preceding 96-bar mean ATR(14). The expansion candle body determines long/short direction. The position remains open while CHOP is below 61.8 and exits when CHOP returns to or above the threshold; the common engine applies a close-based 2×ATR(14) protective stop. No channel boundary, HTF alignment, volume filter, ticker override or parameter sweep is used.
 
 Deterministic tests cover the CHOP formula, long/short state transitions, exit on return to choppy conditions, rejection of non-directional/non-expansion entries, and threshold validation. The new YAML raises the expected clean-baseline size to 145 rows (29 configurations × five assets), assuming all runs complete. This is a forecast only: tests and backtests have not been run in this repository-editing session. Run locally with `python -m pytest -q tests/test_engine.py` followed by `python tools/fresh_baseline.py`. Preserve all prior CSVs. No CI was triggered.
+
+
+## Choppiness-to-volatility expansion v1 baseline outcome (2026-12-02)
+
+The owner ran the unchanged 29-configuration baseline locally and pushed `results/fresh_baseline_20261202T171146Z.csv`. It contains 145 rows (29 strategy YAML configurations × BTC, ETH, SOL, BNB and XRP), and all rows report `status=ok`. The interval, 60-day unscored warm-up, execution assumptions and base/stress costs match the frozen baseline protocol.
+
+| Instrument | Base net | Max DD | Trades | Profit factor | Stress net |
+|---|---:|---:|---:|---:|---:|
+| BTC | -0.73% | -6.16% | 5 | 0.82 | -1.03% |
+| ETH | -12.70% | -12.70% | 10 | 0.01 | -13.23% |
+| SOL | -10.83% | -20.16% | 12 | 0.26 | -11.47% |
+| BNB | -4.43% | -6.40% | 5 | undefined | -4.72% |
+| XRP | -0.005% | -18.38% | 25 | 1.00 | -1.49% |
+
+**Decision: `REJECTED_SCREEN`.** All five instruments are non-positive at base costs and negative under stress. Mean base return is -5.74%; mean stressed return is -6.39%; mean max drawdown is -12.76%. XRP is nearly flat before costs but remains slightly negative. Trade counts are sparse (5–25), so the screen has limited statistical power; this is a reason for caution in interpretation, not permission to optimize or rerun cosmetic variants.
+
+The exact CHOP(96) 61.8 regime down-cross with ATR(14) expansion, candle-body direction and CHOP regime exit is retired. Do not tune thresholds, periods, stop distance, direction or add filters to rescue it. The next candidate must be a materially different indicator hypothesis.
+
+Funding coverage remains BTC 34.28% and 0% for ETH/SOL/BNB/XRP. These returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. The 145-row artifact is preserved unchanged. This review inspected committed results only; no pytest execution or CI workflow is claimed.
+
