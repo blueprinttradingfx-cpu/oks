@@ -748,8 +748,8 @@ def test_directional_movement_returns_ordered_dmi_and_defined_adx():
 
 
 @pytest.mark.parametrize("plus,minus,want", [
-    ([10, 12, 14, 16, 18], [20, 18, 16, 14, 12], [0, 0, 1, 1, 1]),
-    ([20, 18, 16, 14, 12], [10, 12, 14, 16, 18], [0, 0, -1, -1, -1]),
+    ([10, 12, 18, 18, 12], [20, 18, 12, 10, 18], [0, 0, 1, 1, 0]),
+    ([20, 18, 12, 10, 18], [10, 12, 18, 18, 12], [0, 0, -1, -1, 0]),
 ])
 def test_adx_dmi_enters_on_strength_transition_and_exits_when_leadership_fails(
         monkeypatch, plus, minus, want):
