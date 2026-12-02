@@ -5,6 +5,7 @@ import csv
 import gzip
 import hashlib
 import json
+import math
 from pathlib import Path
 
 
@@ -57,8 +58,15 @@ def validate_study(study_dir):
     if isinstance(snapshot_count, bool) or not isinstance(snapshot_count, int) or snapshot_count <= 0:
         raise StudyValidationError("manifest snapshot_count must be a positive integer")
 
+    risk_spec_instruments = set()
     for spec in manifest.get("risk_specs", []):
-        _check_hash(root, spec["path"], spec["sha256"], f"risk spec {spec.get('instrument')}")
+        instrument = spec.get("instrument")
+        if instrument not in instruments or instrument in risk_spec_instruments:
+            raise StudyValidationError(f"unexpected or duplicate risk spec instrument: {instrument!r}")
+        _check_hash(root, spec["path"], spec["sha256"], f"risk spec {instrument}")
+        risk_spec_instruments.add(instrument)
+    if risk_spec_instruments != instruments:
+        raise StudyValidationError("risk specs do not cover every selected instrument")
 
     capture = _check_hash(
         root, manifest["capture_path"], manifest["capture_sha256"], "raw capture"
@@ -95,14 +103,16 @@ def validate_study(study_dir):
         raise StudyValidationError("manifest per-instrument snapshot counts do not match raw capture")
 
     notionals = [float(value) for value in manifest.get("notionals_usdt", [])]
-    if not notionals:
-        raise StudyValidationError("manifest contains no target notionals")
+    if not notionals or any(not math.isfinite(value) or value <= 0 for value in notionals):
+        raise StudyValidationError("manifest notionals must be finite positive numbers")
+    if len(set(notionals)) != len(notionals):
+        raise StudyValidationError("manifest contains duplicate target notionals")
     replay_groups = set()
     replay_checks = []
     for replay in manifest.get("replay_files", []):
         target = float(replay["target_notional_usdt"])
-        if target not in notionals:
-            raise StudyValidationError(f"unexpected replay notional: {target}")
+        if target not in notionals or target in replay_groups:
+            raise StudyValidationError(f"unexpected or duplicate replay notional: {target}")
         path = _check_hash(root, replay["path"], replay["sha256"], f"{target:g} USDT replay")
         with path.open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
