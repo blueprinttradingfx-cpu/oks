@@ -244,6 +244,71 @@ def _range_sweep_raw(df, p, long_ok, short_ok):
     return out
 
 
+def _volume_climax_raw(df, p, long_ok, short_ok):
+    """Trade a high-volume, wide-range climax only after a one-bar reversal confirmation.
+
+    A bearish climax followed by a bullish close above its midpoint is a long setup;
+    the bullish mirror is a short setup. Stop and 2R target are frozen at confirmation.
+    """
+    if VOLUME_COL not in df.columns:
+        from strategy_engine import DataError
+        raise DataError(f"volume-climax strategy needs volume column '{VOLUME_COL}'")
+    high, low, close, op = df["high"], df["low"], df["close"], df["open"]
+    tr = pd.concat([high - low, (high - close.shift(1)).abs(),
+                    (low - close.shift(1)).abs()], axis=1).max(axis=1)
+    av = atr(high, low, close, p["atr_period"])
+    vr = volume_ratio(df[VOLUME_COL], p["volume_window"])
+    span = (high - low).replace(0, np.nan)
+    loc = (close - low) / span
+    event = ((vr >= p["volume_mult"]) & (tr >= p["range_atr_mult"] * av)
+             & span.notna()).to_numpy(bool)
+
+    n = len(df)
+    out = np.zeros(n, dtype=int)
+    cur, stop, target = 0, np.nan, np.nan
+    pending = None
+    for i in range(n):
+        c = float(close.iloc[i])
+        if cur == 1 and (c <= stop or c >= target):
+            cur, stop, target = 0, np.nan, np.nan
+        elif cur == -1 and (c >= stop or c <= target):
+            cur, stop, target = 0, np.nan, np.nan
+
+        if pending is not None:
+            side, event_mid, event_extreme = pending
+            if side == 1:
+                confirmed = (op.iloc[i] < c and c > event_mid and long_ok[i])
+                risk = c - event_extreme
+                if cur == 0 and confirmed and risk > 0:
+                    cur, stop, target = 1, event_extreme, c + p["reward_r"] * risk
+            else:
+                confirmed = (op.iloc[i] > c and c < event_mid and short_ok[i])
+                risk = event_extreme - c
+                if cur == 0 and confirmed and risk > 0:
+                    cur, stop, target = -1, event_extreme, c - p["reward_r"] * risk
+            pending = None
+
+        if cur == 0 and pending is None and event[i]:
+            location = loc.iloc[i]
+            midpoint = (float(high.iloc[i]) + float(low.iloc[i])) / 2.0
+            if location <= p["close_extreme_fraction"]:
+                pending = (1, midpoint, float(low.iloc[i]))
+            elif location >= 1.0 - p["close_extreme_fraction"]:
+                pending = (-1, midpoint, float(high.iloc[i]))
+        out[i] = cur
+    return out
+
+
+def _check_volume_climax(p, err):
+    for key in ("volume_mult", "range_atr_mult", "reward_r"):
+        value = p.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value <= 0:
+            err.append(f"'signals.{key}' must be > 0")
+    fraction = p.get("close_extreme_fraction")
+    if isinstance(fraction, (int, float)) and not isinstance(fraction, bool) and not 0 < fraction <= 0.5:
+        err.append("'signals.close_extreme_fraction' must be > 0 and <= 0.5")
+
+
 def _check_range_sweep(p, err):
     lookback = p.get("lookback")
     if isinstance(lookback, int) and not isinstance(lookback, bool) and lookback < 2:
@@ -303,6 +368,14 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "volume_climax_exhaustion": Family(
+        [Param("volume_window", "int", 1, None, True, None),
+         Param("volume_mult", "float", 0, None, True, None),
+         Param("atr_period", "int", 1, None, True, None),
+         Param("range_atr_mult", "float", 0, None, True, None),
+         Param("close_extreme_fraction", "float", 0, 0.5, True, None),
+         Param("reward_r", "float", 0, None, True, None)],
+        _check_volume_climax, _volume_climax_raw),
     "range_sweep_reversal": Family(
         [Param("lookback", "int", 2, None, True, None)],
         _check_range_sweep, _range_sweep_raw),
