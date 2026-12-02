@@ -405,16 +405,16 @@ def test_require_alignment_false_lets_ltf_trend_trade_against_htf_bias():
 
 def test_trend_pullback_family_uses_reclaim_entries_and_slow_ema_exits():
     """Hand-traced 2/3 EMA example: pullback reclaim enters; slow-EMA cross exits."""
-    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 11.0, 10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
+    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 12.0, 10.0, 11.0, 10.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
     df = pd.DataFrame({"close": closes})
     p = {"fast_ema": 2, "slow_ema": 3}
     ok = np.ones(len(df), dtype=bool)
     got = eng.sg._trend_pullback_raw(df, p, ok, ok)
-    assert got.tolist() == [0, 0, 0, 1, 1, 0, -1, 1, 1, 1, 1, 0, 0, 0]
+    assert got.tolist() == [0, 0, 0, 1, 1, 1, -1, 0, -1, 1, 1, 1, 0, 1, 1]
 
 
 def test_trend_pullback_higher_timeframe_gate_blocks_and_closes_positions():
-    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 11.0, 10.0, 11.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
+    closes = [10.0, 10.0, 10.0, 11.0, 12.0, 12.0, 10.0, 11.0, 10.0, 12.0, 13.0, 12.0, 11.0, 12.0, 13.0]
     df = pd.DataFrame({"close": closes})
     p = {"fast_ema": 2, "slow_ema": 3}
     long_ok = np.ones(len(df), dtype=bool)
