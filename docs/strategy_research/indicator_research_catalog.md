@@ -1,0 +1,58 @@
+# Indicator research catalog
+
+## Purpose
+
+Expand strategy research beyond the indicator families already tested, while preventing cosmetic re-creations of failed hypotheses. This catalog is an idea-screening document, not a claim that any indicator has predictive value. No strategy in this document is approved or baseline-pending until its exact rules, data requirements, and decision contract are separately frozen.
+
+All eventual candidates must use identical rules and parameters on BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWAP and XRP-USDT-SWAP. No ticker-specific overrides, parameter sweeps, asset exclusions, date selection or result-driven tuning.
+
+## Existing research to avoid duplicating
+
+The registry already records research on:
+- EMA crossover/alignment trend systems.
+- Donchian channel breakouts.
+- Bollinger deviation + RSI extreme mean reversion.
+- Return-threshold and volume momentum.
+- ATR stop/trailing overlays and profit-lock/giveback overlays.
+- Trend pullback continuation.
+- Failed prior-range sweep reversal.
+- Volume-climax exhaustion reversal.
+
+A new indicator name does not make an old hypothesis new. Stochastic, Williams %R or CCI oversold/overbought entries with a mean target would substantially duplicate the RSI mean-reversion family. A Keltner or Aroon channel breakout that simply replaces Donchian boundaries would be a breakout variant, not a distinct hypothesis.
+
+## Candidate indicator families
+
+| Indicator | Core measurement | Distinct behaviour worth testing | Main duplication / failure risk |
+|---|---|---|---|
+| ADX + DMI | Trend strength and positive/negative directional movement | A directional regime transition: DI dominance becomes persistent as ADX rises from a weak-trend state | Can collapse into another trend-following crossover; avoid EMA confirmation and generic channel breakouts |
+| Choppiness Index | Directional efficiency versus aggregate true range | Transition from congestion to directional movement, with the state transition itself defined before entry | A generic low-choppiness breakout is still a breakout unless the compression state and release are central |
+| Keltner width / ATR compression | ATR-normalized channel width | Volatility contraction followed by expansion, testing expansion timing rather than a simple price-band breakout | Avoid merely swapping Bollinger bands for Keltner bands |
+| Aroon | Time elapsed since rolling high/low | Change in directional persistence / leadership, rather than price crossing a channel | Can become a Donchian breakout proxy if entry requires a new high/low |
+| Chaikin Money Flow (CMF) | Close location weighted by volume | Persistent accumulation/distribution pressure and whether it leads or diverges from price | Related to volume momentum; avoid adding it as a decorative filter to an existing strategy |
+| Money Flow Index (MFI) | RSI-like oscillator incorporating volume | Volume-weighted momentum failure or pressure shift | Overbought/oversold reversal is too close to the rejected RSI mean-reversion family |
+| Rate of Change (ROC) | Percentage price velocity | Acceleration/deceleration or momentum regime transition | Simple threshold momentum is already weak; a different state hypothesis is required |
+| VWAP deviation / reclaim | Price relative to volume-weighted average price | Acceptance/rejection around a session VWAP or a defined rolling VWAP | Mean-reversion-to-average overlaps old mean reversion; session boundaries and timezone handling need explicit specification |
+| Ease of Movement (EOM) | Price movement relative to volume | Whether price advances with little volume resistance or stalls despite volume | Volume data quality and scaling across instruments |
+| Ulcer Index | Depth and persistence of downside drawdowns | Volatility/risk regime transitions, potentially as a position-state filter | Risk overlay alone may not create an independent entry edge |
+
+## Recommended research order
+
+1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
+2. **ADX/DMI directional transition** — test whether directional pressure becomes persistent when trend strength transitions from weak to strong. Use DI direction and ADX state only; no EMA gate or channel breakout.
+3. **CMF pressure persistence** — test whether sustained volume-weighted accumulation/distribution predicts subsequent directional return. Use a fixed persistence rule, not an optimized threshold or a collection of confirming indicators.
+4. **VWAP acceptance/rejection** — consider only after the data model explicitly defines session boundaries, UTC handling, and volume validity across all five perpetual instruments.
+
+Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
+
+## Required contract before implementation
+
+For each selected candidate, write a separate hypothesis document before coding:
+- Economic/market behaviour being tested.
+- Exact indicator formula and warm-up requirements.
+- Frozen timeframe, parameters, entry, exit and execution timing.
+- Required columns and explicit missing-data behaviour.
+- Identical five-instrument universe and fixed baseline interval.
+- Base and stress costs, funding coverage reporting.
+- A rejection rule and explicit anti-overfitting constraints.
+
+Only then implement one candidate at a time, add deterministic regression tests, and run the same full baseline. A positive historical screen is not approval: require funding completeness, a later untouched forward interval and paper validation. Preserve every artifact unchanged.
