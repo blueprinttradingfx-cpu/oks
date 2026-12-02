@@ -492,3 +492,14 @@ and full-fill rate. Slippage excludes fees, funding, latency and market impact. 
 top-five only and descriptive. The script has deterministic unit coverage for grouping and summary metrics.
 No live collection was run from this repository-editing session, no result is claimed, and no Actions workflow
 was triggered. The supplied 281-pass report predates these additions; the new tests remain unexecuted here.
+
+
+## Order-book study integrity hardening (2026-12-02)
+
+Hardened the study runner's input and output checks. Requested notionals must be finite and positive, and
+non-finite slippage observations are excluded from percentile calculations. Before replay, the runner parses
+the gzip JSONL capture, rejects malformed/non-object records and unexpected instruments, reconciles the
+actual record count with the collector's returned count, and verifies that every selected instrument appears.
+The manifest now records per-instrument snapshot counts. Each notional replay must produce exactly one row
+per captured snapshot or the study fails. Regression tests cover non-finite inputs and capture count/universe
+mismatches. These tests have not been executed in this editing session; no CI workflow was triggered.
