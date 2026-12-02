@@ -224,6 +224,7 @@ def _range_sweep_raw(df, p, long_ok, short_ok):
     high, low, close = df["high"], df["low"], df["close"]
     long_sweep = ((low < prior_low) & (close > prior_low) & (close < midpoint)).to_numpy(bool)
     short_sweep = ((high > prior_high) & (close < prior_high) & (close > midpoint)).to_numpy(bool)
+    ambiguous_sweep = ((low < prior_low) & (high > prior_high)).to_numpy(bool)
 
     n = len(df)
     out = np.zeros(n, dtype=int)
@@ -235,9 +236,9 @@ def _range_sweep_raw(df, p, long_ok, short_ok):
             cur, stop, target = 0, np.nan, np.nan
 
         if cur == 0:
-            if long_sweep[i] and long_ok[i] and not short_sweep[i]:
+            if long_sweep[i] and long_ok[i] and not ambiguous_sweep[i]:
                 cur, stop, target = 1, low.iloc[i], midpoint.iloc[i]
-            elif short_sweep[i] and short_ok[i] and not long_sweep[i]:
+            elif short_sweep[i] and short_ok[i] and not ambiguous_sweep[i]:
                 cur, stop, target = -1, high.iloc[i], midpoint.iloc[i]
         out[i] = cur
     return out
