@@ -211,6 +211,25 @@ def _momentum_raw(df, p, long_ok, short_ok):
                        (ret <= 0).to_numpy(bool), (ret >= 0).to_numpy(bool), long_ok, short_ok)
 
 
+
+def _trend_pullback_raw(df, p, long_ok, short_ok):
+    """Enter on a close reclaim of the fast EMA in the direction of the local trend.
+
+    The prior close must be on/through the pullback side of the fast EMA; the current
+    close must reclaim it. The local fast/slow EMA ordering confirms direction. Exits
+    occur when close crosses the slow EMA. Higher-timeframe gating is supplied by
+    the shared engine and apply_state also exits when that gate turns off.
+    """
+    close = df["close"]
+    fast = close.ewm(span=p["fast_ema"], adjust=False, min_periods=p["fast_ema"]).mean()
+    slow = close.ewm(span=p["slow_ema"], adjust=False, min_periods=p["slow_ema"]).mean()
+    long_entry = ((close.shift(1) <= fast.shift(1)) & (close > fast) & (fast > slow)).to_numpy(bool)
+    short_entry = ((close.shift(1) >= fast.shift(1)) & (close < fast) & (fast < slow)).to_numpy(bool)
+    long_exit = (close < slow).to_numpy(bool)
+    short_exit = (close > slow).to_numpy(bool)
+    return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+
+
 def _check_ema(p, err):
     if isinstance(p.get("fast_ema"), int) and isinstance(p.get("slow_ema"), int) and p["fast_ema"] >= p["slow_ema"]:
         err.append(f"'signals.fast_ema' ({p['fast_ema']}) must be smaller than slow_ema ({p['slow_ema']})")
@@ -246,6 +265,9 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "trend_pullback": Family(
+        [Param("fast_ema", "int", 1, None, True, None), Param("slow_ema", "int", 2, None, True, None)],
+        _check_ema, _trend_pullback_raw),
     "mean_reversion": Family(
         [Param("bb_window", "int", 2, None, True, None), Param("bb_k", "float", 0, None, True, None),
          Param("rsi_period", "int", 1, None, True, None), Param("rsi_low", "float", 0, 100, True, None),
