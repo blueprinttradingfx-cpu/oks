@@ -71,7 +71,7 @@ def test_run_study_rejects_non_finite_or_non_positive_notionals(notional, tmp_pa
 def write_study_capture(path, instruments):
     with gzip.open(path, "wt", encoding="utf-8") as handle:
         for instrument in instruments:
-            handle.write(json.dumps({"instrument": instrument}) + "\\n")
+            handle.write(json.dumps({"instrument": instrument}) + "\n")
 
 
 def test_inspect_capture_reconciles_total_and_per_instrument_counts(tmp_path):
