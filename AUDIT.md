@@ -939,3 +939,12 @@ Reviewed the pushed artifact `results/fresh_baseline_20261202T214121Z.csv`: 155 
 Mean base return -2.24%; mean stress return -8.29%; mean max drawdown -21.95%; 529 total trades. Only BTC remains positive under the common cost stress; ETH is materially negative, and SOL/BNB are negative at both cost levels. **Decision: `MIXED_NOT_UNIVERSAL`.** Retire this exact CMF(96), three-bar ±0.10 pressure persistence / ±0.05 release-band hypothesis. No threshold, period, persistence, exit or stop tuning; no added gates or asset exclusions.
 
 Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the CSV unchanged. This review inspected committed artifacts only; it did not execute pytest or trigger CI.
+
+
+## UTC-day anchored VWAP acceptance v1 implemented (2026-12-03)
+
+The owner confirmed that the local VWAP cache audit passed for BTC, ETH, SOL, BNB and XRP: zero duplicate timestamps, misaligned timestamps, gaps and zero-volume bars; UTC timestamps and base/quote volume fields were valid.
+
+Added the frozen contract `docs/strategy_research/vwap_daily_acceptance_v1.md`, signal family `vwap_daily_acceptance` in `signals.py`, and config `strategies/vwap_daily_acceptance_v1.yaml`. VWAP uses daily cumulative OKX quote turnover divided by base quantity, resetting at 00:00 UTC. Entry requires a close crossing VWAP followed by a second completed close holding on the new side, all within the same UTC day. Exit is a close back through VWAP or a forced flatten at the UTC-day boundary; the shared engine applies the 2×ATR(14) close-based stop. Both volume columns are mandatory, finite and non-negative; zero-volume pairs must be consistent. The 00:00 UTC anchor is a research convention, not an exchange-defined session.
+
+Added deterministic tests for daily volume-weighted arithmetic and reset, invalid/missing volume, acceptance/reclaim, cross-day suppression, UTC-day flattening and ATR warm-up. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. Expected baseline size is 160 rows (32 configurations × five assets), assuming all runs complete. This editing session did not execute pytest or a backtest and did not trigger CI. Owner should pull main and run the targeted tests, then the full test suite; only after tests pass should the fixed fresh baseline be run. Preserve previous artifacts and do not tune the hypothesis.
