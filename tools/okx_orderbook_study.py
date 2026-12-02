@@ -143,6 +143,35 @@ def _write_report(path, manifest, summaries):
     Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
+
+def _inspect_capture(capture_path, instruments, reported_count):
+    """Verify capture records and reconcile per-instrument counts with the collector."""
+    expected = set(instruments)
+    counts = {}
+    actual_count = 0
+    with gzip.open(capture_path, "rt", encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, 1):
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"collector wrote invalid JSONL at line {line_no}: {exc}") from exc
+            if not isinstance(item, dict):
+                raise ValueError(f"collector wrote a non-object record at line {line_no}")
+            instrument = item.get("instrument")
+            if instrument not in expected:
+                raise ValueError(f"capture contains unexpected instrument at line {line_no}: {instrument!r}")
+            counts[instrument] = counts.get(instrument, 0) + 1
+            actual_count += 1
+
+    if actual_count != reported_count:
+        raise RuntimeError(
+            f"collector reported {reported_count} snapshots but capture contains {actual_count}"
+        )
+    missing = sorted(expected - set(counts))
+    if missing:
+        raise RuntimeError(f"capture produced no snapshots for: {', '.join(missing)}")
+    return counts
+
 def run_study(output_root="data/orderbook/studies", seconds=3600,
               instruments=DEFAULT_INSTRUMENTS, notionals=DEFAULT_NOTIONALS,
               base_url="https://www.okx.com"):
@@ -188,22 +217,12 @@ def run_study(output_root="data/orderbook/studies", seconds=3600,
 
     capture_path = study_dir / "major_swaps_books5.jsonl.gz"
     snapshot_count = collect(instruments, capture_path, seconds)
-    seen = set()
-    with gzip.open(capture_path, "rt", encoding="utf-8") as handle:
-        for line in handle:
-            try:
-                item = json.loads(line)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"collector wrote invalid JSONL: {exc}") from exc
-            if isinstance(item, dict) and isinstance(item.get("instrument"), str):
-                seen.add(item["instrument"])
-    missing = sorted(set(instruments) - seen)
-    if missing:
-        raise RuntimeError(f"capture produced no snapshots for: {', '.join(missing)}")
+    snapshot_counts = _inspect_capture(capture_path, instruments, snapshot_count)
     manifest.update({
         "status": "replaying",
         "snapshot_count": snapshot_count,
-        "captured_instruments": sorted(seen),
+        "captured_instruments": sorted(snapshot_counts),
+        "snapshot_counts_by_instrument": snapshot_counts,
         "capture_path": capture_path.name,
         "capture_sha256": _sha256(capture_path),
     })
@@ -218,6 +237,10 @@ def run_study(output_root="data/orderbook/studies", seconds=3600,
             target_notional_usdt=notional,
             risk_spec_dir=spec_dir,
         )
+        if count != snapshot_count:
+            raise RuntimeError(
+                f"replay for {notional:g} USDT produced {count} rows; expected {snapshot_count}"
+            )
         replay_files.append({
             "target_notional_usdt": notional,
             "path": str(replay_path.relative_to(study_dir)),
