@@ -176,3 +176,12 @@ Retire this precise CHOP(96) 61.8 down-cross plus ATR(14) expansion / candle-dir
 
 Funding coverage remains incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Results are not fully funding-adjusted and may be optimistic. This is one historical screen, not independent forward validation. Preserve the 145-row CSV unchanged. This review inspected committed results only; it did not execute pytest or trigger CI.
 
+
+
+## ADX/DMI directional-strength transition v1 — registered for baseline
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| adx_dmi_directional_transition_v1 | 15m Wilder DMI/ADX(14); enter only when ADX crosses from below 20 to at/above 20 while rising; +DI/-DI leadership sets direction; exit when ADX falls below 20 or DI leadership no longer supports the position; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rule across BTC, ETH, SOL, BNB and XRP; no EMA gate, channel breakout, CHOP/ATR gate, volume filter, parameter sweep, ticker override or asset exclusion |
+
+The complete frozen formula, warm-up, entry/exit rules and decision contract are in docs/strategy_research/adx_dmi_directional_transition_v1.md. The signal family is adx_dmi_transition in signals.py and the registered configuration is strategies/adx_dmi_directional_transition_v1.yaml. The expected next full baseline contains 150 rows (30 YAML configurations × five instruments), assuming all runs complete. This is a forecast only; the baseline has not yet been run. Do not change the ADX period/threshold, DI rules, stop or exit after seeing results.
