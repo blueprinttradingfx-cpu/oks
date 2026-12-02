@@ -73,6 +73,17 @@ def training_score(metrics, min_trades=3, max_drawdown=0.30):
     return net / max(dd, 0.01)
 
 
+def select_candidate(scored, fallback):
+    """Choose the best eligible training candidate, or retain the fixed benchmark if none qualify."""
+    eligible = [item for item in scored if item[0] > -1.0e8]
+    if not eligible:
+        return (*fallback, -1.0e9, "benchmark_fallback_no_valid_training_candidate")
+    eligible.sort(key=lambda x: (x[0], -abs(float(x[4]["max_drawdown"] or 0.0)),
+                                 int(x[4]["trades"])), reverse=True)
+    score, spec, cfg, raw, metrics = eligible[0]
+    return spec, cfg, raw, metrics, score, "optimized_training_pick"
+
+
 def run_window(cfg, df, raw, atr, start, end, funding, stress=False, use_profit_lock=True):
     """Run one flat-reset [start,end) slice with causal precomputed signals."""
     if end <= start:
@@ -136,14 +147,12 @@ def evaluate_asset(instrument, data_dir, train_days=TRAIN_DAYS, test_days=TEST_D
         for spec, cfg, raw in candidates:
             metrics = run_window(cfg, df, raw, atr, a, b, funding)[0]
             scored.append((training_score(metrics), spec, cfg, raw, metrics))
-        # Deterministic tie-break: score, lower DD, then fewer trades; stable grid order last.
-        scored.sort(key=lambda x: (x[0], -abs(float(x[4]["max_drawdown"] or 0.0)),
-                                   int(x[4]["trades"])), reverse=True)
-        score, spec, cfg, raw, train_metrics = scored[0]
+        spec, cfg, raw, train_metrics, score, selection_status = select_candidate(scored, fixed)
         picked_rows.append({
             "instrument": instrument, "fold": fold_no,
             "train_start": df.index[a].isoformat(), "train_end": df.index[b - 1].isoformat(),
             "test_start": df.index[b].isoformat(), "test_end": df.index[c - 1].isoformat(),
+            "selection_status": selection_status,
             "train_score": score, "train_return": train_metrics["net_return"],
             "train_drawdown": train_metrics["max_drawdown"], "train_trades": train_metrics["trades"],
             **spec,
