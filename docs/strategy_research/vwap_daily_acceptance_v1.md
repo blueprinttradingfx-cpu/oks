@@ -2,7 +2,7 @@
 
 ## Status
 
-**IMPLEMENTED — AWAITING LOCAL TESTS.** The five-asset local cache audit passed. The signal family, frozen YAML and deterministic regression tests are committed. The owner must run the tests locally before the strategy is promoted to PENDING_BASELINE. This does not establish an edge. Do not implement a second VWAP variant alongside it.
+**REJECTED_SCREEN (2026-12-03).** The owner pushed the five-asset fresh baseline. All five instruments were deeply negative at base and stress costs; the exact hypothesis is retired. The local test run was not included in the pushed artifact, so this review verifies the baseline CSV but does not independently verify pytest. Do not implement a second VWAP variant or tune this one.
 
 ## Hypothesis
 
@@ -69,3 +69,22 @@ Use identical rules on BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWA
 - UTC midnight is a convention for continuous 24/7 perpetual markets, not a natural session open. Results may depend on this predeclared boundary; it must not be shifted after seeing results.
 - VWAP is computed from exchange-reported candle aggregate turnover and base quantity. It is not reconstructed from individual trades and contains no intrabar sequence information.
 - The current historical interval is one screening period, not independent out-of-sample evidence. Funding coverage remains incomplete for four of five instruments in prior baselines, so returns may be optimistic.
+
+
+## Frozen baseline screen — rejected (2026-12-03)
+
+The owner pushed `results/fresh_baseline_20261202T220931Z.csv` (161 lines including header: 160 result rows, 32 configurations × five instruments). All 160 rows report `status=ok`. The common interval is 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 calendar days of unscored warm-up.
+
+| Instrument | Base net return | Max drawdown | Trades | Profit factor | Stress net return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -93.70% | -93.95% | 1,874 | 0.522 | -97.96% |
+| ETH | -93.19% | -93.25% | 1,955 | 0.614 | -97.90% |
+| SOL | -96.62% | -96.95% | 1,909 | 0.511 | -98.93% |
+| BNB | -92.69% | -92.98% | 1,775 | 0.473 | -97.48% |
+| XRP | -95.18% | -95.59% | 1,905 | 0.502 | -98.47% |
+
+Mean base net return: **-94.28%**; mean maximum drawdown: **-94.54%**; mean stress return: **-98.15%**. The strategy generated **9,418 trades** across the five instruments (1,884 average per asset). All five instruments failed at both cost levels, and all profit factors were below 1.
+
+**Decision: `REJECTED_SCREEN`.** This is a universal failure under the frozen screen, not a marginal cross-asset disagreement. Retire this exact UTC-day VWAP cross-and-hold hypothesis. Do not change the UTC anchor, hold length, close comparisons, exit rule, ATR period or stop; do not add filters, reduce turnover through post-hoc gates, exclude assets or create cosmetic VWAP variants.
+
+Funding coverage is incomplete: BTC 34.28%; ETH, SOL, BNB and XRP 0%. Results are not fully funding-adjusted and may be optimistic; however, the losses are so large that incomplete funding does not alter the screen decision. This remains one historical interval, not forward validation. Preserve the CSV unchanged. The pushed commit contains the baseline CSV, not a pytest log; this review does not claim independent test execution.
