@@ -288,7 +288,7 @@ nominal cadence does not guarantee a new message every 100ms.
 
 ## Clean cross-asset strategy baseline
 
-The clean baseline runner evaluates **every YAML under strategies/** with the current engine and unchanged strategy parameters. It uses the same fixed 2026-03-02 through 2026-11-27 UTC interval, 60 calendar days of indicator warm-up, BTC/ETH/SOL/BNB/XRP datasets, the same 5 bp fee + 2 bp slippage per-side base costs, and a common 5 bp fee + 5 bp slippage per-side stress. Available funding is charged and its coverage is recorded; missing funding is not synthesized.
+The clean baseline runner evaluates **every YAML under strategies/** with the current engine and unchanged strategy parameters. It uses the same fixed 2026-03-02 through 2026-11-27 UTC interval, 60 calendar days of indicator warm-up, BTC/ETH/SOL/BNB/XRP datasets, $10,000 starting equity, 100% allocation, 1x leverage, no funding-time forced flat, cached funding when available (zero fallback), and common costs: 5 bp fee + 2 bp slippage per side for base, then 5 bp + 5 bp per side for stress. Margin proxies are disabled; funding coverage is recorded and missing funding is not synthesized.
 
 Run locally:
 
