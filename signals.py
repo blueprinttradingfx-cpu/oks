@@ -332,8 +332,8 @@ def _vwap_daily_acceptance_raw(df, p, long_ok, short_ok):
     vwap = daily_quote_base_vwap(df.index, df["vol_base"], df["vol_quote"])
     close = df["close"]
     days = utc_index.normalize()
-    same_day = (days == pd.Series(days, index=df.index).shift(1)) & (
-        days == pd.Series(days, index=df.index).shift(2))
+    day_series = pd.Series(days, index=df.index)
+    same_day = day_series.eq(day_series.shift(1)) & day_series.eq(day_series.shift(2))
     crossed_up_and_held = ((close.shift(2) <= vwap.shift(2)) & (close.shift(1) > vwap.shift(1))
                            & (close > vwap) & same_day)
     crossed_down_and_held = ((close.shift(2) >= vwap.shift(2)) & (close.shift(1) < vwap.shift(1))
