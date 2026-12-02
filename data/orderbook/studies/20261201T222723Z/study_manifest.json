@@ -1,0 +1,75 @@
+{
+  "study_id": "20261201T222723Z",
+  "status": "complete",
+  "started_at_utc": "2026-12-01T22:27:23.014646+00:00",
+  "capture_seconds": 3600,
+  "instruments": [
+    "BTC-USDT-SWAP",
+    "ETH-USDT-SWAP",
+    "SOL-USDT-SWAP",
+    "BNB-USDT-SWAP"
+  ],
+  "notionals_usdt": [
+    100.0,
+    500.0,
+    1000.0
+  ],
+  "risk_specs": [
+    {
+      "instrument": "BTC-USDT-SWAP",
+      "path": "risk_specs/BTC-USDT-SWAP_isolated_risk_spec.json",
+      "retrieved_at_utc": "2026-12-01T22:27:29.573316+00:00",
+      "sha256": "1b22e32b904009e7e8d10846093c80fb4b6d2643968b6485633faedfa42fdb41"
+    },
+    {
+      "instrument": "ETH-USDT-SWAP",
+      "path": "risk_specs/ETH-USDT-SWAP_isolated_risk_spec.json",
+      "retrieved_at_utc": "2026-12-01T22:27:31.445021+00:00",
+      "sha256": "853eb952be1742b917a412ffe87d83252db59dd981c6d319c9e5710c2a02f235"
+    },
+    {
+      "instrument": "SOL-USDT-SWAP",
+      "path": "risk_specs/SOL-USDT-SWAP_isolated_risk_spec.json",
+      "retrieved_at_utc": "2026-12-01T22:27:33.660473+00:00",
+      "sha256": "fb3336eb632c7ed7260a6c5d81904380f746ebcba3835dc9716cb9f8d9b2eeac"
+    },
+    {
+      "instrument": "BNB-USDT-SWAP",
+      "path": "risk_specs/BNB-USDT-SWAP_isolated_risk_spec.json",
+      "retrieved_at_utc": "2026-12-01T22:27:40.018040+00:00",
+      "sha256": "908708556a166b57af3a33900f7ed2233a7804765c50b8cb2c77adac1ca94e6c"
+    }
+  ],
+  "snapshot_count": 124032,
+  "captured_instruments": [
+    "BNB-USDT-SWAP",
+    "BTC-USDT-SWAP",
+    "ETH-USDT-SWAP",
+    "SOL-USDT-SWAP"
+  ],
+  "capture_path": "major_swaps_books5.jsonl.gz",
+  "capture_sha256": "ed05b3b113ce2a77d216bfc6b9f0f2f88da252fd610cebb7dfb3e4b18433f691",
+  "finished_at_utc": "2026-12-01T23:28:13.136684+00:00",
+  "replay_files": [
+    {
+      "target_notional_usdt": 100.0,
+      "path": "results/replay_100_usdt.csv",
+      "rows": 124032,
+      "sha256": "9f8ac205a49dc16f38d737199294b95a052ee44193d8ce581961970c0e7956c3"
+    },
+    {
+      "target_notional_usdt": 500.0,
+      "path": "results/replay_500_usdt.csv",
+      "rows": 124032,
+      "sha256": "a26ebcc5a1f8e3fe74e22a836d662caf06683cc0f13e49eaeada21fe22ca63ab"
+    },
+    {
+      "target_notional_usdt": 1000.0,
+      "path": "results/replay_1000_usdt.csv",
+      "rows": 124032,
+      "sha256": "f1bf71e936bf4e578742c06c8840b11718a93105e26dac2fc3ea8d14c196938b"
+    }
+  ],
+  "summary_path": "results/summary_by_instrument_notional.csv",
+  "summary_sha256": "4d344cde07110985fb1fa0f90f84bffafd952b991f52207d046143ebc0b4a811"
+}
