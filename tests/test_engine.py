@@ -567,3 +567,73 @@ def test_turnover_counts_entry_and_exit_notional_in_multiples_of_initial_equity(
     """Long 10000 notional entered at 100 and exited at 110: entry 10000 + exit 11000 = 21000 -> 2.1x."""
     m, _, _ = run(frame([100, 100, 110, 110], target=[1, 1, 0, 0]), V())
     assert m["turnover_x"] == pytest.approx(2.1)
+
+
+# ----------------------------------------- volume-climax exhaustion family
+
+def _climax_cfg():
+    raw = cfg(signals={
+        "type": "volume_climax_exhaustion",
+        "volume_window": 3, "volume_mult": 3.0,
+        "atr_period": 3, "range_atr_mult": 2.0,
+        "close_extreme_fraction": 0.20, "reward_r": 2.0,
+        "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    return eng.validate_config(raw)
+
+
+def test_volume_climax_long_requires_next_bar_confirmation_and_uses_frozen_2r_target():
+    idx = pd.date_range("2026-01-01", periods=8, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [100, 100, 100, 100, 100, 92, 98, 98],
+        "high": [100, 100, 100, 100, 101, 98, 112, 100],
+        "low":  [100, 100, 100, 100, 90, 91, 97, 98],
+        "close":[100, 100, 100, 100, 91, 97, 112, 99],
+        "vol_contracts": [10, 10, 10, 10, 100, 10, 10, 10],
+    }, index=idx, dtype=float)
+    p = eng.sg.FAMILIES["volume_climax_exhaustion"].raw_target
+    c = _climax_cfg()
+    got = eng.build_signals(df, pd.DataFrame({
+        "open": [100] * 3, "high": [100] * 3, "low": [100] * 3, "close": [100] * 3,
+    }, index=pd.date_range("2026-01-01", periods=3, freq="1h", tz="UTC")), c)["target"]
+    assert got.tolist() == [0, 0, 0, 0, 0, 1, 0, 0]
+
+
+def test_volume_climax_short_is_the_exact_mirror():
+    idx = pd.date_range("2026-01-01", periods=8, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [100, 100, 100, 100, 100, 108, 102, 102],
+        "high": [100, 100, 100, 100, 110, 109, 103, 102],
+        "low":  [100, 100, 100, 100, 99, 101, 88, 101],
+        "close":[100, 100, 100, 100, 109, 103, 88, 101],
+        "vol_contracts": [10, 10, 10, 10, 100, 10, 10, 10],
+    }, index=idx, dtype=float)
+    htf = pd.DataFrame({
+        "open": [100] * 3, "high": [100] * 3, "low": [100] * 3, "close": [100] * 3,
+    }, index=pd.date_range("2026-01-01", periods=3, freq="1h", tz="UTC"))
+    got = eng.build_signals(df, htf, _climax_cfg())["target"]
+    assert got.tolist() == [0, 0, 0, 0, 0, -1, 0, 0]
+
+
+def test_volume_climax_requires_volume_and_validates_frozen_parameters():
+    c = _climax_cfg()
+    df = pd.DataFrame({
+        "open": [100] * 5, "high": [100] * 5, "low": [100] * 5, "close": [100] * 5,
+    }, index=pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC"))
+    htf = pd.DataFrame({
+        "open": [100], "high": [100], "low": [100], "close": [100],
+    }, index=pd.date_range("2026-01-01", periods=1, freq="1h", tz="UTC"))
+    with pytest.raises(eng.DataError, match="volume column"):
+        eng.build_signals(df, htf, c)
+
+    bad = cfg(signals={
+        "type": "volume_climax_exhaustion", "volume_window": 96, "volume_mult": 3.0,
+        "atr_period": 96, "range_atr_mult": 2.0,
+        "close_extreme_fraction": 0.75, "reward_r": 2.0,
+    })
+    bad["signals"].pop("fast_ema", None)
+    bad["signals"].pop("slow_ema", None)
+    with pytest.raises(eng.ConfigError, match="close_extreme_fraction"):
+        eng.validate_config(bad)
