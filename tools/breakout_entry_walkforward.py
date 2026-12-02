@@ -78,7 +78,7 @@ def select_candidate(scored, fallback_spec):
     eligible = [item for item in scored if item[0] > -1.0e8]
     if not eligible:
         fallback = next(item for item in scored if item[1] == fallback_spec)
-        return (*fallback[1:], "benchmark_fallback_no_valid_training_candidate")
+        return (fallback[1], fallback[2], fallback[3], fallback[4], fallback[0], "benchmark_fallback_no_valid_training_candidate")
     eligible.sort(key=lambda x: (x[0], -abs(float(x[4]["max_drawdown"] or 0.0)),
                                  int(x[4]["trades"])), reverse=True)
     score, spec, cfg, raw, metrics = eligible[0]
