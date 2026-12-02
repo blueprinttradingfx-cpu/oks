@@ -1,6 +1,6 @@
 import pytest
 
-from tools.okx_orderbook_study import _percentile, run_study, summarize_replay_rows
+from tools.okx_orderbook_study import _inspect_capture, _percentile, run_study, summarize_replay_rows
 
 
 def replay_row(instrument, target, buy_fill, sell_fill, buy_slippage, sell_slippage):
@@ -66,3 +66,38 @@ def test_summary_preserves_groups_with_no_slippage_observations():
 def test_run_study_rejects_non_finite_or_non_positive_notionals(notional, tmp_path):
     with pytest.raises(ValueError, match="finite positive"):
         run_study(output_root=tmp_path, seconds=1, instruments=("BTC-USDT-SWAP",), notionals=(notional,))
+
+
+def write_study_capture(path, instruments):
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        for instrument in instruments:
+            handle.write(json.dumps({"instrument": instrument}) + "\\n")
+
+
+def test_inspect_capture_reconciles_total_and_per_instrument_counts(tmp_path):
+    capture = tmp_path / "capture.jsonl.gz"
+    write_study_capture(capture, ["BTC-USDT-SWAP", "ETH-USDT-SWAP", "BTC-USDT-SWAP"])
+
+    assert _inspect_capture(capture, ("BTC-USDT-SWAP", "ETH-USDT-SWAP"), 3) == {
+        "BTC-USDT-SWAP": 2,
+        "ETH-USDT-SWAP": 1,
+    }
+
+
+def test_inspect_capture_rejects_collector_count_mismatch(tmp_path):
+    capture = tmp_path / "capture.jsonl.gz"
+    write_study_capture(capture, ["BTC-USDT-SWAP"])
+
+    with pytest.raises(RuntimeError, match="reported 2 snapshots but capture contains 1"):
+        _inspect_capture(capture, ("BTC-USDT-SWAP",), 2)
+
+
+def test_inspect_capture_rejects_missing_and_unexpected_instruments(tmp_path):
+    capture = tmp_path / "capture.jsonl.gz"
+    write_study_capture(capture, ["BTC-USDT-SWAP"])
+    with pytest.raises(RuntimeError, match="no snapshots for: ETH-USDT-SWAP"):
+        _inspect_capture(capture, ("BTC-USDT-SWAP", "ETH-USDT-SWAP"), 1)
+
+    write_study_capture(capture, ["XRP-USDT-SWAP"])
+    with pytest.raises(ValueError, match="unexpected instrument"):
+        _inspect_capture(capture, ("BTC-USDT-SWAP",), 1)
