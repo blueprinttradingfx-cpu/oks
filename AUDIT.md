@@ -922,3 +922,20 @@ Added a distinct volume-weighted pressure hypothesis. Frozen contract: `docs/str
 CMF uses the 96-bar rolling sum of close-location multiplier × `vol_contracts`, divided by rolling volume. Zero-range candles contribute zero money-flow volume. Missing, non-finite or negative volume is an explicit data error. Enter after three consecutive CMF closes >= +0.10 (long) or <= -0.10 (short); exit at the +0.05 / -0.05 release band. Shared close-based 2×ATR(14) stop, next-bar-open execution, no HTF alignment. No other indicator gates, breakout, divergence, volume spike, ticker-specific rule or sweep.
 
 Added deterministic regression tests for CMF arithmetic, long/short persistence and release exits, invalid/missing volume, and parameter validation. Expected full baseline size is 155 rows (31 YAML configurations × five assets), assuming all runs complete. This is a forecast, not a result. The repository editing session did not execute pytest or backtests and did not trigger CI. Owner should pull main, run tests locally, then run the standard fresh baseline and push the timestamped CSV. Preserve all previous artifacts.
+
+
+## CMF pressure persistence v1 — screened (2026-12-03)
+
+Reviewed the pushed artifact `results/fresh_baseline_20261202T214121Z.csv`: 155 rows (31 configurations × five instruments), all `status=ok`, evaluated 2026-03-02 inclusive to 2026-11-27 exclusive with 60 unscored calendar days of warm-up.
+
+| Instrument | Base return | Stress return | Max drawdown | Trades | Profit factor |
+|---|---:|---:|---:|---:|---:|
+| BTC | +7.98% | +0.72% | -13.25% | 116 | 1.126 |
+| ETH | -16.00% | -20.34% | -24.80% | 88 | 0.755 |
+| SOL | -1.88% | -7.16% | -21.10% | 92 | 0.972 |
+| BNB | -1.87% | -9.23% | -27.42% | 130 | 0.970 |
+| XRP | +0.58% | -5.45% | -23.19% | 103 | 1.009 |
+
+Mean base return -2.24%; mean stress return -8.29%; mean max drawdown -21.95%; 529 total trades. Only BTC remains positive under the common cost stress; ETH is materially negative, and SOL/BNB are negative at both cost levels. **Decision: `MIXED_NOT_UNIVERSAL`.** Retire this exact CMF(96), three-bar ±0.10 pressure persistence / ±0.05 release-band hypothesis. No threshold, period, persistence, exit or stop tuning; no added gates or asset exclusions.
+
+Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the CSV unchanged. This review inspected committed artifacts only; it did not execute pytest or trigger CI.
