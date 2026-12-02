@@ -87,6 +87,12 @@ def main() -> int:
                 # Normalize transaction costs so every strategy receives the same baseline assumptions.
                 cfg["costs"]["fee_per_side"] = 0.0005
                 cfg["costs"]["slippage_per_side"] = 0.0002
+                cfg["costs"]["funding"]["mode"] = "cached_when_available"
+                cfg["costs"]["funding"]["fallback_rate_per_8h"] = 0.0
+                cfg["execution"]["flat_before_funding"]["enabled"] = False
+                cfg["execution"]["leverage"] = 1
+                cfg["risk"]["equity_fraction"] = 1.0
+                cfg["risk"]["margin_model"] = "none"
                 cfg["data"]["instrument"] = instrument
                 cfg["_warmup_days"] = args.warmup_days
                 cfg["data"].update(
