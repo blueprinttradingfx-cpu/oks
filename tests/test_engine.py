@@ -401,6 +401,56 @@ def test_require_alignment_false_lets_ltf_trend_trade_against_htf_bias():
     assert (free.iloc[3:] == 1).all()
 
 
+# ------------------------------------------------ range-sweep reversal family
+
+def test_range_sweep_reversal_enters_on_rejection_and_exits_at_range_midpoint():
+    df = pd.DataFrame({
+        "high":  [10, 11, 12, 11, 11],
+        "low":   [8, 9, 10, 7, 9],
+        "close": [9, 10, 11, 9.5, 10.2],
+    }, dtype=float)
+    ok = np.ones(len(df), dtype=bool)
+    got = eng.sg._range_sweep_raw(df, {"lookback": 3}, ok, ok)
+    assert got.tolist() == [0, 0, 0, 1, 0]
+
+
+def test_range_sweep_reversal_short_and_sweep_extreme_stop():
+    short_df = pd.DataFrame({
+        "high":  [10, 11, 12, 13, 11],
+        "low":   [8, 9, 10, 9, 9],
+        "close": [9, 10, 11, 10.5, 9.8],
+    }, dtype=float)
+    ok = np.ones(len(short_df), dtype=bool)
+    short = eng.sg._range_sweep_raw(short_df, {"lookback": 3}, ok, ok)
+    assert short.tolist() == [0, 0, 0, -1, 0]
+
+    stop_df = pd.DataFrame({
+        "high":  [10, 11, 12, 11, 8],
+        "low":   [8, 9, 10, 7, 6.5],
+        "close": [9, 10, 11, 9.5, 6.9],
+    }, dtype=float)
+    stopped = eng.sg._range_sweep_raw(stop_df, {"lookback": 3}, ok, ok)
+    assert stopped.tolist() == [0, 0, 0, 1, 0]
+
+
+def test_range_sweep_reversal_ignores_ambiguous_two_sided_sweep():
+    df = pd.DataFrame({
+        "high":  [10, 11, 12, 13],
+        "low":   [8, 9, 10, 7],
+        "close": [9, 10, 11, 9.5],
+    }, dtype=float)
+    ok = np.ones(len(df), dtype=bool)
+    got = eng.sg._range_sweep_raw(df, {"lookback": 3}, ok, ok)
+    assert got.tolist() == [0, 0, 0, 0]
+
+
+def test_range_sweep_reversal_config_validation():
+    good = eng.validate_config(cfg(signals={"type": "range_sweep_reversal", "lookback": 96}))
+    assert good["signals"]["type"] == "range_sweep_reversal"
+    with pytest.raises(eng.ConfigError, match="lookback"):
+        eng.validate_config(cfg(signals={"type": "range_sweep_reversal", "lookback": 1}))
+
+
 # ------------------------------------------------------ trend pullback family
 
 def test_trend_pullback_family_uses_reclaim_entries_and_slow_ema_exits():
