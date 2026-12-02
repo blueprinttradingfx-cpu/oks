@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from helpers import cfg, frame, write_candles, BASE_CFG
 import strategy_engine as eng
+import signals as sg
 
 
 def V(**sections):
@@ -636,3 +637,80 @@ def test_volume_climax_requires_volume_and_validates_frozen_parameters():
     bad["signals"].pop("slow_ema", None)
     with pytest.raises(eng.ConfigError, match="close_extreme_fraction"):
         eng.validate_config(bad)
+
+
+# -------------------------------- choppiness-to-expansion family
+
+def _choppiness_cfg():
+    raw = cfg(signals={
+        "type": "choppiness_volatility_expansion",
+        "chop_period": 2, "chop_threshold": 61.8,
+        "atr_period": 2, "atr_baseline_period": 2,
+        "higher_timeframe": {"fast_ema": 2, "slow_ema": 3, "require_alignment": False},
+    }, exits={"atr_period": 2, "stop_atr": 2.0})
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    return eng.validate_config(raw)
+
+
+def test_choppiness_index_matches_log_scaled_true_range_ratio():
+    high = pd.Series([11.0, 12.0, 13.0])
+    low = pd.Series([9.0, 10.0, 11.0])
+    close = pd.Series([10.0, 11.0, 12.0])
+    got = sg.choppiness_index(high, low, close, 2)
+    expected = 100.0 * np.log10(4.0 / 3.0) / np.log10(2.0)
+    assert np.isnan(got.iloc[0])
+    assert got.iloc[1] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("side,closes,want", [
+    (1, [10, 10, 11, 12, 11], [0, 0, 1, 1, 0]),
+    (-1, [10, 10, 9, 8, 9], [0, 0, -1, -1, 0]),
+])
+def test_choppiness_expansion_enters_on_regime_cross_and_exits_when_chop_returns(
+        monkeypatch, side, closes, want):
+    idx = pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10, 10, 10, 10, 10],
+        "high": [11, 11, 11, 12, 11],
+        "low": [9, 9, 9, 8, 9],
+        "close": closes,
+    }, index=idx, dtype=float)
+    monkeypatch.setattr(sg, "choppiness_index", lambda *args: pd.Series(
+        [70.0, 65.0, 60.0, 55.0, 65.0], index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series(
+        [1.0, 1.0, 2.0, 2.0, 2.0], index=idx))
+    cfg_ok = _choppiness_cfg()
+    got = sg.FAMILIES["choppiness_volatility_expansion"].raw_target(
+        df, cfg_ok["signals"], np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
+    assert got.tolist() == want
+
+
+def test_choppiness_expansion_requires_direction_and_atr_expansion(monkeypatch):
+    idx = pd.date_range("2026-01-01", periods=5, freq="15min", tz="UTC")
+    df = pd.DataFrame({
+        "open": [10, 10, 10, 10, 10],
+        "high": [11, 11, 11, 11, 11],
+        "low": [9, 9, 9, 9, 9],
+        "close": [10, 10, 10, 10, 10],
+    }, index=idx, dtype=float)
+    monkeypatch.setattr(sg, "choppiness_index", lambda *args: pd.Series(
+        [70.0, 65.0, 60.0, 55.0, 55.0], index=idx))
+    monkeypatch.setattr(sg, "atr", lambda *args: pd.Series(
+        [1.0, 1.0, 1.0, 1.0, 1.0], index=idx))
+    cfg_ok = _choppiness_cfg()
+    got = sg.FAMILIES["choppiness_volatility_expansion"].raw_target(
+        df, cfg_ok["signals"], np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
+    assert got.tolist() == [0, 0, 0, 0, 0]
+
+
+def test_choppiness_expansion_config_rejects_boundary_threshold():
+    raw = cfg(signals={
+        "type": "choppiness_volatility_expansion",
+        "chop_period": 96, "chop_threshold": 100.0,
+        "atr_period": 14, "atr_baseline_period": 96,
+    })
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    with pytest.raises(eng.ConfigError, match="chop_threshold"):
+        eng.validate_config(raw)
