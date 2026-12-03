@@ -9,7 +9,7 @@ def bars(rows):
     frame["entry_signal"] = frame.get("entry_signal", 0)
     frame["atr14"] = frame.get("atr14", 1.0)
     frame["setup_source_close"] = frame.get(
-        "setup_source_close", pd.Timestamp("2026-01-01 00:00", tz="UTC")
+        "setup_source_close", pd.Timestamp("2025-12-31 23:45", tz="UTC")
     )
     return frame
 
@@ -97,12 +97,17 @@ def test_old_setup_signal_on_exit_candle_cannot_reenter():
 
 def test_new_setup_after_exit_can_trigger_a_later_entry():
     rows = base_rows() + [
+        {"open": 100, "high": 101, "low": 99, "close": 100},
         {"open": 100, "high": 101, "low": 99, "close": 100, "entry_signal": 1},
         {"open": 100, "high": 107, "low": 99, "close": 106},
     ]
     frame = bars(rows)
-    frame.loc[frame.index[2], "high"] = 107  # first trade exits
+    frame.loc[frame.index[2], "high"] = 107  # first trade exits at 00:10
+    # A fresh 15m setup closes at 00:15; the first eligible 5m signal is 00:20.
     frame.loc[frame.index[3], "setup_source_close"] = pd.Timestamp(
+        "2026-01-01 00:15", tz="UTC"
+    )
+    frame.loc[frame.index[4], "setup_source_close"] = pd.Timestamp(
         "2026-01-01 00:15", tz="UTC"
     )
     result = E.simulate_execution(frame)
@@ -142,3 +147,15 @@ def test_execution_rejects_naive_setup_timestamp():
         assert "timezone-aware UTC" in str(exc)
     else:
         raise AssertionError("expected naive setup timestamp to be rejected")
+
+
+
+def test_execution_rejects_signal_from_unclosed_setup():
+    frame = bars(base_rows())
+    frame.loc[frame.index[0], "setup_source_close"] = frame.index[0]
+    try:
+        E.simulate_execution(frame)
+    except ValueError as exc:
+        assert "must precede" in str(exc)
+    else:
+        raise AssertionError("expected same-close setup signal to be rejected")
