@@ -1,0 +1,130 @@
+"""Conservative OHLC execution simulator for the frozen MTF structure-break strategy.
+
+Signals are generated at completed 5m closes and filled at the following 5m open.
+Stops/targets are then evaluated against that entry candle's OHLC. If both are
+reachable in one candle, stop wins. No position overlap or setup reuse is allowed.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+
+TRADE_COLUMNS = [
+    "signal_time", "entry_time", "exit_time", "side", "signal_close",
+    "entry_price", "stop_price", "target_price", "exit_price", "initial_risk",
+    "gross_pnl_per_unit", "fees_per_unit", "net_pnl_per_unit",
+    "bars_held", "exit_reason", "setup_source_close",
+]
+
+
+def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
+                       reward_r: float = 3.0, fee_per_side: float = 0.0005,
+                       slippage_per_side: float = 0.0002) -> pd.DataFrame:
+    """Simulate one-unit trades; returns a deterministic trade ledger.
+
+    Fees are charged on entry and exit notional. Market entry/stop fills incur
+    adverse slippage. A target is a resting limit and fills at its target price,
+    including when the bar opens beyond it. Gaps through stops fill at the open.
+    """
+    required = {"open", "high", "low", "close", "entry_signal", "atr14",
+                "setup_source_close"}
+    missing = required - set(signals.columns)
+    if missing:
+        raise ValueError(f"signals missing columns: {sorted(missing)}")
+    if not isinstance(signals.index, pd.DatetimeIndex) or signals.index.tz is None:
+        raise ValueError("signals index must be timezone-aware decision timestamps")
+    if str(signals.index.tz) != "UTC" or signals.index.has_duplicates or not signals.index.is_monotonic_increasing:
+        raise ValueError("signals index must be unique, increasing UTC timestamps")
+    if stop_atr <= 0 or reward_r <= 0 or fee_per_side < 0 or not 0 <= slippage_per_side < 1:
+        raise ValueError("invalid execution cost or risk parameters")
+    vals = signals[["open", "high", "low", "close"]].to_numpy(float)
+    if not np.isfinite(vals).all() or (vals <= 0).any():
+        raise ValueError("OHLC values must be finite and positive")
+    if (signals.high < signals[["open", "low", "close"]].max(axis=1)).any():
+        raise ValueError("invalid high prices")
+    if (signals.low > signals[["open", "high", "close"]].min(axis=1)).any():
+        raise ValueError("invalid low prices")
+
+    trades = []
+    position = None
+    pending = None
+    consumed_setups = set()
+
+    for i, (ts, bar) in enumerate(signals.iterrows()):
+        op, hi, lo, cl = (float(bar[k]) for k in ("open", "high", "low", "close"))
+
+        # A prior completed signal is executed at this bar's open.
+        if position is None and pending is not None:
+            side = pending["side"]
+            slip = slippage_per_side
+            entry = op * (1 + slip * side)
+            stop = pending["stop"]
+            # Do not enter if the actual fill is already at/beyond the stop.
+            valid = entry > stop if side > 0 else entry < stop
+            if valid:
+                risk = abs(entry - stop)
+                target = entry + side * reward_r * risk
+                position = {
+                    **pending, "entry_time": ts, "entry_price": entry,
+                    "stop_price": stop, "target_price": target,
+                    "initial_risk": risk, "bars_held": 0,
+                }
+            pending = None
+
+        # Evaluate the full OHLC of this candle, including the entry candle.
+        if position is not None:
+            side = position["side"]
+            stop = position["stop_price"]
+            target = position["target_price"]
+            stop_hit = (op <= stop or lo <= stop) if side > 0 else (op >= stop or hi >= stop)
+            target_hit = (op >= target or hi >= target) if side > 0 else (op <= target or lo <= target)
+            if stop_hit or target_hit:
+                # Ambiguous same-candle touches resolve conservatively to stop.
+                if stop_hit:
+                    gap = op <= stop if side > 0 else op >= stop
+                    raw_exit = op if gap else stop
+                    exit_price = raw_exit * (1 - slippage_per_side * side)
+                    reason = "stop_gap" if gap else "stop"
+                else:
+                    exit_price = target
+                    reason = "target_gap" if (op >= target if side > 0 else op <= target) else "target"
+                entry_price = position["entry_price"]
+                gross = side * (exit_price - entry_price)
+                fees = fee_per_side * (entry_price + exit_price)
+                trades.append({
+                    "signal_time": position["signal_time"],
+                    "entry_time": position["entry_time"], "exit_time": ts,
+                    "side": "long" if side > 0 else "short",
+                    "signal_close": position["signal_close"],
+                    "entry_price": entry_price, "stop_price": stop,
+                    "target_price": target, "exit_price": exit_price,
+                    "initial_risk": position["initial_risk"],
+                    "gross_pnl_per_unit": gross, "fees_per_unit": fees,
+                    "net_pnl_per_unit": gross - fees,
+                    "bars_held": position["bars_held"] + 1,
+                    "exit_reason": reason,
+                    "setup_source_close": position["setup_source_close"],
+                })
+                position = None
+            else:
+                position["bars_held"] += 1
+
+        # Signals are close decisions; they cannot be entered until next row.
+        # A setup is consumed as soon as it generates a trigger, even if the
+        # following open makes the entry invalid.
+        if position is None and pending is None and i < len(signals) - 1:
+            side = int(bar["entry_signal"])
+            source = bar["setup_source_close"]
+            if side in (-1, 1) and pd.notna(source):
+                key = pd.Timestamp(source)
+                if key not in consumed_setups and np.isfinite(float(bar["atr14"])) and float(bar["atr14"]) > 0:
+                    stop = cl - side * stop_atr * float(bar["atr14"])
+                    pending = {
+                        "side": side, "signal_time": ts, "signal_close": cl,
+                        "stop": stop, "setup_source_close": key,
+                    }
+                    consumed_setups.add(key)
+
+    # No forced end-of-data liquidation: the final open position is not a closed trade.
+    return pd.DataFrame(trades, columns=TRADE_COLUMNS)
