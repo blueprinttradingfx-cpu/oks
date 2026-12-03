@@ -6,7 +6,7 @@ The clean baseline has been run with the current engine and reviewed. Historical
 
 ## Status definitions
 
-- **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.\n- **IMPLEMENTED_AWAITING_LOCAL_TESTS** — code, configuration and deterministic tests are committed; the owner has not yet confirmed local test passage.
+- **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.\n- **REJECTED_SCREEN** — code, configuration and deterministic tests are committed; the owner has not yet confirmed local test passage.
 - **REJECTED_SCREEN** — signal code, configuration and deterministic tests are committed; owner must run local tests before the baseline.
 - **PENDING_BASELINE** — implemented and tested locally; not yet scored under the clean cross-asset protocol.
 - **HISTORICALLY_WEAK** — prior research was materially negative or failed robustness/cost checks; do not recreate the same signal hypothesis as a new strategy.
@@ -308,4 +308,21 @@ Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is
 |---|---|---|---|
 | `bb_compression_breakout_v1` | 15m Bollinger(20, 2); compression when band width is at/below its prior 96-bar 10th percentile; breakout close crosses outside the band within 12 bars of compression; exit on close back inside the outer band; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | Identical rules across BTC, ETH, SOL, BNB and XRP; no additional indicators, volume filters, parameter sweeps, ticker overrides or asset exclusions |
 
-The frozen contract is `docs/strategy_research/bb_compression_breakout_v1.md`; signal family is `bb_compression_breakout` in `signals.py`; configuration is `strategies/bb_compression_breakout_v1.yaml`. The strategy uses current-bar Bollinger bands for the breakout close, but the compression threshold is prior-only and a compression event must precede the breakout. Expected next baseline size is **175 rows** (35 strategy configurations × five instruments), assuming all runs complete. This editing session did not run pytest or a backtest and did not trigger CI. Run local tests before the baseline. Do not alter the frozen rule after inspecting results.
+The frozen contract is `docs/strategy_research/bb_compression_breakout_v1.md`; signal family is `bb_compression_breakout` in `signals.py`; configuration is `strategies/bb_compression_breakout_v1.yaml`. The strategy uses current-bar Bollinger bands for the breakout close, but the compression threshold is prior-only and a compression event must precede the breakout. The owner reported the four targeted `bb_compression_breakout` tests passed. Reviewed artifact `results/fresh_baseline_20261203T213658Z.csv` contains 200 rows (40 strategy configurations × five instruments), all `status=ok`. The exact hypothesis is rejected below; do not tune or create asset-specific variants.
+
+
+## Bollinger compression breakout v1 baseline — rejected (2026-12-04)
+
+Reviewed artifact: `results/fresh_baseline_20261203T213658Z.csv`. The full baseline contains 200 rows (40 strategy configurations × five instruments); all 200 completed with `status=ok`. Bollinger compression breakout results:
+
+| Instrument | Base return | Max drawdown | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -66.81% | -70.37% | 757 | 0.290 | -78.94% |
+| ETH | -58.65% | -61.35% | 724 | 0.460 | -73.23% |
+| SOL | -66.00% | -68.18% | 739 | 0.420 | -78.19% |
+| BNB | -69.39% | -71.37% | 763 | 0.294 | -80.65% |
+| XRP | -64.10% | -65.64% | 729 | 0.417 | -76.83% |
+
+Mean base return was **-64.99%**, mean max drawdown **-67.38%**, mean stress return **-77.57%**, mean profit factor **0.374**, and total trades **3,712**. All five instruments were negative at both cost levels, with profit factors below 0.5.
+
+Decision: **REJECTED_SCREEN**. Retire this exact Bollinger(20, 2) compression / prior 96-bar 10th-percentile / 12-bar eligibility / outer-band re-entry exit hypothesis. No parameter, entry, exit, stop or filter tuning; no asset exclusions or ticker-specific rescue. Preserve the artifact unchanged. Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), and this is one historical interval rather than independent forward validation. The owner reported the four targeted Bollinger tests passed; this review did not independently run the full test suite, execute a backtest or trigger CI.
