@@ -127,10 +127,16 @@ def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
                         np.where(h1.close > ema50, 1, 0)), index=h1.index)
     m15_line, m15_hist = macd(m15.close)
     m15_break = structure_breaks(m15)
+    # The 1H regime is sampled at each 15m candle's close. A 1H bar
+    # beginning at 14:00 is not visible to the 15m close at 14:15.
+    m15_close_times = m15.index + pd.Timedelta(minutes=15)
+    regime_at_m15_close = _closed_asof(
+        h1.assign(regime=regime), m15_close_times, "1H"
+    ).regime
     setup_dir = pd.Series(0, index=m15.index, dtype=int)
-    setup_dir[(regime.reindex(m15.index, method="ffill") == -1)
+    setup_dir[(regime_at_m15_close.to_numpy() == -1)
               & (m15_line < 0) & (m15_hist < 0) & m15_break.bearish_break] = -1
-    setup_dir[(regime.reindex(m15.index, method="ffill") == 1)
+    setup_dir[(regime_at_m15_close.to_numpy() == 1)
               & (m15_line > 0) & (m15_hist > 0) & m15_break.bullish_break] = 1
 
     m5_line, m5_hist = macd(m5.close)
@@ -147,7 +153,6 @@ def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
     out = m5.copy()
     out.index = decision
     out["decision_time"] = decision
-    out["m15_close_time"] = m15_view.index if False else pd.NaT
     # Carry source candle start labels separately for expiry/causality assertions.
     m15_end = m15.index + pd.Timedelta(minutes=15)
     m15_lookup = pd.Series(m15.index, index=m15_end)
