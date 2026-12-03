@@ -47,6 +47,12 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
         stamp = pd.Timestamp(source)
         if stamp.tz is None or str(stamp.tz) != "UTC":
             raise ValueError("setup_source_close values must be timezone-aware UTC timestamps")
+    for ts, side, source in zip(signals.index, signal_values, signals["setup_source_close"]):
+        if side != 0:
+            if pd.isna(source):
+                raise ValueError("non-zero entry signals require setup_source_close")
+            if pd.Timestamp(source) >= ts:
+                raise ValueError("setup_source_close must precede the 5m signal decision")
     if stop_atr <= 0 or reward_r <= 0 or fee_per_side < 0 or not 0 <= slippage_per_side < 1:
         raise ValueError("invalid execution cost or risk parameters")
     vals = signals[["open", "high", "low", "close"]].to_numpy(float)
