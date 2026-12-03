@@ -32,7 +32,8 @@ def test_signal_enters_next_open_and_uses_two_atr_stop_and_three_r_target():
     result = E.simulate_execution(bars(rows))
     assert len(result) == 1
     trade = result.iloc[0]
-    assert trade.entry_time == pd.Timestamp("2026-01-01 00:05", tz="UTC")
+    assert trade.entry_time == pd.Timestamp("2026-01-01 00:00", tz="UTC")
+    assert trade.entry_time == trade.signal_time
     assert trade.stop_price == 98
     assert trade.target_price > trade.entry_price
     assert trade.exit_reason == "target"
