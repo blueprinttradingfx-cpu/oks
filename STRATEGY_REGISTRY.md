@@ -292,3 +292,12 @@ Aggregate Aroon metrics: mean base return **-17.07%**, mean max drawdown **-34.6
 Decision: **MIXED_NOT_UNIVERSAL**. This does not qualify for further validation under the common five-asset standard. Retire this exact 96-bar Aroon oscillator ±50 cross / zero-line exit hypothesis. Do not create a BNB-only strategy, change thresholds/lookback/exits/stops, add filters, exclude assets or create cosmetic variants. The BNB result is retained as historical evidence, not permission for ticker-specific rescue.
 
 Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is therefore not fully funding-adjusted and is one historical interval, not independent forward validation. Preserve the CSV unchanged. The user reported that the local test suite passed (118 tests); this review did not independently execute tests or trigger CI.
+
+
+## Bollinger compression breakout v1 — registered for baseline (2026-12-03)
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `bb_compression_breakout_v1` | 15m Bollinger(20, 2); compression when band width is at/below its prior 96-bar 10th percentile; breakout close crosses outside the band within 12 bars of compression; exit on close back inside the outer band; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rules across BTC, ETH, SOL, BNB and XRP; no additional indicators, volume filters, parameter sweeps, ticker overrides or asset exclusions |
+
+The frozen contract is `docs/strategy_research/bb_compression_breakout_v1.md`; signal family is `bb_compression_breakout` in `signals.py`; configuration is `strategies/bb_compression_breakout_v1.yaml`. The strategy uses current-bar Bollinger bands for the breakout close, but the compression threshold is prior-only and a compression event must precede the breakout. Expected next baseline size is **175 rows** (35 strategy configurations × five instruments), assuming all runs complete. This editing session did not run pytest or a backtest and did not trigger CI. Run local tests before the baseline. Do not alter the frozen rule after inspecting results.
