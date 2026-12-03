@@ -258,9 +258,9 @@ The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. Base
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `aroon_directional_persistence_v1` | 15m Aroon Up/Down over 96 completed bars; enter on oscillator cross beyond +50/-50; exit at zero-line cross; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | No price-channel break/new-extreme requirement; identical rule across BTC, ETH, SOL, BNB and XRP; no ADX/DMI, EMA, volume filter, parameter sweep, ticker override or asset exclusion |
+| `aroon_directional_persistence_v1` | 15m Aroon Up/Down over 96 completed bars; enter on oscillator cross beyond +50/-50; exit at zero-line cross; shared close-based 2×ATR(14) stop | **MIXED_NOT_UNIVERSAL** | No price-channel break/new-extreme requirement; identical rule across BTC, ETH, SOL, BNB and XRP; no ADX/DMI, EMA, volume filter, parameter sweep, ticker override or asset exclusion |
 
-The frozen contract is `docs/strategy_research/aroon_directional_persistence_v1.md`. The signal family, YAML and deterministic tests are committed. Aroon measures recency of rolling extrema, unlike ADX/DMI's smoothed directional movement, and entry does not require price to break a rolling high/low. The owner must run local tests before the baseline; this review did not execute pytest or trigger CI. Do not change the 96-bar window, ±50 thresholds, zero-line exits or 2×ATR stop after results.
+The frozen contract is `docs/strategy_research/aroon_directional_persistence_v1.md`. The signal family, YAML and deterministic tests are committed. Aroon measures recency of rolling extrema, unlike ADX/DMI's smoothed directional movement, and entry does not require price to break a rolling high/low. The owner reported 118 tests passed before the baseline; this review did not execute pytest or trigger CI. The baseline is recorded below as MIXED_NOT_UNIVERSAL. Do not change the 96-bar window, ±50 thresholds, zero-line exits or 2×ATR stop, and do not create a BNB-only variant.
 
 
 ## Aroon directional persistence v1 — screened (2026-12-03)
