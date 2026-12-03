@@ -974,3 +974,20 @@ Selected a distinct EOM hypothesis after retiring the VWAP acceptance screen. Fr
 Implemented `normalized_eom_continuation` in `signals.py`, added `strategies/normalized_eom_continuation_v1.yaml`, and added deterministic tests in `tests/test_engine.py` for arithmetic/warm-up, invalid market data, entry and zero-cross exit. The rule uses `vol_quote` only and fails closed on missing, non-finite or non-positive quote turnover. No alternate normalization, CMF/VWAP/ADX/CHOP/EMA filters, parameter sweeps or ticker-specific overrides are included.
 
 Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. Expected baseline size is 165 rows (33 strategy YAMLs × five instruments), assuming all runs complete. This is a forecast only: this editing session did not execute pytest or a backtest and did not trigger CI. Owner should pull main, run the targeted EOM tests and full test suite, then run the unchanged fresh baseline only if tests pass. Preserve all earlier artifacts.
+
+
+## Normalized Ease of Movement continuation v1 baseline — rejected (2026-12-03)
+
+Reviewed artifact `results/fresh_baseline_20261203T013621Z.csv`: 165 rows (33 strategy configurations × five assets), all status=ok. The EOM strategy results were:
+
+| Instrument | Base return | Max DD | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -99.9975% | -99.9976% | 7,345 | 0.352 | -100.0000% |
+| ETH | -99.9977% | -99.9978% | 7,545 | 0.448 | -100.0000% |
+| SOL | -99.9966% | -99.9969% | 7,433 | 0.471 | -100.0000% |
+| BNB | -99.9984% | -99.9984% | 7,475 | 0.273 | -100.0000% |
+| XRP | -99.9976% | -99.9977% | 7,469 | 0.389 | -100.0000% |
+
+Aggregate: mean base return **-99.9976%**, mean max drawdown **-99.9977%**, mean stress return **-100.0000%**, **37,267 trades** total (7,453 average per asset), mean profit factor **0.387**. All 165 baseline rows completed with `status=ok`; 33 strategy configs × five assets. Evaluation interval: 2026-03-02 inclusive to 2026-11-27 exclusive; 60 calendar days warm-up.
+
+Decision: **REJECTED_SCREEN**. The exact normalized EOM continuation hypothesis lost approximately 100% of equity on all five assets and produced 37,267 trades with mean profit factor 0.387. The high trade count is recorded as an observed outcome, not a tuning target. No trigger, normalization, exit, stop or turnover filter changes are authorized. The full baseline artifact is preserved unchanged. Funding coverage remains incomplete (BTC 34.28%, other assets 0%). The baseline commit did not include pytest output, so this audit does not claim the targeted or full test suite passed. No CI was triggered.
