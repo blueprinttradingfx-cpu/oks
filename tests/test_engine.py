@@ -1127,10 +1127,10 @@ def test_bb_compression_breakout_does_not_enter_without_recent_compression(monke
     n = 110
     idx = pd.RangeIndex(n)
     mid = pd.Series(np.full(n, 100.0), index=idx)
-    upper = pd.Series(np.full(n, 101.0), index=idx)
-    lower = pd.Series(np.full(n, 99.0), index=idx)
+    half_width = pd.Series(np.arange(1.0, n + 1.0), index=idx)
+    upper, lower = mid + half_width, mid - half_width
     close = pd.Series(np.full(n, 100.0), index=idx)
-    close.iloc[108] = 102.0
+    close.iloc[108] = upper.iloc[108] + 1.0
     monkeypatch.setattr(sg, "bollinger", lambda *args, **kwargs: (mid, upper, lower))
     df = pd.DataFrame({"open": close, "high": close + 1.0, "low": close - 1.0, "close": close})
     got = sg._bb_compression_breakout_raw(
