@@ -76,3 +76,45 @@ def test_timeframe_inputs_reject_naive_or_gapped_indexes():
                                pd.Timestamp("2026-01-01 00:10", tz="UTC")])
     with pytest.raises(ValueError, match="missing/irregular"):
         M._validate_frame(frame(gapped), "5m", "5m")
+
+
+
+def test_setup_persists_for_exactly_three_subsequent_five_minute_decisions():
+    decisions = pd.date_range("2026-01-01 00:15", periods=5, freq="5min", tz="UTC")
+    event_close = pd.Series(pd.Timestamp("2026-01-01 00:15", tz="UTC"), index=decisions)
+    active, sources, events = M._carry_setup_events(
+        decisions,
+        np.array([-1, 0, 0, 0, 0]),
+        event_close,
+        np.array([-1, -1, -1, -1, -1]),
+        np.array([-1.0] * 5),
+        np.array([-0.5] * 5),
+    )
+    assert active.tolist() == [0, -1, -1, -1, 0]
+    assert events.tolist() == [-1, 0, 0, 0, 0]
+    assert sources[1] == pd.Timestamp("2026-01-01 00:15", tz="UTC")
+    assert pd.isna(sources[0]) and pd.isna(sources[4])
+
+
+def test_setup_is_cancelled_when_regime_or_momentum_stops_agreeing():
+    decisions = pd.date_range("2026-01-01 00:15", periods=5, freq="5min", tz="UTC")
+    event_close = pd.Series(pd.Timestamp("2026-01-01 00:15", tz="UTC"), index=decisions)
+    active, _, _ = M._carry_setup_events(
+        decisions,
+        np.array([-1, 0, 0, 0, 0]),
+        event_close,
+        np.array([-1, -1, -1, -1, -1]),
+        np.array([-1.0, -1.0, 1.0, -1.0, -1.0]),
+        np.array([-0.5, -0.5, -0.5, -0.5, -0.5]),
+    )
+    assert active.tolist() == [0, -1, 0, 0, 0]
+
+    active, _, _ = M._carry_setup_events(
+        decisions,
+        np.array([-1, 0, 0, 0, 0]),
+        event_close,
+        np.array([-1, -1, 1, -1, -1]),
+        np.array([-1.0] * 5),
+        np.array([-0.5] * 5),
+    )
+    assert active.tolist() == [0, -1, 0, 0, 0]
