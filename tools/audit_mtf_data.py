@@ -92,7 +92,7 @@ def main() -> int:
                 lo, hi = indices[lower], indices[higher]
                 lo_end = lo + pd.Timedelta(minutes=TF_MINUTES[lower])
                 hi_end = hi + pd.Timedelta(minutes=TF_MINUTES[higher])
-                if lo_end.min() < hi_end.min() or lo_end.max() > hi_end.max():
+                if lo.min() < hi.min() or lo_end.max() > hi_end.max():
                     errors.append(
                         f"{instrument}: {lower}/{higher} coverage does not fully nest; "
                         "check the shared scored interval and warm-up"
