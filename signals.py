@@ -497,6 +497,25 @@ def _aroon_directional_persistence_raw(df, p, long_ok, short_ok):
                        long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
 
 
+def _bb_compression_breakout_raw(df, p, long_ok, short_ok):
+    """Trade a Bollinger-band escape after a recent prior-only volatility squeeze."""
+    close = df["close"]
+    mid, upper, lower = bollinger(close, window=20, k=2.0)
+    width = (upper - lower) / mid.where(mid > 0)
+    prior_width_q10 = width.rolling(96, min_periods=96).quantile(0.10).shift(1)
+    compression = width.notna() & prior_width_q10.notna() & (width <= prior_width_q10)
+    recent_compression = (compression.astype(int).rolling(12, min_periods=1).max()
+                          .shift(1).fillna(0).astype(bool))
+    ready = mid.notna() & upper.notna() & lower.notna() & recent_compression
+    long_entry = (ready & (close.shift(1) <= upper.shift(1)) & (close > upper))
+    short_entry = (ready & (close.shift(1) >= lower.shift(1)) & (close < lower))
+    # Exit only when price re-enters the band after the breakout.
+    long_exit = close <= upper
+    short_exit = close >= lower
+    return apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
+                       long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
+
+
 def chaikin_money_flow(high, low, close, volume, period):
     """Rolling Chaikin Money Flow; zero-range bars contribute zero money-flow volume."""
     span = (high - low).replace(0, np.nan)
@@ -707,6 +726,7 @@ FAMILIES = {
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
     "aroon_directional_persistence": Family([], lambda p, err: None, _aroon_directional_persistence_raw),
+    "bb_compression_breakout": Family([], lambda p, err: None, _bb_compression_breakout_raw),
     "normalized_eom_continuation": Family([], lambda p, err: None, _normalized_eom_continuation_raw),
     "vwap_daily_acceptance": Family([], lambda p, err: None, _vwap_daily_acceptance_raw),
     "cmf_pressure_persistence": Family(
