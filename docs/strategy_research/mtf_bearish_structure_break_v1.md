@@ -4,11 +4,11 @@
 
 **HYPOTHESIS_FROZEN — IMPLEMENTATION AND DATA-ALIGNMENT GATE PENDING**
 
-This is a short-only, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files, so the requested timeframes exist in the current data layout. Their completeness, alignment and coverage across all five instruments still require audit.
+This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files, so the requested timeframes exist in the current data layout. Their completeness, alignment and coverage across all five instruments still require audit.
 
 ## Hypothesis
 
-A bearish 1H regime and 15m directional momentum/structure confirmation create a setup. A subsequent 5m bearish market-structure break provides the entry. Hand-drawn trendlines are replaced by causally confirmed swing pivots to make the trigger deterministic and reproducible.
+A directional 1H regime and 15m directional momentum/structure confirmation create a setup. A subsequent 5m market-structure break in the same direction provides the entry. Hand-drawn trendlines are replaced by causally confirmed swing pivots to make the trigger deterministic and reproducible.
 
 This is a multi-timeframe gated structure-continuation setup with 5m execution. It must not be presented as a proven edge.
 
@@ -34,41 +34,57 @@ Use a fixed 2-left / 2-right pivot definition on each timeframe:
 - Confirmed swing high at candle i when its high is strictly higher than the highs of candles i-2, i-1, i+1 and i+2.
 - A pivot becomes available only after candle i+2 has closed.
 - Equal-price ties do not qualify as pivots.
-- A bearish structure break occurs when a completed candle closes strictly below the latest available confirmed swing low, and the immediately preceding completed candle closed at or above that same level.
+- A bearish structure break occurs when a completed candle closes strictly below the latest available confirmed swing low, and the immediately preceding completed candle closed at or above that same level. A bullish structure break is the mirror: a completed candle closes strictly above the latest available confirmed swing high, and the immediately preceding completed candle closed at or below that same level.
 - A pivot level can only be broken after its confirmation time. No retrospective pivot availability.
 
-### 1H bearish regime
+### 1H directional regime
 
-A 1H regime is bearish when the latest completed 1H close is strictly below its EMA(50). Otherwise no new short setup is permitted.
+- Bearish when the latest completed 1H close is strictly below EMA(50).
+- Bullish when the latest completed 1H close is strictly above EMA(50).
+- If close equals EMA(50), neither regime is active and no new setup is permitted.
 
-### 15m bearish setup
+### 15m directional setup
 
-A 15m setup event occurs when all are true on the same completed 15m candle:
+A bearish 15m setup event occurs when all are true on the same completed 15m candle:
 
 1. Latest completed 1H regime is bearish.
 2. 15m MACD line is below zero.
 3. 15m MACD histogram is below zero.
-4. The 15m candle confirms a bearish structure break as defined above.
+4. The 15m candle confirms a bearish structure break.
 
-The setup event is valid for the next three completed 5m candles after that 15m candle closes (15 minutes). It is cancelled sooner if the latest completed 1H close is no longer below EMA(50), or if either 15m MACD condition is no longer true. At most one 5m entry may be taken from each 15m setup event.
+A bullish 15m setup event is the exact mirror:
 
-### 5m short entry
+1. Latest completed 1H regime is bullish.
+2. 15m MACD line is above zero.
+3. 15m MACD histogram is above zero.
+4. The 15m candle confirms a bullish structure break.
 
-After a valid 15m setup event exists, enter short when a completed 5m candle satisfies all of:
+Each setup event is valid for the next three completed 5m candles after that 15m candle closes (15 minutes). It is cancelled sooner if the 1H regime no longer agrees with its direction, or if either 15m MACD condition no longer agrees with its direction. At most one 5m entry may be taken from each setup event.
+
+### 5m directional entry
+
+After a valid bearish 15m setup exists, enter short when a completed 5m candle satisfies all of:
 
 1. It confirms a fresh bearish 5m structure break.
 2. 5m MACD histogram is below zero.
 3. 5m RSI(14) is below 50.
 
-The entry is at the next 5m candle open. A 5m structure break that occurred before the 15m setup became valid cannot be reused.
+After a valid bullish 15m setup exists, enter long when a completed 5m candle satisfies all of:
+
+1. It confirms a fresh bullish 5m structure break.
+2. 5m MACD histogram is above zero.
+3. 5m RSI(14) is above 50.
+
+The entry is at the next 5m candle open. A 5m structure break that occurred before its matching 15m setup became valid cannot be reused. Long and short positions are mutually exclusive; only one position may be open at a time.
 
 ### Stop and target
 
 - Initial stop distance reference: 2 × 5m ATR(14), measured on the 5m signal candle close.
-- For a short, stop price = signal candle close + 2 × ATR(14).
-- Enter at the next 5m open only if the entry price is below the stop price. Otherwise skip the trade.
-- Initial risk R = stop price minus actual entry fill price.
-- Take-profit = actual entry fill price minus 3 × R.
+- For a short, stop price = signal candle close + 2 × ATR(14). Enter only if actual entry price is below the stop.
+- For a long, stop price = signal candle close − 2 × ATR(14). Enter only if actual entry price is above the stop.
+- Initial risk R is the absolute distance between actual entry fill and stop price.
+- Short take-profit = actual entry fill price − 3 × R.
+- Long take-profit = actual entry fill price + 3 × R.
 - No trailing stop, breakeven adjustment, partial exit, time exit, re-entry, pyramiding or scaling.
 - One position maximum.
 
@@ -76,7 +92,8 @@ Stop and target are price-level orders evaluated against 5m candle OHLC after en
 
 ### Position lifecycle
 
-- Short-only. No long signals.
+- Both long and short signals are allowed.
+- A long setup cannot trigger a short entry, and a short setup cannot trigger a long entry.
 - A consumed 15m setup cannot generate another entry.
 - No new entry while a position is open.
 - After exit, wait for a new 15m setup event; do not reuse the old setup.
