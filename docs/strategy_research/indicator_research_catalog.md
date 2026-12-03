@@ -83,22 +83,12 @@ The fixed baseline produced BTC +7.98% base / +0.72% stress; ETH -16.00% / -20.3
 
 The owner confirmed that `python tools/audit_vwap_data.py` passed for all five 15-minute caches: zero duplicate timestamps, misaligned timestamps, gaps or zero-volume bars; UTC timestamps and base/quote volume fields were valid. This satisfies the local cache feasibility gate.
 
-The single next hypothesis is frozen in `docs/strategy_research/vwap_daily_acceptance_v1.md`: UTC-day anchored quote-turnover/base-volume VWAP; a close crosses VWAP and holds on the new side for a second completed bar; enter next open; exit on a close back through VWAP or flatten at the UTC-day boundary; 2×ATR(14) protective stop. The 00:00 UTC anchor is explicitly a research convention, not an exchange-defined session. The signal family, YAML and deterministic tests are now committed. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**; after tests pass, run the unchanged five-asset baseline. Do not test alternate anchors, hold lengths or VWAP behaviours.
+The UTC-day VWAP acceptance hypothesis was implemented and screened. It produced deeply negative returns on all five assets and is now **REJECTED_SCREEN** (see the screen result below). Do not test alternate anchors, hold lengths or VWAP behaviours.
 
 
 ## VWAP acceptance screen result (2026-12-03)
 
 The frozen UTC-day VWAP acceptance strategy produced deeply negative base and stress returns on all five instruments. Mean base return was -94.28%, mean stress return -98.15%, and mean drawdown -94.54%. It generated 9,418 trades. The exact hypothesis is **REJECTED_SCREEN** and retired; do not tune turnover or add post-hoc filters.
-
-## Next candidate: normalized Ease of Movement continuation (2026-12-03)
-
-The next candidate is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It measures normalized midpoint displacement and candle range relative to current quote turnover, with prior rolling medians used for scale normalization and trigger magnitude. This differs from CMF's close-location-weighted volume pressure. The candidate was implemented and screened; it is now **REJECTED_SCREEN**. All five assets lost approximately 100% of equity, with 37,267 trades and mean profit factor 0.387. Do not tune the formula or add filters.
-
-
-## Normalized EOM continuation implementation (2026-12-03)
-
-The frozen normalized EOM contract is implemented in `signals.py`, registered as `strategies/normalized_eom_continuation_v1.yaml`, and covered by deterministic tests in `tests/test_engine.py`. It uses quote turnover only, a 96-bar prior median turnover reference, a 96-bar prior median absolute EOM trigger, zero-cross exit and the shared 2×ATR(14) stop. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. The next baseline is expected to contain 165 rows (33 YAML configurations × five assets), assuming every run completes. This is a forecast, not a claim that tests or backtests have run. Do not trigger CI.
-
 
 ## Normalized EOM continuation screen result (2026-12-03)
 
