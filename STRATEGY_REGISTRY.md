@@ -252,3 +252,12 @@ The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the
 | `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
 
 The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. Baseline artifact `results/fresh_baseline_20261203T013621Z.csv` contains 165 successful rows. All five assets lost approximately 100% of equity, with 37,267 trades total and mean profit factor 0.387. The exact hypothesis is retired; do not tune or add filters. Funding coverage remains incomplete. The baseline artifact is preserved unchanged. The baseline commit did not include pytest output, so test passage is not asserted.
+
+
+## Aroon directional persistence v1 — hypothesis frozen (2026-12-03)
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `aroon_directional_persistence_v1` | 15m Aroon Up/Down over 96 completed bars; enter on oscillator cross beyond +50/-50; exit at zero-line cross; shared close-based 2×ATR(14) stop | **HYPOTHESIS_FROZEN** | No price-channel break/new-extreme requirement; identical rule across BTC, ETH, SOL, BNB and XRP; no ADX/DMI, EMA, volume filter, parameter sweep, ticker override or asset exclusion |
+
+The frozen contract is `docs/strategy_research/aroon_directional_persistence_v1.md`. Aroon measures recency of rolling extrema, unlike ADX/DMI's smoothed directional movement, and the entry does not require price to break a rolling high/low. Implementation and deterministic tests have not yet been added; no strategy YAML is registered and no baseline is authorized until that work is complete and the owner runs local tests. Do not change the 96-bar window, ±50 thresholds, zero-line exits or 2×ATR stop after results.
