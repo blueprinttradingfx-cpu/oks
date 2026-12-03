@@ -45,13 +45,15 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
         signals.index.to_series().diff().dropna() == pd.Timedelta(minutes=5)
     ).all():
         raise ValueError("signals must contain continuous 5-minute bars")
-    signal_values = pd.to_numeric(signals["entry_signal"], errors="coerce").to_numpy(float)
-    if not np.isfinite(signal_values).all() or not np.isin(signal_values, (-1, 0, 1)).all():
-        raise ValueError("entry_signal values must be exactly -1, 0, or 1")
+    # Validate setup timestamps first so callers receive the most specific
+    # causal-data error before any independent signal-value error.
     for source in signals["setup_source_close"].dropna():
         stamp = pd.Timestamp(source)
         if stamp.tz is None or str(stamp.tz) != "UTC":
             raise ValueError("setup_source_close values must be timezone-aware UTC timestamps")
+    signal_values = pd.to_numeric(signals["entry_signal"], errors="coerce").to_numpy(float)
+    if not np.isfinite(signal_values).all() or not np.isin(signal_values, (-1, 0, 1)).all():
+        raise ValueError("entry_signal values must be exactly -1, 0, or 1")
     for ts, side, source in zip(signals.index, signal_values, signals["setup_source_close"]):
         if side != 0:
             if pd.isna(source):
