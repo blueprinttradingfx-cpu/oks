@@ -84,7 +84,7 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
                 risk = abs(entry - stop)
                 target = entry + side * reward_r * risk
                 position = {
-                    **pending, "entry_time": ts, "entry_price": entry,
+                    **pending, "entry_time": ts - pd.Timedelta(minutes=5), "entry_price": entry,
                     "stop_price": stop, "target_price": target,
                     "initial_risk": risk, "bars_held": 0,
                 }
