@@ -1144,3 +1144,23 @@ def test_bb_compression_breakout_config_accepts_frozen_family_without_signal_par
     raw["signals"].pop("slow_ema", None)
     normalized = eng.validate_config(raw)
     assert normalized["signals"]["type"] == "bb_compression_breakout"
+
+
+
+def test_bb_compression_breakout_short_entry_and_band_reentry_exit(monkeypatch):
+    n = 100
+    idx = pd.RangeIndex(n)
+    half_width = np.array([10.0] * 96 + [1.0, 10.0, 10.0, 10.0])
+    mid = pd.Series(np.full(n, 100.0), index=idx)
+    upper = mid + pd.Series(half_width, index=idx)
+    lower = mid - pd.Series(half_width, index=idx)
+    close = pd.Series(np.full(n, 100.0), index=idx)
+    close.iloc[97] = 89.0  # Cross below the lower band after compression.
+    close.iloc[98] = 91.0  # Re-enter the lower band and exit.
+    monkeypatch.setattr(sg, "bollinger", lambda *args, **kwargs: (mid, upper, lower))
+    df = pd.DataFrame({"open": close, "high": close + 1.0, "low": close - 1.0, "close": close})
+    got = sg._bb_compression_breakout_raw(
+        df, {}, np.ones(n, dtype=bool), np.ones(n, dtype=bool))
+    assert got[96] == 0
+    assert got[97] == -1
+    assert got[98] == 0
