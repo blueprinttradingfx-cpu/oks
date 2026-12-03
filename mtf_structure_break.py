@@ -153,13 +153,16 @@ def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
     out = m5.copy()
     out.index = decision
     out["decision_time"] = decision
-    # Carry source candle start labels separately for expiry/causality assertions.
+    # Map the latest completed 15m candle back to its UTC start label.
     m15_end = m15.index + pd.Timedelta(minutes=15)
     m15_lookup = pd.Series(m15.index, index=m15_end)
-    latest_m15_start = pd.Series(m15_lookup.reindex(m15_view.index, method="ffill").to_numpy(), index=decision)
-    out["setup_source_start"] = latest_m15_start
-    out["setup_source_close"] = latest_m15_start + pd.Timedelta(minutes=15)
-    out["setup_dir"] = m15_view.setup_dir.fillna(0).astype(int).to_numpy()
+    latest_m15_start = pd.Series(
+        m15_lookup.reindex(m15_view.index, method="ffill").to_numpy(),
+        index=decision,
+    )
+    event_dir = m15_view.setup_dir.fillna(0).astype(int).to_numpy()
+    event_close = latest_m15_start + pd.Timedelta(minutes=15)
+
     out["m15_macd_line"] = m15_view.macd_line.to_numpy()
     out["m15_macd_hist"] = m15_view.macd_hist.to_numpy()
     out["h1_regime"] = h1_view.regime.fillna(0).astype(int).to_numpy()
@@ -170,20 +173,66 @@ def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
     out["bearish_break"] = m5_break.bearish_break.to_numpy()
     out["bullish_break"] = m5_break.bullish_break.to_numpy()
 
-    # A setup event is available only after its close and for the next three
-    # completed 5m candles. Repeated rows carrying the same setup are one event.
-    source_close = pd.DatetimeIndex(out.setup_source_close)
-    fresh_setup = (out.setup_dir.to_numpy() != 0) & (source_close == decision)
-    active = (out.setup_dir.to_numpy() != 0) & (decision > source_close) & (
-        decision <= source_close + pd.Timedelta(minutes=15))
-    aligned = ((out.setup_dir.to_numpy() == -1) & (out.h1_regime.to_numpy() == -1)
-               & (out.m15_macd_line.to_numpy() < 0) & (out.m15_macd_hist.to_numpy() < 0)) | (
-               (out.setup_dir.to_numpy() == 1) & (out.h1_regime.to_numpy() == 1)
-               & (out.m15_macd_line.to_numpy() > 0) & (out.m15_macd_hist.to_numpy() > 0))
-    short = (active & aligned & out.bearish_break.to_numpy()
-             & (out.m5_macd_hist.to_numpy() < 0) & (out.rsi14.to_numpy() < 50))
-    long = (active & aligned & out.bullish_break.to_numpy()
-            & (out.m5_macd_hist.to_numpy() > 0) & (out.rsi14.to_numpy() > 50))
-    out["entry_signal"] = np.where(short, -1, np.where(long, 1, 0))
-    out["setup_event"] = np.where(fresh_setup, out.setup_dir.to_numpy(), 0)
+    # Persist each 15m setup event for its next three completed 5m candles.
+    # At a 15m boundary, the previously active setup remains eligible for that
+    # boundary's 5m decision (its third candle); a new event starts only after
+    # that decision, so its own setup candle cannot trigger an entry.
+    active_dir = 0
+    active_source_close = pd.NaT
+    active_dirs = np.zeros(len(out), dtype=int)
+    active_sources = [pd.NaT] * len(out)
+    setup_events = np.zeros(len(out), dtype=int)
+    h1_values = out["h1_regime"].to_numpy()
+    m15_line_values = out["m15_macd_line"].to_numpy()
+    m15_hist_values = out["m15_macd_hist"].to_numpy()
+
+    for i, decision_time in enumerate(decision):
+        if active_dir != 0:
+            still_aligned = (
+                (h1_values[i] == active_dir)
+                and ((m15_line_values[i] < 0 and m15_hist_values[i] < 0)
+                     if active_dir < 0 else
+                     (m15_line_values[i] > 0 and m15_hist_values[i] > 0))
+            )
+            in_window = (
+                decision_time > active_source_close
+                and decision_time <= active_source_close + pd.Timedelta(minutes=15)
+            )
+            if not (still_aligned and in_window):
+                active_dir = 0
+                active_source_close = pd.NaT
+
+        # The current 5m decision can use only a setup created earlier.
+        active_dirs[i] = active_dir
+        active_sources[i] = active_source_close
+
+        is_new_event = (
+            event_dir[i] != 0
+            and pd.notna(event_close.iloc[i])
+            and event_close.iloc[i] == decision_time
+        )
+        if is_new_event:
+            setup_events[i] = event_dir[i]
+            active_dir = event_dir[i]
+            active_source_close = event_close.iloc[i]
+
+    out["setup_dir"] = active_dirs
+    out["setup_source_close"] = pd.to_datetime(active_sources, utc=True)
+    out["setup_source_start"] = out["setup_source_close"] - pd.Timedelta(minutes=15)
+    out["entry_signal"] = np.where(
+        (out["setup_dir"].to_numpy() == -1)
+        & out["bearish_break"].to_numpy()
+        & (out["m5_macd_hist"].to_numpy() < 0)
+        & (out["rsi14"].to_numpy() < 50),
+        -1,
+        np.where(
+            (out["setup_dir"].to_numpy() == 1)
+            & out["bullish_break"].to_numpy()
+            & (out["m5_macd_hist"].to_numpy() > 0)
+            & (out["rsi14"].to_numpy() > 50),
+            1,
+            0,
+        ),
+    )
+    out["setup_event"] = setup_events
     return out
