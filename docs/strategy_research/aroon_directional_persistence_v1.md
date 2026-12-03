@@ -2,7 +2,7 @@
 
 ## Status
 
-**IMPLEMENTED_AWAITING_LOCAL_TESTS** — frozen contract, signal family, YAML configuration and deterministic tests are committed. The repository owner must run local tests before the baseline.
+**MIXED_NOT_UNIVERSAL** — frozen contract implemented, local test suite reported passing (118 passed), and the five-asset baseline is complete. The exact hypothesis is retired from tuning and cosmetic variants.
 
 ## Market behaviour being tested
 
@@ -68,3 +68,22 @@ The 96-bar period, ±50 entry thresholds, zero-line exits, ATR(14) and 2×ATR st
 - Strategy config: `strategies/aroon_directional_persistence_v1.yaml`.
 - Regression tests: indicator age/tie arithmetic, invalid OHLC inputs, threshold entry/zero-line exit, warm-up gating and config validation.
 - No baseline has been run. The implementation review did not execute pytest and did not trigger CI.
+
+
+## Aroon directional persistence v1 baseline — mixed and not universal (2026-12-03)
+
+Reviewed artifact: `results/fresh_baseline_20261203T023657Z.csv`. The full baseline contains 170 rows (34 strategy configurations × five instruments); all 170 rows completed with `status=ok`. Aroon results:
+
+| Instrument | Base return | Max drawdown | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -22.81% | -38.42% | 207 | 0.792 | -31.84% |
+| ETH | -11.86% | -29.82% | 206 | 0.925 | -22.10% |
+| SOL | -33.45% | -38.85% | 201 | 0.748 | -41.03% |
+| BNB | 23.31% | -20.85% | 209 | 1.177 | 8.79% |
+| XRP | -40.55% | -45.25% | 204 | 0.685 | -47.41% |
+
+Aggregate Aroon metrics: mean base return **-17.07%**, mean max drawdown **-34.64%**, mean stress return **-26.72%**, mean profit factor **0.865**, and **1027 trades** (about 205 per instrument). Only **1/5** instruments were positive at base costs and **1/5** at stress costs. BNB was the only positive instrument at both cost levels; BTC, ETH, SOL and XRP were negative at both.
+
+Decision: **MIXED_NOT_UNIVERSAL**. This does not qualify for further validation under the common five-asset standard. Retire this exact 96-bar Aroon oscillator ±50 cross / zero-line exit hypothesis. Do not create a BNB-only strategy, change thresholds/lookback/exits/stops, add filters, exclude assets or create cosmetic variants. The BNB result is retained as historical evidence, not permission for ticker-specific rescue.
+
+Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is therefore not fully funding-adjusted and is one historical interval, not independent forward validation. Preserve the CSV unchanged. The user reported that the local test suite passed (118 tests); this review did not independently execute tests or trigger CI.
