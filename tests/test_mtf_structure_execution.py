@@ -6,7 +6,11 @@ import mtf_structure_execution as E
 def bars(rows):
     idx = pd.date_range("2026-01-01", periods=len(rows), freq="5min", tz="UTC")
     frame = pd.DataFrame(rows, index=idx)
-    frame["entry_signal"] = frame.get("entry_signal", 0)
+    if "entry_signal" not in frame:
+        frame["entry_signal"] = 0
+    else:
+        # Rows without an explicit signal are neutral bars, not NaN signals.
+        frame["entry_signal"] = frame["entry_signal"].fillna(0)
     frame["atr14"] = frame.get("atr14", 1.0)
     frame["setup_source_close"] = frame.get(
         "setup_source_close", pd.Timestamp("2025-12-31 23:45", tz="UTC")
