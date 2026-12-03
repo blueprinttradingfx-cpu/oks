@@ -2,7 +2,7 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — IMPLEMENTATION AND DATA-ALIGNMENT GATE PENDING**
+**HYPOTHESIS_FROZEN — IMPLEMENTATION IN PROGRESS; LOCAL VALIDATION PENDING**
 
 This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
