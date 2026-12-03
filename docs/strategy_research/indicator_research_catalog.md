@@ -43,7 +43,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 4. ~~VWAP acceptance/rejection~~ — **REJECTED_SCREEN**. The frozen UTC-day acceptance hypothesis lost heavily on all five instruments; do not create cosmetic VWAP variants.
 5. ~~Normalized Ease of Movement (EOM) continuation~~ — **REJECTED_SCREEN**. The exact normalized movement-per-quote-turnover hypothesis lost approximately 100% on all five assets and generated 37,267 trades. Do not tune or create cosmetic variants of this rule.
 
-Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon has now been articulated as a distinct, falsifiable recency-of-extrema persistence hypothesis and is implemented awaiting local tests; MFI, ROC and Ulcer Index remain exploratory.
+Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon directional persistence v1 has completed its baseline and is **MIXED_NOT_UNIVERSAL**; its exact hypothesis is retired from tuning and cosmetic variants. MFI, ROC and Ulcer Index remain exploratory.
 
 ## Required contract before implementation
 
@@ -103,3 +103,8 @@ The next candidate is `aroon_directional_persistence_v1`, with its contract reco
 ## Aroon directional persistence implementation (2026-12-03)
 
 The frozen Aroon contract has been implemented in `signals.py` and registered as `strategies/aroon_directional_persistence_v1.yaml`. Deterministic tests cover most-recent-extreme tie handling, formula values, invalid OHLC, threshold transitions, zero-line exits, warm-up and config validation. Status: **IMPLEMENTED_AWAITING_LOCAL_TESTS**. The owner must run local tests before adding the strategy to a baseline. No CI was triggered and no test result is claimed by this review.
+
+
+## Aroon directional persistence screen result (2026-12-03)
+
+Artifact: `results/fresh_baseline_20261203T023657Z.csv`. The 35-strategy × five-asset baseline completed with all 175 rows `status=ok`. Aroon returned BTC -22.81% base / -31.84% stress, ETH -11.86% / -22.10%, SOL -33.45% / -41.03%, BNB +23.31% / +8.79%, and XRP -40.55% / -47.41%. Mean base return was -17.07%, mean stress return -26.72%, mean drawdown -34.64%, with 1027 trades. Decision: **MIXED_NOT_UNIVERSAL**. BNB is the only positive instrument at both cost levels; do not create an asset-specific variant or tune the frozen hypothesis. Funding coverage remains incomplete (BTC 34.28%, all other assets 0%). Preserve the artifact unchanged.
