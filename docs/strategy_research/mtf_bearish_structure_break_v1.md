@@ -4,7 +4,7 @@
 
 **HYPOTHESIS_FROZEN — IMPLEMENTATION AND DATA-ALIGNMENT GATE PENDING**
 
-This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files, so the requested timeframes exist in the current data layout. Their completeness, alignment and coverage across all five instruments still require audit.
+This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
 ## Hypothesis
 
@@ -100,8 +100,8 @@ Stop and target are price-level orders evaluated against 5m candle OHLC after en
 
 ## Data and alignment requirements
 
-- Need continuous 5m OHLCV caches for BTC, ETH, SOL, BNB and XRP covering the same scored interval as the standard baseline plus sufficient warm-up.
-- Need corresponding 15m and 1H data for the same instruments.
+- Need continuous 5m OHLCV caches for BTC, SOL, BNB and XRP covering the same scored interval as the standard baseline plus sufficient warm-up. ETH is excluded temporarily because its 5m cache is missing; do not treat its absence as a strategy failure.
+- Need corresponding 15m and 1H data for BTC, SOL, BNB and XRP. ETH 15m/1H files do not compensate for its missing 5m execution data.
 - Validate duplicate/missing/misaligned timestamps, UTC alignment, candle confirmation status and OHLC integrity.
 - 5m, 15m and 1H bars must be aligned to UTC epoch boundaries. A higher-timeframe bar is available only after its end time.
 - Funding coverage and cost assumptions must be reported under the existing universal baseline protocol.
@@ -110,10 +110,10 @@ Stop and target are price-level orders evaluated against 5m candle OHLC after en
 
 Do not add a strategy YAML to the standard baseline until all of the following exist:
 
-1. Verified 5m, 15m and 1H data coverage for all five instruments, with timestamp and OHLC integrity audits.
+1. Verified 5m, 15m and 1H data coverage for BTC, SOL, BNB and XRP, with timestamp and OHLC integrity audits. ETH remains explicitly pending.
 2. A causal multi-timeframe alignment layer that exposes only completed 15m/1H bars to 5m decisions.
 3. Intrabar stop/target execution with conservative same-candle ambiguity handling.
 4. Deterministic unit tests for pivot confirmation, structure-break timing, timeframe alignment, setup expiry, one-entry-per-setup, ATR stop, 3R target, gaps and same-bar stop/target touches.
 5. Full existing test suite passes locally without CI.
 
-After the implementation gate, run the exact same 5-asset baseline interval and execution assumptions as the other candidates. No parameter sweeps, ticker-specific exceptions, asset exclusions or post-result rescue. Preserve artifacts unchanged. A positive historical screen is not approval; funding completeness, an untouched forward interval and paper validation remain required.
+After the implementation gate, run a clearly labelled four-asset baseline (BTC, SOL, BNB and XRP) using the same evaluation interval and execution assumptions as the other candidates. Do not compare it directly with five-asset strategy averages without noting the different universe. Add ETH only after its 5m cache is restored and rerun all five assets. No parameter sweeps, ticker-specific exceptions, asset exclusions or post-result rescue. Preserve artifacts unchanged. A positive historical screen is not approval; funding completeness, an untouched forward interval and paper validation remain required.
