@@ -132,6 +132,7 @@ def test_execution_rejects_non_directional_signal_values():
 
 def test_execution_rejects_naive_setup_timestamp():
     frame = bars(base_rows())
+    frame["setup_source_close"] = frame["setup_source_close"].astype(object)
     frame.iloc[0, frame.columns.get_loc("setup_source_close")] = pd.Timestamp(
         "2026-01-01 00:00"
     )
