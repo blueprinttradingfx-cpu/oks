@@ -25,6 +25,7 @@ def base_rows():
 def test_signal_enters_next_open_and_uses_two_atr_stop_and_three_r_target():
     result = E.simulate_execution(bars(base_rows()))
     assert len(result) == 0  # no stop/target reached
+    assert result.attrs["open_position"] is not None
     # Force target on the second candle after the next-open entry.
     rows = base_rows()
     rows[2]["high"] = 107
@@ -82,3 +83,61 @@ def test_short_side_stop_and_target_are_symmetric():
     assert len(result) == 1
     assert result.iloc[0].side == "short"
     assert result.iloc[0].exit_reason == "target_gap"
+
+
+
+def test_old_setup_signal_on_exit_candle_cannot_reenter():
+    rows = base_rows()
+    rows[2]["high"] = 107  # closes the first position at its 3R target
+    rows[2]["entry_signal"] = 1  # same old setup, formed before the exit
+    result = E.simulate_execution(bars(rows))
+    assert len(result) == 1
+    assert result.attrs["open_position"] is None
+
+
+def test_new_setup_after_exit_can_trigger_a_later_entry():
+    rows = base_rows() + [
+        {"open": 100, "high": 101, "low": 99, "close": 100, "entry_signal": 1},
+        {"open": 100, "high": 107, "low": 99, "close": 106},
+    ]
+    frame = bars(rows)
+    frame.loc[frame.index[2], "high"] = 107  # first trade exits
+    frame.loc[frame.index[3], "setup_source_close"] = pd.Timestamp(
+        "2026-01-01 00:15", tz="UTC"
+    )
+    result = E.simulate_execution(frame)
+    assert len(result) == 2
+
+
+def test_execution_rejects_missing_five_minute_bar():
+    frame = bars(base_rows()).drop(index=pd.Timestamp("2026-01-01 00:05", tz="UTC"))
+    try:
+        E.simulate_execution(frame)
+    except ValueError as exc:
+        assert "continuous 5-minute" in str(exc)
+    else:
+        raise AssertionError("expected missing 5m bar to be rejected")
+
+
+def test_execution_rejects_non_directional_signal_values():
+    frame = bars(base_rows())
+    frame.iloc[0, frame.columns.get_loc("entry_signal")] = 0.5
+    try:
+        E.simulate_execution(frame)
+    except ValueError as exc:
+        assert "exactly -1, 0, or 1" in str(exc)
+    else:
+        raise AssertionError("expected malformed signal to be rejected")
+
+
+def test_execution_rejects_naive_setup_timestamp():
+    frame = bars(base_rows())
+    frame.iloc[0, frame.columns.get_loc("setup_source_close")] = pd.Timestamp(
+        "2026-01-01 00:00"
+    )
+    try:
+        E.simulate_execution(frame)
+    except ValueError as exc:
+        assert "timezone-aware UTC" in str(exc)
+    else:
+        raise AssertionError("expected naive setup timestamp to be rejected")
