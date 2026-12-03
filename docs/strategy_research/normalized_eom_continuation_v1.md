@@ -2,7 +2,7 @@
 
 ## Status
 
-**IMPLEMENTED_AWAITING_LOCAL_TESTS.** The signal family, strategy YAML and deterministic regression tests are committed. The owner must run the targeted and full local test suites before running the standard baseline. This is one predeclared candidate, not a claim that EOM has predictive value.
+**REJECTED_SCREEN (2026-12-03).** The standard baseline completed all five assets successfully, but the strategy lost approximately 100% of equity on every asset and generated an extreme 37,267 trades. The exact hypothesis is retired; do not tune its formula, normalization, threshold, exit or add filters. The local pytest output was not included with the baseline commit, so test passage is not asserted.
 
 ## Hypothesis
 
@@ -57,3 +57,20 @@ Apply identical rules to BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-S
 - The formula uses candle-level aggregated quote turnover, not individual trade prints or order-book depth.
 - The 96-bar rolling median is a fixed normalization convention; it is not optimized or claimed to be optimal.
 - A historical screen is not independent forward evidence. Funding coverage remains incomplete in the current repository datasets, so returns may be optimistic.
+
+
+## Baseline result — REJECTED_SCREEN (2026-12-03)
+
+Artifact: `results/fresh_baseline_20261203T013621Z.csv`.
+
+| Instrument | Base return | Max DD | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -99.9975% | -99.9976% | 7,345 | 0.352 | -100.0000% |
+| ETH | -99.9977% | -99.9978% | 7,545 | 0.448 | -100.0000% |
+| SOL | -99.9966% | -99.9969% | 7,433 | 0.471 | -100.0000% |
+| BNB | -99.9984% | -99.9984% | 7,475 | 0.273 | -100.0000% |
+| XRP | -99.9976% | -99.9977% | 7,469 | 0.389 | -100.0000% |
+
+Aggregate: mean base return **-99.9976%**, mean max drawdown **-99.9977%**, mean stress return **-100.0000%**, **37,267 trades** total (7,453 average per asset), mean profit factor **0.387**. All 165 baseline rows completed with `status=ok`; 33 strategy configs × five assets. Evaluation interval: 2026-03-02 inclusive to 2026-11-27 exclusive; 60 calendar days warm-up.
+
+This is a clear rejection under the frozen screen. The very high turnover is a material observed characteristic, but it is not permission to optimize the trigger or add a turnover filter. The strategy is retired as written. The historical screen does not prove the entire EOM indicator family is ineffective; it rejects this exact formula and rule set. Funding coverage is incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), although funding cannot plausibly explain losses of this magnitude. The baseline artifact is preserved unchanged.
