@@ -118,6 +118,14 @@ A new strategy must express a materially different market hypothesis—not just 
 
 The implementation is in `signals.py` under the `auction_volume_effort` family, with configuration in `strategies/auction_volume_effort_v1.yaml` and the frozen contract in `docs/strategy_research/auction_volume_effort_v1.md`. It explicitly treats the Facebook post’s order-flow concepts as an OHLCV proxy: candle data cannot observe aggressive/passive orders or true volume-at-price. The eight source charts are preserved under `docs/strategy_research/assets/auction_volume_effort/`.
 
+## Auction volume effort/result v2 — ablation screen (2026-12-04)
+
+| Variants | Controls | Status | Validation scope |
+|---|---|---|---|
+| `auction_volume_effort_v2_throttle`, `auction_volume_effort_v2_acceptance`, `auction_volume_effort_v2_anti_churn`, `auction_volume_effort_v2_combined` | Prior-only volatility throttle, three-bar Value Area acceptance/reclaim, POC-exit hysteresis and cooldown tested independently and combined | **PENDING_BASELINE** | BTC-only diagnostic screen; the checkout currently lacks ETH/SOL/BNB/XRP 15m execution data |
+
+The four variants passed the full repository test suite. On BTC, the combined variant improved the v1 net return from −60.76% to −13.85%, reduced maximum drawdown from −68.23% to −28.69%, and reduced trades from 1,085 to 463. It remained negative in-sample with profit factor below 1.0, so it is not eligible for `RETAIN_FOR_FURTHER_VALIDATION`. The v2 contract is documented in `docs/strategy_research/auction_volume_effort_v2.md`; results are in `results/auction_volume_effort_v2_btc_comparison.md` and `.csv`. Do not promote or tune v2 until the same frozen variants are tested across the full five-asset universe and common stress costs.
+
 The frozen five-asset screen produced negative base-cost returns on every instrument: BTC -60.76%, ETH -73.18%, SOL -59.52%, BNB -78.71%, XRP -66.54%. Under the common stress case (5 bp fee + 5 bp slippage per side), returns were BTC -79.55%, ETH -86.73%, SOL -79.61%, BNB -89.31%, XRP -83.57%. The hypothesis is retired from cosmetic tuning; do not change the thresholds, exclude losing assets, or claim that the source post’s order-flow framework was validated. Results are preserved in `results/auction_volume_effort_v1_cross_asset.csv` and `results/auction_volume_effort_v1_cross_asset_stress.csv`; funding coverage remains incomplete outside BTC.
 
 ## Failed range-break reversal v1 — screened and retired (2026-12-02)

@@ -1,0 +1,64 @@
+strategy_id: auction_volume_effort_v2_combined
+name: auction volume effort v2 — combined controls
+
+data:
+  instrument: BTC-USDT-SWAP
+  timeframe: 15m
+  higher_timeframe: 1H
+  start: "2026-01-01T00:00:00Z"
+  end: "2026-11-27T00:00:00Z"
+
+signals:
+  type: auction_volume_effort_v2_combined
+  volume_window: 96
+  profile_window: 96
+  atr_period: 14
+  effort_mult: 1.5
+  confirmation_effort_mult: 1.25
+  acceptance_effort_mult: 1.25
+  absorption_spread_atr: 0.75
+  exhaustion_spread_atr: 0.75
+  exhaustion_effort_max: 0.75
+  confirmation_spread_atr: 0.50
+  value_area_low: 0.30
+  value_area_high: 0.70
+  acceptance_bars: 3
+  volatility_window: 96
+  volatility_reference_window: 2688
+  caution_percentile: 0.80
+  shock_percentile: 0.95
+  shock_range_atr: 2.5
+  poc_exit_bars: 2
+  poc_exit_buffer_atr: 0.25
+  post_exit_cooldown_bars: 4
+  higher_timeframe:
+    fast_ema: 50
+    slow_ema: 200
+    require_alignment: false
+    mode: trend_follow
+
+execution:
+  signal_execution: next_bar_open
+  position_mode: long_short
+  leverage: 1
+  pyramiding: false
+  flat_before_funding:
+    enabled: false
+    bars_before: 1
+    funding_hours_utc: [0, 8, 16]
+
+risk:
+  position_sizing: equity_fraction
+  equity_fraction: 1.0
+  initial_equity: 10000.0
+
+costs:
+  fee_per_side: 0.0005
+  slippage_per_side: 0.0002
+  funding:
+    mode: cached_when_available
+    fallback_rate_per_8h: 0.0
+
+validation:
+  data_source: local_okx_cache
+  out_of_sample_fraction: 0.30

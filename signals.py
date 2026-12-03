@@ -356,6 +356,125 @@ def _auction_volume_effort_raw(df, p, long_ok, short_ok):
                        long_ok, short_ok)
 
 
+def _auction_v2_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok,
+                      poc, close, atr_values, cooldown_bars=0, poc_exit_bars=1,
+                      poc_exit_buffer_atr=0.0):
+    """Auction-v2 state machine with POC hysteresis and post-exit cooldown."""
+    n = len(close)
+    out = np.zeros(n, dtype=int)
+    cur, cooldown, long_poc_count, short_poc_count = 0, 0, 0, 0
+    for i in range(n):
+        if cooldown:
+            cooldown -= 1
+        c, level, a = float(close.iloc[i]), poc.iloc[i], atr_values.iloc[i]
+        below = bool(np.isfinite(level) and c < level)
+        above = bool(np.isfinite(level) and c > level)
+        if cur == 1:
+            long_poc_count = long_poc_count + 1 if below else 0
+            buffered = bool(np.isfinite(a) and np.isfinite(level) and c < level - poc_exit_buffer_atr * a)
+            hit = long_exit[i] or long_poc_count >= poc_exit_bars or buffered or not long_ok[i]
+            if hit:
+                cur = 0
+                cooldown = cooldown_bars
+                long_poc_count = 0
+        elif cur == -1:
+            short_poc_count = short_poc_count + 1 if above else 0
+            buffered = bool(np.isfinite(a) and np.isfinite(level) and c > level + poc_exit_buffer_atr * a)
+            hit = short_exit[i] or short_poc_count >= poc_exit_bars or buffered or not short_ok[i]
+            if hit:
+                cur = 0
+                cooldown = cooldown_bars
+                short_poc_count = 0
+        if cur == 0 and cooldown == 0:
+            if long_entry[i] and long_ok[i]:
+                cur = 1
+                long_poc_count = 0
+            elif short_entry[i] and short_ok[i]:
+                cur = -1
+                short_poc_count = 0
+        out[i] = cur
+    return out
+
+
+def _auction_volume_effort_v2_raw(df, p, long_ok, short_ok, variant):
+    """Auction v2 ablations: throttle, multi-bar acceptance, anti-churn, and combined."""
+    from strategy_engine import DataError
+    if VOLUME_COL not in df.columns:
+        raise DataError(f"auction-volume strategy needs volume column '{VOLUME_COL}'")
+    high, low, close, op, volume = (df[x] for x in ("high", "low", "close", "open", VOLUME_COL))
+    if (volume < 0).any() or not np.isfinite(volume.to_numpy(float)).all():
+        raise DataError("auction-volume strategy requires finite, non-negative volume")
+
+    av = atr(high, low, close, p["atr_period"])
+    span = (high - low).replace(0, np.nan)
+    spread = span / av.replace(0, np.nan)
+    effort = volume / volume.rolling(p["volume_window"], min_periods=p["volume_window"]).mean().shift(1)
+    typical = (high + low + close) / 3.0
+    vol_sum = volume.rolling(p["profile_window"], min_periods=p["profile_window"]).sum()
+    poc = (typical * volume).rolling(p["profile_window"], min_periods=p["profile_window"]).sum() / vol_sum
+    vah = typical.rolling(p["profile_window"], min_periods=p["profile_window"]).quantile(p["value_area_high"])
+    val = typical.rolling(p["profile_window"], min_periods=p["profile_window"]).quantile(p["value_area_low"])
+
+    down, up = close < op, close > op
+    bullish_result = up & (close > close.shift(1)) & (spread >= p["confirmation_spread_atr"])
+    bearish_result = down & (close < close.shift(1)) & (spread >= p["confirmation_spread_atr"])
+    bullish_absorption = down.shift(1) & (effort.shift(1) >= p["effort_mult"]) \
+        & (spread.shift(1) <= p["absorption_spread_atr"]) & bullish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bearish_absorption = up.shift(1) & (effort.shift(1) >= p["effort_mult"]) \
+        & (spread.shift(1) <= p["absorption_spread_atr"]) & bearish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bullish_exhaustion = down.shift(1) & (effort.shift(1) <= p["exhaustion_effort_max"]) \
+        & (spread.shift(1) <= p["exhaustion_spread_atr"]) & bullish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bearish_exhaustion = up.shift(1) & (effort.shift(1) <= p["exhaustion_effort_max"]) \
+        & (spread.shift(1) <= p["exhaustion_spread_atr"]) & bearish_result \
+        & (effort >= p["confirmation_effort_mult"])
+
+    n_accept = p["acceptance_bars"] if variant in {"acceptance", "combined"} else 2
+    above, below = close > vah, close < val
+    accepted_above = (above.rolling(n_accept, min_periods=n_accept).sum() == n_accept) \
+        & (effort >= p["acceptance_effort_mult"])
+    accepted_below = (below.rolling(n_accept, min_periods=n_accept).sum() == n_accept) \
+        & (effort >= p["acceptance_effort_mult"])
+    if n_accept > 2:
+        reclaimed_val = (close >= val).rolling(n_accept, min_periods=n_accept).sum().eq(n_accept) \
+            & close.shift(n_accept).lt(val.shift(n_accept)) & (effort >= p["acceptance_effort_mult"])
+        reclaimed_vah = (close <= vah).rolling(n_accept, min_periods=n_accept).sum().eq(n_accept) \
+            & close.shift(n_accept).gt(vah.shift(n_accept)) & (effort >= p["acceptance_effort_mult"])
+    else:
+        reclaimed_val = (close.shift(1) < val.shift(1)) & (close >= val) \
+            & (effort >= p["acceptance_effort_mult"])
+        reclaimed_vah = (close.shift(1) > vah.shift(1)) & (close <= vah) \
+            & (effort >= p["acceptance_effort_mult"])
+    long_entry = bullish_absorption | bullish_exhaustion | accepted_above | reclaimed_val
+    short_entry = bearish_absorption | bearish_exhaustion | accepted_below | reclaimed_vah
+
+    if variant in {"throttle", "combined"}:
+        logret = np.log(close / close.shift(1))
+        rv = logret.rolling(p["volatility_window"], min_periods=p["volatility_window"]).std()
+        ref = rv.rolling(p["volatility_reference_window"], min_periods=p["volatility_window"]).quantile(
+            p["caution_percentile"]).shift(1)
+        shock_ref = rv.rolling(p["volatility_reference_window"], min_periods=p["volatility_window"]).quantile(
+            p["shock_percentile"]).shift(1)
+        shock = (rv >= shock_ref) | (spread >= p["shock_range_atr"])
+        normal = rv.notna() & ref.notna() & (rv < ref) & ~shock
+        long_entry &= normal
+        short_entry &= normal
+
+    ready = av.notna() & effort.notna() & poc.notna() & vah.notna() & val.notna()
+    long_entry &= ready
+    short_entry &= ready
+    anti_churn = variant in {"anti_churn", "combined"}
+    exit_bars = p["poc_exit_bars"] if anti_churn else 1
+    exit_buffer = p["poc_exit_buffer_atr"] if anti_churn else 0.0
+    cooldown = p["post_exit_cooldown_bars"] if anti_churn else 0
+    long_exit = (short_entry | ~ready).to_numpy(bool)
+    short_exit = (long_entry | ~ready).to_numpy(bool)
+    return _auction_v2_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool), long_exit, short_exit,
+                             long_ok, short_ok, poc, close, av, cooldown, exit_bars, exit_buffer)
+
+
 
 
 def daily_quote_base_vwap(index, vol_base, vol_quote):
@@ -666,6 +785,24 @@ def _check_auction_volume(p, err):
         err.append("'signals.value_area_low' and 'value_area_high' must satisfy 0 < low < high < 1")
 
 
+def _check_auction_volume_v2(p, err):
+    _check_auction_volume(p, err)
+    for key in ("acceptance_bars", "volatility_window", "volatility_reference_window", "poc_exit_bars"):
+        value = p.get(key)
+        if isinstance(value, int) and not isinstance(value, bool) and value < 1:
+            err.append(f"'signals.{key}' must be >= 1")
+    value = p.get("post_exit_cooldown_bars")
+    if isinstance(value, int) and not isinstance(value, bool) and value < 0:
+        err.append("'signals.post_exit_cooldown_bars' must be >= 0")
+    for key in ("caution_percentile", "shock_percentile"):
+        value = p.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and not 0 < value < 1:
+            err.append(f"'signals.{key}' must be > 0 and < 1")
+    caution, shock = p.get("caution_percentile"), p.get("shock_percentile")
+    if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (caution, shock)) and caution >= shock:
+        err.append("'signals.caution_percentile' must be below shock_percentile")
+
+
 def _check_range_sweep(p, err):
     lookback = p.get("lookback")
     if isinstance(lookback, int) and not isinstance(lookback, bool) and lookback < 2:
@@ -767,6 +904,58 @@ FAMILIES = {
          Param("value_area_low", "float", 0, 1, True, None),
          Param("value_area_high", "float", 0, 1, True, None)],
         _check_auction_volume, _auction_volume_effort_raw),
+    "auction_volume_effort_v2_throttle": Family(
+        [Param("volume_window", "int", 2, None, True, None), Param("profile_window", "int", 2, None, True, None),
+         Param("atr_period", "int", 2, None, True, None), Param("effort_mult", "float", 0, None, True, None),
+         Param("confirmation_effort_mult", "float", 0, None, True, None), Param("acceptance_effort_mult", "float", 0, None, True, None),
+         Param("absorption_spread_atr", "float", 0, None, True, None), Param("exhaustion_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_effort_max", "float", 0, None, True, None), Param("confirmation_spread_atr", "float", 0, None, True, None),
+         Param("value_area_low", "float", 0, 1, True, None), Param("value_area_high", "float", 0, 1, True, None),
+         Param("acceptance_bars", "int", 2, None, False, 3), Param("volatility_window", "int", 2, None, False, 96),
+         Param("volatility_reference_window", "int", 2, None, False, 2688), Param("caution_percentile", "float", 0, 1, False, 0.80),
+         Param("shock_percentile", "float", 0, 1, False, 0.95), Param("shock_range_atr", "float", 0, None, False, 2.5),
+         Param("poc_exit_bars", "int", 1, None, False, 2), Param("poc_exit_buffer_atr", "float", 0, None, False, 0.25),
+         Param("post_exit_cooldown_bars", "int", 0, None, False, 4)],
+        _check_auction_volume_v2, lambda df, p, lo, so: _auction_volume_effort_v2_raw(df, p, lo, so, "throttle")),
+    "auction_volume_effort_v2_acceptance": Family(
+        [Param("volume_window", "int", 2, None, True, None), Param("profile_window", "int", 2, None, True, None),
+         Param("atr_period", "int", 2, None, True, None), Param("effort_mult", "float", 0, None, True, None),
+         Param("confirmation_effort_mult", "float", 0, None, True, None), Param("acceptance_effort_mult", "float", 0, None, True, None),
+         Param("absorption_spread_atr", "float", 0, None, True, None), Param("exhaustion_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_effort_max", "float", 0, None, True, None), Param("confirmation_spread_atr", "float", 0, None, True, None),
+         Param("value_area_low", "float", 0, 1, True, None), Param("value_area_high", "float", 0, 1, True, None),
+         Param("acceptance_bars", "int", 2, None, True, None), Param("volatility_window", "int", 2, None, False, 96),
+         Param("volatility_reference_window", "int", 2, None, False, 2688), Param("caution_percentile", "float", 0, 1, False, 0.80),
+         Param("shock_percentile", "float", 0, 1, False, 0.95), Param("shock_range_atr", "float", 0, None, False, 2.5),
+         Param("poc_exit_bars", "int", 1, None, False, 2), Param("poc_exit_buffer_atr", "float", 0, None, False, 0.25),
+         Param("post_exit_cooldown_bars", "int", 0, None, False, 4)],
+        _check_auction_volume_v2, lambda df, p, lo, so: _auction_volume_effort_v2_raw(df, p, lo, so, "acceptance")),
+    "auction_volume_effort_v2_anti_churn": Family(
+        [Param("volume_window", "int", 2, None, True, None), Param("profile_window", "int", 2, None, True, None),
+         Param("atr_period", "int", 2, None, True, None), Param("effort_mult", "float", 0, None, True, None),
+         Param("confirmation_effort_mult", "float", 0, None, True, None), Param("acceptance_effort_mult", "float", 0, None, True, None),
+         Param("absorption_spread_atr", "float", 0, None, True, None), Param("exhaustion_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_effort_max", "float", 0, None, True, None), Param("confirmation_spread_atr", "float", 0, None, True, None),
+         Param("value_area_low", "float", 0, 1, True, None), Param("value_area_high", "float", 0, 1, True, None),
+         Param("acceptance_bars", "int", 2, None, False, 3), Param("volatility_window", "int", 2, None, False, 96),
+         Param("volatility_reference_window", "int", 2, None, False, 2688), Param("caution_percentile", "float", 0, 1, False, 0.80),
+         Param("shock_percentile", "float", 0, 1, False, 0.95), Param("shock_range_atr", "float", 0, None, False, 2.5),
+         Param("poc_exit_bars", "int", 1, None, False, 2), Param("poc_exit_buffer_atr", "float", 0, None, False, 0.25),
+         Param("post_exit_cooldown_bars", "int", 0, None, False, 4)],
+        _check_auction_volume_v2, lambda df, p, lo, so: _auction_volume_effort_v2_raw(df, p, lo, so, "anti_churn")),
+    "auction_volume_effort_v2_combined": Family(
+        [Param("volume_window", "int", 2, None, True, None), Param("profile_window", "int", 2, None, True, None),
+         Param("atr_period", "int", 2, None, True, None), Param("effort_mult", "float", 0, None, True, None),
+         Param("confirmation_effort_mult", "float", 0, None, True, None), Param("acceptance_effort_mult", "float", 0, None, True, None),
+         Param("absorption_spread_atr", "float", 0, None, True, None), Param("exhaustion_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_effort_max", "float", 0, None, True, None), Param("confirmation_spread_atr", "float", 0, None, True, None),
+         Param("value_area_low", "float", 0, 1, True, None), Param("value_area_high", "float", 0, 1, True, None),
+         Param("acceptance_bars", "int", 2, None, True, None), Param("volatility_window", "int", 2, None, True, None),
+         Param("volatility_reference_window", "int", 2, None, True, None), Param("caution_percentile", "float", 0, 1, True, None),
+         Param("shock_percentile", "float", 0, 1, True, None), Param("shock_range_atr", "float", 0, None, True, None),
+         Param("poc_exit_bars", "int", 1, None, True, None), Param("poc_exit_buffer_atr", "float", 0, None, True, None),
+         Param("post_exit_cooldown_bars", "int", 0, None, True, None)],
+        _check_auction_volume_v2, lambda df, p, lo, so: _auction_volume_effort_v2_raw(df, p, lo, so, "combined")),
     "range_sweep_reversal": Family(
         [Param("lookback", "int", 2, None, True, None)],
         _check_range_sweep, _range_sweep_raw),

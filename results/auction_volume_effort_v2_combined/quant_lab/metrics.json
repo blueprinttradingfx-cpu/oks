@@ -1,0 +1,57 @@
+{
+  "strategy_id": "auction_volume_effort_v2_combined",
+  "start": "2026-01-01T00:00:00+00:00",
+  "end": "2026-11-27T00:15:00+00:00",
+  "bars": 31681,
+  "initial_equity": 10000.0,
+  "final_equity": 8614.636512,
+  "net_return": -0.13853635,
+  "max_drawdown": -0.28692372,
+  "sharpe": -0.3654081,
+  "sortino": -0.54156083,
+  "buy_and_hold_return": -0.30910118,
+  "trades": 463,
+  "win_rate": 0.28077754,
+  "profit_factor": 0.92836606,
+  "avg_trade_return": -0.00019797,
+  "avg_bars_held": 40.11,
+  "exposure": 0.58621887,
+  "turnover_x": 826.8668,
+  "total_fees": 4134.333806,
+  "total_funding": 10.032865,
+  "funding_mode": "cached_when_available",
+  "funding_coverage": 0.28052472,
+  "margin_model": "none",
+  "maintenance_margin_rate": 0.005,
+  "liquidation_fee_rate": 0.005,
+  "in_sample": {
+    "bars": 22177,
+    "net_return": -0.19621219,
+    "max_drawdown": -0.28692372,
+    "sharpe": -0.94307831,
+    "sortino": -1.37904908,
+    "buy_and_hold_return": -0.20604729
+  },
+  "out_of_sample": {
+    "bars": 9504,
+    "net_return": 0.07175506,
+    "max_drawdown": -0.17992013,
+    "sharpe": 0.95962312,
+    "sortino": 1.46806424,
+    "buy_and_hold_return": -0.12979853
+  },
+  "engine_assumptions": "next-bar-open fills; fee+slippage per side on fill notional; marked-to-market equity; fixed notional per trade; open position closed at last close; no maintenance-margin model; zero-equity wipeout floor only",
+  "engine": "quant_lab",
+  "funding_modeled": true,
+  "run_info": {
+    "python": "3.12.3",
+    "pandas": "3.0.6",
+    "numpy": "2.5.4",
+    "data_sha256": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a",
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd",
+      "BTC-USDT-SWAP_funding_2026.csv.gz": "9e020fb68b6ff13b45cc28eb6bb674245d7fa458fd97f7cef18dc5afb7a328b6"
+    }
+  },
+  "config_sha256": "c7e1c67191b56b9cce24973d8ae6bc5910077856789a16857965a5b4a64495ce"
+}

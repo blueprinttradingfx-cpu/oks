@@ -261,3 +261,36 @@ def test_required_volume_column_missing_is_a_clear_error():
                   "higher_timeframe": NOGATE})
     with pytest.raises(eng.DataError, match="vol_contracts"):
         eng.build_signals(mkdf(MOM_C, MOM_C, MOM_C), htf_for(7), c)
+
+
+@pytest.mark.parametrize("family", [
+    "auction_volume_effort_v2_throttle", "auction_volume_effort_v2_acceptance",
+    "auction_volume_effort_v2_anti_churn", "auction_volume_effort_v2_combined",
+])
+def test_auction_v2_families_validate_with_declared_controls(family):
+    base = {
+        "type": family, "volume_window": 4, "profile_window": 4, "atr_period": 3,
+        "effort_mult": 1.5, "confirmation_effort_mult": 1.25, "acceptance_effort_mult": 1.25,
+        "absorption_spread_atr": 0.75, "exhaustion_spread_atr": 0.75,
+        "exhaustion_effort_max": 0.75, "confirmation_spread_atr": 0.5,
+        "value_area_low": 0.3, "value_area_high": 0.7,
+        "acceptance_bars": 3, "volatility_window": 4, "volatility_reference_window": 8,
+        "caution_percentile": 0.8, "shock_percentile": 0.95, "shock_range_atr": 2.5,
+        "poc_exit_bars": 2, "poc_exit_buffer_atr": 0.25, "post_exit_cooldown_bars": 2,
+        "higher_timeframe": NOGATE,
+    }
+    cfg = make_cfg(base)
+    assert cfg["signals"]["type"] == family
+
+
+def test_auction_v2_anti_churn_blocks_reentry_during_cooldown():
+    close = S([100, 99, 101, 100, 101, 101])
+    poc = S([100, 100, 100, 100, 100, 100])
+    atr_values = S([1, 1, 1, 1, 1, 1])
+    got = sg._auction_v2_state(
+        np.array([True, False, True, False, False, False]),
+        np.array([False] * 6), np.array([False] * 6), np.array([False] * 6),
+        np.array([True] * 6), np.array([True] * 6),
+        poc, close, atr_values, cooldown_bars=2, poc_exit_bars=2, poc_exit_buffer_atr=0.25,
+    )
+    assert got.tolist() == [1, 0, 0, 0, 0, 0]
