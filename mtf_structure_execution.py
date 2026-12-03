@@ -26,6 +26,11 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
     Fees are charged on entry and exit notional. Market entry/stop fills incur
     adverse slippage. A target is a resting limit and fills at its target price,
     including when the bar opens beyond it. Gaps through stops fill at the open.
+
+    The input index is each 5m candle's decision/close time. Therefore the next
+    candle's open (entry_time) is the prior signal_time; exit_time records the
+    decision time of the 5m bar whose OHLC triggered the exit, not an inferred
+    intrabar timestamp.
     """
     required = {"open", "high", "low", "close", "entry_signal", "atr14",
                 "setup_source_close"}
