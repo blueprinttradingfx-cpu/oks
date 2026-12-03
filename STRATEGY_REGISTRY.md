@@ -249,7 +249,7 @@ The frozen contract is `docs/strategy_research/vwap_daily_acceptance_v1.md`; the
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
+| `normalized_eom_continuation_v1` | 15m normalized EOM = normalized midpoint displacement × normalized candle range ÷ relative quote turnover; signal when EOM crosses beyond its prior 96-bar median absolute magnitude; exit when EOM returns through zero; shared close-based 2×ATR(14) stop | **MIXED_NOT_UNIVERSAL** | One exact formula and 96-bar references across BTC, ETH, SOL, BNB and XRP; quote turnover only; no alternate normalization, filters, parameter sweeps, ticker overrides or asset exclusions |
 
 The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. Baseline artifact `results/fresh_baseline_20261203T013621Z.csv` contains 165 successful rows. All five assets lost approximately 100% of equity, with 37,267 trades total and mean profit factor 0.387. The exact hypothesis is retired; do not tune or add filters. Funding coverage remains incomplete. The baseline artifact is preserved unchanged. The baseline commit did not include pytest output, so test passage is not asserted.
 
@@ -261,3 +261,24 @@ The contract is `docs/strategy_research/normalized_eom_continuation_v1.md`. Base
 | `aroon_directional_persistence_v1` | 15m Aroon Up/Down over 96 completed bars; enter on oscillator cross beyond +50/-50; exit at zero-line cross; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | No price-channel break/new-extreme requirement; identical rule across BTC, ETH, SOL, BNB and XRP; no ADX/DMI, EMA, volume filter, parameter sweep, ticker override or asset exclusion |
 
 The frozen contract is `docs/strategy_research/aroon_directional_persistence_v1.md`. The signal family, YAML and deterministic tests are committed. Aroon measures recency of rolling extrema, unlike ADX/DMI's smoothed directional movement, and entry does not require price to break a rolling high/low. The owner must run local tests before the baseline; this review did not execute pytest or trigger CI. Do not change the 96-bar window, ±50 thresholds, zero-line exits or 2×ATR stop after results.
+
+
+## Aroon directional persistence v1 — screened (2026-12-03)
+
+## Aroon directional persistence v1 baseline — mixed and not universal (2026-12-03)
+
+Reviewed artifact: `results/fresh_baseline_20261203T023657Z.csv`. The full baseline contains 170 rows (34 strategy configurations × five instruments); all 170 rows completed with `status=ok`. Aroon results:
+
+| Instrument | Base return | Max drawdown | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -22.81% | -38.42% | 207 | 0.792 | -31.84% |
+| ETH | -11.86% | -29.82% | 206 | 0.925 | -22.10% |
+| SOL | -33.45% | -38.85% | 201 | 0.748 | -41.03% |
+| BNB | 23.31% | -20.85% | 209 | 1.177 | 8.79% |
+| XRP | -40.55% | -45.25% | 204 | 0.685 | -47.41% |
+
+Aggregate Aroon metrics: mean base return **-17.07%**, mean max drawdown **-34.64%**, mean stress return **-26.72%**, mean profit factor **0.865**, and **1027 trades** (about 205 per instrument). Only **1/5** instruments were positive at base costs and **1/5** at stress costs. BNB was the only positive instrument at both cost levels; BTC, ETH, SOL and XRP were negative at both.
+
+Decision: **MIXED_NOT_UNIVERSAL**. This does not qualify for further validation under the common five-asset standard. Retire this exact 96-bar Aroon oscillator ±50 cross / zero-line exit hypothesis. Do not create a BNB-only strategy, change thresholds/lookback/exits/stops, add filters, exclude assets or create cosmetic variants. The BNB result is retained as historical evidence, not permission for ticker-specific rescue.
+
+Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is therefore not fully funding-adjusted and is one historical interval, not independent forward validation. Preserve the CSV unchanged. The user reported that the local test suite passed (118 tests); this review did not independently execute tests or trigger CI.
