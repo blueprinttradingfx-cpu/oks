@@ -395,6 +395,51 @@ def _vwap_daily_acceptance_raw(df, p, long_ok, short_ok):
     return apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
 
 
+
+def aroon_oscillator(high, low, period=96):
+    """Aroon Up/Down oscillator from the most recent extrema in each rolling window.
+
+    Ties use the most recent occurrence. The current bar is included; the oldest
+    observation in a full window has age period-1 and the current bar has age 0.
+    """
+    from strategy_engine import DataError
+    h = pd.to_numeric(high, errors="coerce").astype(float)
+    l = pd.to_numeric(low, errors="coerce").astype(float)
+    if not np.isfinite(h.to_numpy()).all() or not np.isfinite(l.to_numpy()).all():
+        raise DataError("Aroon requires finite high and low values")
+    if (h < l).any():
+        raise DataError("Aroon requires high >= low")
+    denominator = float(period - 1)
+    def bars_since_latest_extreme(values, find_max):
+        reversed_values = values[::-1]
+        offset = int(np.argmax(reversed_values) if find_max else np.argmin(reversed_values))
+        return float(offset)
+    high_age = h.rolling(period, min_periods=period).apply(
+        lambda values: bars_since_latest_extreme(values, True), raw=True)
+    low_age = l.rolling(period, min_periods=period).apply(
+        lambda values: bars_since_latest_extreme(values, False), raw=True)
+    aroon_up = 100.0 * (denominator - high_age) / denominator
+    aroon_down = 100.0 * (denominator - low_age) / denominator
+    return aroon_up, aroon_down, aroon_up - aroon_down
+
+
+def _aroon_directional_persistence_raw(df, p, long_ok, short_ok):
+    """Trade directional imbalance in the recency of rolling highs and lows."""
+    from strategy_engine import DataError
+    if not {"high", "low", "close"}.issubset(df.columns):
+        raise DataError("Aroon strategy requires high, low and close columns")
+    _, _, oscillator = aroon_oscillator(df["high"], df["low"], period=96)
+    atr_ready = atr(df["high"], df["low"], df["close"], 14).notna()
+    ready = oscillator.notna() & atr_ready
+    prior_ready = ready.shift(1, fill_value=False)
+    long_entry = (ready & prior_ready & (oscillator.shift(1) <= 50.0) & (oscillator > 50.0))
+    short_entry = (ready & prior_ready & (oscillator.shift(1) >= -50.0) & (oscillator < -50.0))
+    long_exit = (oscillator <= 0.0) | oscillator.isna()
+    short_exit = (oscillator >= 0.0) | oscillator.isna()
+    return apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
+                       long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
+
+
 def chaikin_money_flow(high, low, close, volume, period):
     """Rolling Chaikin Money Flow; zero-range bars contribute zero money-flow volume."""
     span = (high - low).replace(0, np.nan)
@@ -588,6 +633,7 @@ FAMILIES = {
     "donchian_breakout": Family(
         [Param("lookback", "int", 2, None, True, None), Param("exit_lookback", "int", 1, None, True, None)] + VOL_PARAMS,
         _check_breakout, _breakout_raw),
+    "aroon_directional_persistence": Family([], lambda p, err: None, _aroon_directional_persistence_raw),
     "normalized_eom_continuation": Family([], lambda p, err: None, _normalized_eom_continuation_raw),
     "vwap_daily_acceptance": Family([], lambda p, err: None, _vwap_daily_acceptance_raw),
     "cmf_pressure_persistence": Family(
