@@ -39,11 +39,11 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 
 1. **Choppiness-to-expansion** — a regime-transition hypothesis, not another entry from a new-high/low channel. Define compression using a frozen Choppiness Index state and release using a separate volatility-expansion condition. Avoid EMA/RSI/Donchian gates.
 2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
-3. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
-4. ~~VWAP acceptance/rejection~~ — **REJECTED_SCREEN**. The frozen UTC-day acceptance hypothesis lost heavily on all five instruments; do not create cosmetic VWAP variants.
-5. ~~Normalized Ease of Movement (EOM) continuation~~ — **REJECTED_SCREEN**. The exact normalized movement-per-quote-turnover hypothesis lost approximately 100% on all five assets and generated 37,267 trades. Do not tune or create cosmetic variants of this rule.
+4. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
+5. ~~VWAP acceptance/rejection~~ — **REJECTED_SCREEN**. The frozen UTC-day acceptance hypothesis lost heavily on all five instruments; do not create cosmetic VWAP variants.
+6. ~~Normalized Ease of Movement (EOM) continuation~~ — **REJECTED_SCREEN**. The exact normalized movement-per-quote-turnover hypothesis lost approximately 100% on all five assets and generated 37,267 trades. Do not tune or create cosmetic variants of this rule.
 
-Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon directional persistence v1 has completed its baseline and is **MIXED_NOT_UNIVERSAL**; its exact hypothesis is retired from tuning and cosmetic variants. MFI, ROC and Ulcer Index remain exploratory.
+Keltner width should not be run as a parallel clone of the Bollinger compression hypothesis. Aroon directional persistence v1 has completed its baseline and is **MIXED_NOT_UNIVERSAL**; its exact hypothesis is retired from tuning and cosmetic variants. MFI, ROC and Ulcer Index remain exploratory.
 
 ## Required contract before implementation
 
