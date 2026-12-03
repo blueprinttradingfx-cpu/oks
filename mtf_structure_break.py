@@ -118,12 +118,12 @@ def _carry_setup_events(
     regime: np.ndarray,
     macd_line: np.ndarray,
     macd_hist: np.ndarray,
-) -> tuple[np.ndarray, list[pd.Timestamp | pd.NaT], np.ndarray]:
+) -> tuple[np.ndarray, list[pd.Timestamp | None], np.ndarray]:
     """Expose a setup only on the next three 5m decisions, with live cancellation."""
     active_dir = 0
     active_source_close = pd.NaT
     active_dirs = np.zeros(len(decision_times), dtype=int)
-    active_sources: list[pd.Timestamp | pd.NaT] = [pd.NaT] * len(decision_times)
+    active_sources: list[pd.Timestamp | None] = [pd.NaT] * len(decision_times)
     setup_events = np.zeros(len(decision_times), dtype=int)
 
     for i, decision_time in enumerate(decision_times):
