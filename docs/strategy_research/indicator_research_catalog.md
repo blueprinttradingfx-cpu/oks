@@ -41,7 +41,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 2. ~~ADX/DMI directional transition~~ — **REJECTED_SCREEN (2026-12-03)**. All five instruments lost heavily; do not tune or recreate this threshold-cross / DI-leadership hypothesis.
 3. ~~CMF pressure persistence~~ — **MIXED_NOT_UNIVERSAL (2026-12-03)**. The frozen five-asset screen failed to demonstrate a universal edge; do not tune or cosmetically recreate the same pressure-persistence hypothesis.
 4. ~~VWAP acceptance/rejection~~ — **REJECTED_SCREEN**. The frozen UTC-day acceptance hypothesis lost heavily on all five instruments; do not create cosmetic VWAP variants.
-5. **Normalized Ease of Movement (EOM)** — selected next. Its exact scale-normalized movement-per-quote-turnover hypothesis is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It remains exploratory until implementation and tests are reviewed.
+5. ~~Normalized Ease of Movement (EOM) continuation~~ — **REJECTED_SCREEN**. The exact normalized movement-per-quote-turnover hypothesis lost approximately 100% on all five assets and generated 37,267 trades. Do not tune or create cosmetic variants of this rule.
 
 Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon, MFI, ROC, EOM and Ulcer Index remain exploratory until a distinct, falsifiable rule is articulated.
 
@@ -92,9 +92,14 @@ The frozen UTC-day VWAP acceptance strategy produced deeply negative base and st
 
 ## Next candidate: normalized Ease of Movement continuation (2026-12-03)
 
-The next candidate is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It measures normalized midpoint displacement and candle range relative to current quote turnover, with prior rolling medians used for scale normalization and trigger magnitude. This differs from CMF's close-location-weighted volume pressure. The candidate is **IMPLEMENTED — AWAITING LOCAL TESTS**. The signal family, YAML and deterministic tests are committed; after local tests pass, run the unchanged baseline (expected 165 rows). Do not introduce alternative formulas or parameter variants.
+The next candidate is frozen in [normalized_eom_continuation_v1.md](normalized_eom_continuation_v1.md). It measures normalized midpoint displacement and candle range relative to current quote turnover, with prior rolling medians used for scale normalization and trigger magnitude. This differs from CMF's close-location-weighted volume pressure. The candidate was implemented and screened; it is now **REJECTED_SCREEN**. All five assets lost approximately 100% of equity, with 37,267 trades and mean profit factor 0.387. Do not tune the formula or add filters.
 
 
 ## Normalized EOM continuation implementation (2026-12-03)
 
 The frozen normalized EOM contract is implemented in `signals.py`, registered as `strategies/normalized_eom_continuation_v1.yaml`, and covered by deterministic tests in `tests/test_engine.py`. It uses quote turnover only, a 96-bar prior median turnover reference, a 96-bar prior median absolute EOM trigger, zero-cross exit and the shared 2×ATR(14) stop. Status is **IMPLEMENTED — AWAITING LOCAL TESTS**. The next baseline is expected to contain 165 rows (33 YAML configurations × five assets), assuming every run completes. This is a forecast, not a claim that tests or backtests have run. Do not trigger CI.
+
+
+## Normalized EOM continuation screen result (2026-12-03)
+
+Artifact: `results/fresh_baseline_20261203T013621Z.csv`. All five instruments lost approximately 100% of equity; mean base return -99.9976%, mean stress return -100.0000%, mean drawdown -99.9977%. The run recorded 37,267 trades and mean profit factor 0.387. Decision: **REJECTED_SCREEN**. The exact hypothesis is retired. Do not tune the threshold, normalization, exit, or add filters to reduce turnover. The artifact remains unchanged.
