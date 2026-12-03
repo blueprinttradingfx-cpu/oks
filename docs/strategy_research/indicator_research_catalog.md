@@ -43,7 +43,7 @@ A new indicator name does not make an old hypothesis new. Stochastic, Williams %
 4. ~~VWAP acceptance/rejection~~ — **REJECTED_SCREEN**. The frozen UTC-day acceptance hypothesis lost heavily on all five instruments; do not create cosmetic VWAP variants.
 5. ~~Normalized Ease of Movement (EOM) continuation~~ — **REJECTED_SCREEN**. The exact normalized movement-per-quote-turnover hypothesis lost approximately 100% on all five assets and generated 37,267 trades. Do not tune or create cosmetic variants of this rule.
 
-Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon has now been articulated as a distinct, falsifiable recency-of-extrema persistence hypothesis; MFI, ROC and Ulcer Index remain exploratory.
+Keltner width is a useful alternative measurement for candidate 1, but should not be run as a parallel parameterized clone. Aroon has now been articulated as a distinct, falsifiable recency-of-extrema persistence hypothesis and is implemented awaiting local tests; MFI, ROC and Ulcer Index remain exploratory.
 
 ## Required contract before implementation
 
@@ -98,3 +98,8 @@ Artifact: `results/fresh_baseline_20261203T013621Z.csv`. All five instruments lo
 ## Aroon directional persistence hypothesis frozen (2026-12-03)
 
 The next candidate is `aroon_directional_persistence_v1`, with its contract recorded in `docs/strategy_research/aroon_directional_persistence_v1.md`. It measures the age of rolling highs/lows over 96 completed 15m bars and trades an Aroon Oscillator cross beyond ±50, exiting at the zero line with the common 2×ATR(14) protective stop. It deliberately does not require a new high/low or price-channel break, so it is not a Donchian breakout replacement. It also differs from the rejected ADX/DMI transition by measuring extremum recency rather than smoothed directional movement and ADX strength. Status is **HYPOTHESIS_FROZEN** only; implementation, tests and baseline have not been completed or authorized.
+
+
+## Aroon directional persistence implementation (2026-12-03)
+
+The frozen Aroon contract has been implemented in `signals.py` and registered as `strategies/aroon_directional_persistence_v1.yaml`. Deterministic tests cover most-recent-extreme tie handling, formula values, invalid OHLC, threshold transitions, zero-line exits, warm-up and config validation. Status: **IMPLEMENTED_AWAITING_LOCAL_TESTS**. The owner must run local tests before adding the strategy to a baseline. No CI was triggered and no test result is claimed by this review.
