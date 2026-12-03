@@ -2,7 +2,7 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN** — contract recorded before implementation or baseline. No code or strategy YAML is registered yet.
+**IMPLEMENTED_AWAITING_LOCAL_TESTS** — frozen contract, signal family, YAML configuration and deterministic tests are committed. The repository owner must run local tests before the baseline.
 
 ## Market behaviour being tested
 
@@ -59,3 +59,12 @@ Use the common fresh-baseline protocol without changing strategy parameters:
 ## Anti-overfitting contract
 
 The 96-bar period, ±50 entry thresholds, zero-line exits, ATR(14) and 2×ATR stop are fixed. Do not sweep or alter them after seeing results. Do not add filters, exclude an instrument, select dates, or create cosmetic variants to rescue a weak result. If implementation tests expose a genuine formula or execution defect, correct the defect transparently before running the baseline and retain the audit trail.
+
+
+## Implementation record
+
+- Signal function: `aroon_oscillator` in `signals.py`; rolling extrema ties resolve to the most recent occurrence.
+- Signal family: `aroon_directional_persistence`.
+- Strategy config: `strategies/aroon_directional_persistence_v1.yaml`.
+- Regression tests: indicator age/tie arithmetic, invalid OHLC inputs, threshold entry/zero-line exit, warm-up gating and config validation.
+- No baseline has been run. The implementation review did not execute pytest and did not trigger CI.
