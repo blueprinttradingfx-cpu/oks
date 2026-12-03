@@ -110,13 +110,15 @@ The baseline must evaluate this exact frozen configuration across all five asset
 
 A new strategy must express a materially different market hypothesis—not just a new parameterization of a registered weak family. It must use the same rules across all eligible instruments. Its hypothesis, rules, evaluation period, universe and cost assumptions must be documented before results are inspected.
 
-## Auction volume effort/result v1 — hypothesis frozen (2026-12-03)
+## Auction volume effort/result v1 — screened and retired (2026-12-03)
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `auction_volume_effort_v1` | OHLCV proxy for effort/result: relative volume, ATR-normalized spread, rolling volume-weighted POC proxy, rolling 30th/70th typical-price Value Area proxies; absorption/exhaustion confirmation plus VAH/VAL acceptance/reclaim entries; POC-cross exits | **PENDING_BASELINE** | One exact rule across BTC, ETH, SOL, BNB and XRP; no direct order-flow substitution, ticker override, parameter sweep or asset exclusion |
+| `auction_volume_effort_v1` | OHLCV proxy for effort/result: relative volume, ATR-normalized spread, rolling volume-weighted POC proxy, rolling 30th/70th typical-price Value Area proxies; absorption/exhaustion confirmation plus VAH/VAL acceptance/reclaim entries; POC-cross exits | **REJECTED_SCREEN** | One exact rule across BTC, ETH, SOL, BNB and XRP; no direct order-flow substitution, ticker override, parameter sweep or asset exclusion |
 
-The implementation is in `signals.py` under the `auction_volume_effort` family, with configuration in `strategies/auction_volume_effort_v1.yaml` and the frozen contract in `docs/strategy_research/auction_volume_effort_v1.md`. It explicitly treats the Facebook post’s order-flow concepts as an OHLCV proxy: candle data cannot observe aggressive/passive orders or true volume-at-price. The eight source charts are preserved under `docs/strategy_research/assets/auction_volume_effort/`. The baseline has not yet been run; no performance claim is made.
+The implementation is in `signals.py` under the `auction_volume_effort` family, with configuration in `strategies/auction_volume_effort_v1.yaml` and the frozen contract in `docs/strategy_research/auction_volume_effort_v1.md`. It explicitly treats the Facebook post’s order-flow concepts as an OHLCV proxy: candle data cannot observe aggressive/passive orders or true volume-at-price. The eight source charts are preserved under `docs/strategy_research/assets/auction_volume_effort/`.
+
+The frozen five-asset screen produced negative base-cost returns on every instrument: BTC -60.76%, ETH -73.18%, SOL -59.52%, BNB -78.71%, XRP -66.54%. Under the common stress case (5 bp fee + 5 bp slippage per side), returns were BTC -79.55%, ETH -86.73%, SOL -79.61%, BNB -89.31%, XRP -83.57%. The hypothesis is retired from cosmetic tuning; do not change the thresholds, exclude losing assets, or claim that the source post’s order-flow framework was validated. Results are preserved in `results/auction_volume_effort_v1_cross_asset.csv` and `results/auction_volume_effort_v1_cross_asset_stress.csv`; funding coverage remains incomplete outside BTC.
 
 ## Failed range-break reversal v1 — screened and retired (2026-12-02)
 
