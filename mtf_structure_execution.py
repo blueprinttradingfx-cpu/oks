@@ -36,6 +36,17 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
         raise ValueError("signals index must be timezone-aware decision timestamps")
     if str(signals.index.tz) != "UTC" or signals.index.has_duplicates or not signals.index.is_monotonic_increasing:
         raise ValueError("signals index must be unique, increasing UTC timestamps")
+    if len(signals.index) > 1 and not (
+        signals.index.to_series().diff().dropna() == pd.Timedelta(minutes=5)
+    ).all():
+        raise ValueError("signals must contain continuous 5-minute bars")
+    signal_values = pd.to_numeric(signals["entry_signal"], errors="coerce").to_numpy(float)
+    if not np.isfinite(signal_values).all() or not np.isin(signal_values, (-1, 0, 1)).all():
+        raise ValueError("entry_signal values must be exactly -1, 0, or 1")
+    for source in signals["setup_source_close"].dropna():
+        stamp = pd.Timestamp(source)
+        if stamp.tz is None or str(stamp.tz) != "UTC":
+            raise ValueError("setup_source_close values must be timezone-aware UTC timestamps")
     if stop_atr <= 0 or reward_r <= 0 or fee_per_side < 0 or not 0 <= slippage_per_side < 1:
         raise ValueError("invalid execution cost or risk parameters")
     vals = signals[["open", "high", "low", "close"]].to_numpy(float)
@@ -50,6 +61,7 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
     position = None
     pending = None
     consumed_setups = set()
+    last_exit_time = None
 
     for i, (ts, bar) in enumerate(signals.iterrows()):
         op, hi, lo, cl = (float(bar[k]) for k in ("open", "high", "low", "close"))
@@ -107,6 +119,7 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
                     "setup_source_close": position["setup_source_close"],
                 })
                 position = None
+                last_exit_time = ts
             else:
                 position["bars_held"] += 1
 
@@ -118,13 +131,24 @@ def simulate_execution(signals: pd.DataFrame, *, stop_atr: float = 2.0,
             source = bar["setup_source_close"]
             if side in (-1, 1) and pd.notna(source):
                 key = pd.Timestamp(source)
-                if key not in consumed_setups and np.isfinite(float(bar["atr14"])) and float(bar["atr14"]) > 0:
-                    stop = cl - side * stop_atr * float(bar["atr14"])
+                # After an exit, only a setup whose 15m close is strictly later
+                # than the exit may trigger another trade. This prevents signals
+                # from setups formed while the prior position was open (or on
+                # the same ambiguous exit candle) from being queued.
+                is_new_after_exit = last_exit_time is None or key > last_exit_time
+                atr_value = float(bar["atr14"])
+                if (is_new_after_exit and key not in consumed_setups
+                        and np.isfinite(atr_value) and atr_value > 0):
+                    stop = cl - side * stop_atr * atr_value
                     pending = {
                         "side": side, "signal_time": ts, "signal_close": cl,
                         "stop": stop, "setup_source_close": key,
                     }
                     consumed_setups.add(key)
 
-    # No forced end-of-data liquidation: the final open position is not a closed trade.
-    return pd.DataFrame(trades, columns=TRADE_COLUMNS)
+    # No forced end-of-data liquidation: expose the remaining state separately
+    # so it cannot be mistaken for a closed trade or silently disappear.
+    result = pd.DataFrame(trades, columns=TRADE_COLUMNS)
+    result.attrs["open_position"] = dict(position) if position is not None else None
+    result.attrs["pending_entry"] = dict(pending) if pending is not None else None
+    return result
