@@ -61,6 +61,7 @@ the top of `strategy_engine.py`.
 | `donchian_breakout` | `lookback`, `exit_lookback`, `volume_window`, `volume_mult` (0 = off) |
 | `mean_reversion` | `bb_window`, `bb_k`, `rsi_period`, `rsi_low`, `rsi_high` |
 | `momentum` | `lookback`, `threshold`, `volume_window`, `volume_mult` |
+| `auction_volume_effort` | `volume_window`, `profile_window`, `atr_period`, effort/result and Value Area proxy parameters |
 
 `signals.higher_timeframe.mode`: `trend_follow` (longs need a bullish 1h bias, shorts a bearish one) or `range_only`
 (trade only while the 1h EMA gap is within `max_gap`); `require_alignment: false` switches the 1h gate off.

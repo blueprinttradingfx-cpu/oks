@@ -299,6 +299,63 @@ def _volume_climax_raw(df, p, long_ok, short_ok):
     return out
 
 
+def _auction_volume_effort_raw(df, p, long_ok, short_ok):
+    """Approximate auction/value-area execution using OHLCV effort and result.
+
+    Public candle data cannot observe aggressive/passive order flow directly. This
+    family therefore freezes a reproducible proxy: relative volume is effort,
+    candle range relative to ATR is result, and rolling volume-weighted typical
+    price plus rolling quantiles approximate POC/VAH/VAL. Entries require either
+    absorption/exhaustion confirmation or an accepted Value Area boundary break.
+    """
+    from strategy_engine import DataError
+    if VOLUME_COL not in df.columns:
+        raise DataError(f"auction-volume strategy needs volume column '{VOLUME_COL}'")
+    high, low, close, op, volume = (df[x] for x in ("high", "low", "close", "open", VOLUME_COL))
+    if (volume < 0).any() or not np.isfinite(volume.to_numpy(float)).all():
+        raise DataError("auction-volume strategy requires finite, non-negative volume")
+
+    av = atr(high, low, close, p["atr_period"])
+    span = (high - low).replace(0, np.nan)
+    spread = span / av.replace(0, np.nan)
+    effort = volume / volume.rolling(p["volume_window"], min_periods=p["volume_window"]).mean().shift(1)
+    typical = (high + low + close) / 3.0
+    vol_sum = volume.rolling(p["profile_window"], min_periods=p["profile_window"]).sum()
+    poc = (typical * volume).rolling(p["profile_window"], min_periods=p["profile_window"]).sum() / vol_sum
+    vah = typical.rolling(p["profile_window"], min_periods=p["profile_window"]).quantile(p["value_area_high"])
+    val = typical.rolling(p["profile_window"], min_periods=p["profile_window"]).quantile(p["value_area_low"])
+
+    down = close < op
+    up = close > op
+    bullish_result = up & (close > close.shift(1)) & (spread >= p["confirmation_spread_atr"])
+    bearish_result = down & (close < close.shift(1)) & (spread >= p["confirmation_spread_atr"])
+    bullish_absorption = down.shift(1) & (effort.shift(1) >= p["effort_mult"]) \
+        & (spread.shift(1) <= p["absorption_spread_atr"]) & bullish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bearish_absorption = up.shift(1) & (effort.shift(1) >= p["effort_mult"]) \
+        & (spread.shift(1) <= p["absorption_spread_atr"]) & bearish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bullish_exhaustion = down.shift(1) & (effort.shift(1) <= p["exhaustion_effort_max"]) \
+        & (spread.shift(1) <= p["exhaustion_spread_atr"]) & bullish_result \
+        & (effort >= p["confirmation_effort_mult"])
+    bearish_exhaustion = up.shift(1) & (effort.shift(1) <= p["exhaustion_effort_max"]) \
+        & (spread.shift(1) <= p["exhaustion_spread_atr"]) & bearish_result \
+        & (effort >= p["confirmation_effort_mult"])
+
+    accepted_above = (close > vah) & (close.shift(1) > vah.shift(1)) & (effort >= p["acceptance_effort_mult"])
+    accepted_below = (close < val) & (close.shift(1) < val.shift(1)) & (effort >= p["acceptance_effort_mult"])
+    reclaimed_val = (close.shift(1) < val.shift(1)) & (close >= val) & (effort >= p["acceptance_effort_mult"])
+    reclaimed_vah = (close.shift(1) > vah.shift(1)) & (close <= vah) & (effort >= p["acceptance_effort_mult"])
+    long_entry = bullish_absorption | bullish_exhaustion | accepted_above | reclaimed_val
+    short_entry = bearish_absorption | bearish_exhaustion | accepted_below | reclaimed_vah
+    long_exit = (close < poc) | short_entry
+    short_exit = (close > poc) | long_entry
+    ready = av.notna() & effort.notna() & poc.notna() & vah.notna() & val.notna()
+    return apply_state((long_entry & ready).to_numpy(bool), (short_entry & ready).to_numpy(bool),
+                       (long_exit | ~ready).to_numpy(bool), (short_exit | ~ready).to_numpy(bool),
+                       long_ok, short_ok)
+
+
 
 
 def daily_quote_base_vwap(index, vol_base, vol_quote):
@@ -574,6 +631,22 @@ def _check_volume_climax(p, err):
         err.append("'signals.close_extreme_fraction' must be > 0 and <= 0.5")
 
 
+def _check_auction_volume(p, err):
+    for key in ("effort_mult", "confirmation_effort_mult", "acceptance_effort_mult",
+                "confirmation_spread_atr"):
+        value = p.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value <= 0:
+            err.append(f"'signals.{key}' must be > 0")
+    for key in ("absorption_spread_atr", "exhaustion_spread_atr", "exhaustion_effort_max"):
+        value = p.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value < 0:
+            err.append(f"'signals.{key}' must be >= 0")
+    lo, hi = p.get("value_area_low"), p.get("value_area_high")
+    if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (lo, hi)) \
+            and not 0 < lo < hi < 1:
+        err.append("'signals.value_area_low' and 'value_area_high' must satisfy 0 < low < high < 1")
+
+
 def _check_range_sweep(p, err):
     lookback = p.get("lookback")
     if isinstance(lookback, int) and not isinstance(lookback, bool) and lookback < 2:
@@ -660,6 +733,20 @@ FAMILIES = {
          Param("close_extreme_fraction", "float", 0, 0.5, True, None),
          Param("reward_r", "float", 0, None, True, None)],
         _check_volume_climax, _volume_climax_raw),
+    "auction_volume_effort": Family(
+        [Param("volume_window", "int", 2, None, True, None),
+         Param("profile_window", "int", 2, None, True, None),
+         Param("atr_period", "int", 2, None, True, None),
+         Param("effort_mult", "float", 0, None, True, None),
+         Param("confirmation_effort_mult", "float", 0, None, True, None),
+         Param("acceptance_effort_mult", "float", 0, None, True, None),
+         Param("absorption_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_spread_atr", "float", 0, None, True, None),
+         Param("exhaustion_effort_max", "float", 0, None, True, None),
+         Param("confirmation_spread_atr", "float", 0, None, True, None),
+         Param("value_area_low", "float", 0, 1, True, None),
+         Param("value_area_high", "float", 0, 1, True, None)],
+        _check_auction_volume, _auction_volume_effort_raw),
     "range_sweep_reversal": Family(
         [Param("lookback", "int", 2, None, True, None)],
         _check_range_sweep, _range_sweep_raw),
