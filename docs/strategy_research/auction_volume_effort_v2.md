@@ -25,6 +25,15 @@ The base v1 parameters remain unchanged. v2 controls are fixed at acceptance bar
 
 ## Current validation status
 
-The four variants passed the repository test suite and were run on the available BTC-USDT-SWAP 15-minute cache with the same base costs and date interval as v1. The checkout currently contains only BTC execution candles, so a valid five-asset v2 screen cannot be claimed until ETH, SOL, BNB, and XRP 15-minute data are available. No missing-asset results are fabricated.
+The four variants were included in the five-asset fresh baseline artifact `results/fresh_baseline_20261203T213658Z.csv` (40 configurations × five instruments; all 200 rows status=ok). This supersedes the earlier BTC-only diagnostic status.
 
-The comparison artifact is `results/auction_volume_effort_v2_btc_comparison.md`. The BTC run is diagnostic only; even the combined variant remains negative in-sample and requires cross-asset, stress-cost, complete-funding, and untouched-forward validation.
+| Variant | Mean base return | Mean stress return | Mean max DD | Mean PF | Total trades |
+|---|---:|---:|---:|---:|---:|
+| acceptance | -44.50% | -62.24% | -53.93% | 0.781 | 3,234 |
+| anti-churn | -37.95% | -56.69% | -47.35% | 0.817 | 3,008 |
+| combined | -24.57% | -41.70% | -39.60% | 0.860 | 2,156 |
+| throttle | -61.09% | -75.76% | -63.77% | 0.673 | 3,958 |
+
+The combined variant was least poor but remained negative on BTC, ETH, SOL and BNB; XRP alone was +1.90% at base costs and negative under stress. None of the variants establishes a universal edge. The results suggest the controls reduced churn and losses relative to v1 in some configurations, but they do not justify more parameter tuning or ticker-specific rescue. Treat all four as failed diagnostic ablations under the universal screen. Preserve the baseline artifact unchanged.
+
+Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%). No untouched forward validation has been completed. The owner reported four targeted Bollinger tests passed; this does not establish a full-suite pass for the repository. This review did not execute pytest or trigger CI.
