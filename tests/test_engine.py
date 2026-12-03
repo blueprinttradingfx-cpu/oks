@@ -1040,3 +1040,64 @@ def test_normalized_eom_requires_quote_turnover_column():
     with pytest.raises(eng.DataError, match="vol_quote"):
         sg._normalized_eom_continuation_raw(
             df, {}, np.ones(3, dtype=bool), np.ones(3, dtype=bool))
+
+
+# ----------------------------------------------------- Aroon directional persistence v1
+
+
+def test_aroon_oscillator_uses_recent_extreme_age_and_latest_tie():
+    high = pd.Series([5.0, 2.0, 5.0, 4.0, 3.0])
+    low = pd.Series([4.0, 1.0, 3.0, 0.0, 2.0])
+    up, down, osc = sg.aroon_oscillator(high, low, period=3)
+    assert np.isnan(osc.iloc[0]) and np.isnan(osc.iloc[1])
+    # At index 2, tied high 5.0 is most recent (age 0); low 1.0 is age 1.
+    assert up.iloc[2] == pytest.approx(100.0)
+    assert down.iloc[2] == pytest.approx(50.0)
+    assert osc.iloc[2] == pytest.approx(50.0)
+    # At index 3, high 5.0 is age 1 and low 0.0 is current.
+    assert up.iloc[3] == pytest.approx(50.0)
+    assert down.iloc[3] == pytest.approx(100.0)
+    assert osc.iloc[3] == pytest.approx(-50.0)
+
+
+@pytest.mark.parametrize("high,low", [
+    ([1.0, np.nan, 2.0], [0.0, 0.0, 1.0]),
+    ([1.0, 2.0, 2.0], [0.0, 3.0, 1.0]),
+])
+def test_aroon_rejects_nonfinite_or_inconsistent_ohlc(high, low):
+    with pytest.raises(eng.DataError):
+        sg.aroon_oscillator(pd.Series(high), pd.Series(low), period=3)
+
+
+def test_aroon_directional_persistence_enters_at_threshold_and_exits_at_zero(monkeypatch):
+    oscillator = pd.Series([-100.0, 0.0, 50.0, 60.0, 20.0, 0.0,
+                            -60.0, -20.0, 0.0])
+    monkeypatch.setattr(sg, "aroon_oscillator",
+                        lambda *args, **kwargs: (oscillator, oscillator, oscillator))
+    monkeypatch.setattr(sg, "atr", lambda *args, **kwargs: pd.Series(np.ones(len(oscillator))))
+    df = pd.DataFrame({"open": [100.0] * len(oscillator), "high": [101.0] * len(oscillator),
+                       "low": [99.0] * len(oscillator), "close": [100.0] * len(oscillator)})
+    got = sg._aroon_directional_persistence_raw(
+        df, {}, np.ones(len(oscillator), dtype=bool), np.ones(len(oscillator), dtype=bool))
+    assert got.tolist() == [0, 0, 0, 1, 1, 0, -1, -1, 0]
+
+
+def test_aroon_directional_persistence_waits_for_indicator_and_atr_warmup(monkeypatch):
+    oscillator = pd.Series([np.nan, np.nan, 60.0, 70.0])
+    atr_values = pd.Series([np.nan, np.nan, np.nan, 1.0])
+    monkeypatch.setattr(sg, "aroon_oscillator",
+                        lambda *args, **kwargs: (oscillator, oscillator, oscillator))
+    monkeypatch.setattr(sg, "atr", lambda *args, **kwargs: atr_values)
+    df = pd.DataFrame({"open": [100.0] * 4, "high": [101.0] * 4,
+                       "low": [99.0] * 4, "close": [100.0] * 4})
+    got = sg._aroon_directional_persistence_raw(
+        df, {}, np.ones(4, dtype=bool), np.ones(4, dtype=bool))
+    assert got.tolist() == [0, 0, 0, 0]
+
+
+def test_aroon_config_accepts_frozen_family_and_has_no_tunable_signal_params():
+    raw = cfg(signals={"type": "aroon_directional_persistence"})
+    raw["signals"].pop("fast_ema", None)
+    raw["signals"].pop("slow_ema", None)
+    normalized = eng.validate_config(raw)
+    assert normalized["signals"]["type"] == "aroon_directional_persistence"
