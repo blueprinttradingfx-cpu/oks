@@ -6,7 +6,7 @@ The clean baseline has been run with the current engine and reviewed. Historical
 
 ## Status definitions
 
-- **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.
+- **HYPOTHESIS_FROZEN** — a distinct candidate has a frozen contract but is not yet implemented or baseline-ready.\n- **IMPLEMENTED_AWAITING_LOCAL_TESTS** — code, configuration and deterministic tests are committed; the owner has not yet confirmed local test passage.
 - **REJECTED_SCREEN** — signal code, configuration and deterministic tests are committed; owner must run local tests before the baseline.
 - **PENDING_BASELINE** — implemented and tested locally; not yet scored under the clean cross-asset protocol.
 - **HISTORICALLY_WEAK** — prior research was materially negative or failed robustness/cost checks; do not recreate the same signal hypothesis as a new strategy.
@@ -298,6 +298,6 @@ Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is
 
 | Strategy | Frozen rules | Status | Anti-overfitting constraints |
 |---|---|---|---|
-| `bb_compression_breakout_v1` | 15m Bollinger(20, 2); compression when band width is at/below its prior 96-bar 10th percentile; breakout close crosses outside the band within 12 bars of compression; exit on close back inside the outer band; shared close-based 2×ATR(14) stop | **PENDING_BASELINE** | Identical rules across BTC, ETH, SOL, BNB and XRP; no additional indicators, volume filters, parameter sweeps, ticker overrides or asset exclusions |
+| `bb_compression_breakout_v1` | 15m Bollinger(20, 2); compression when band width is at/below its prior 96-bar 10th percentile; breakout close crosses outside the band within 12 bars of compression; exit on close back inside the outer band; shared close-based 2×ATR(14) stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | Identical rules across BTC, ETH, SOL, BNB and XRP; no additional indicators, volume filters, parameter sweeps, ticker overrides or asset exclusions |
 
 The frozen contract is `docs/strategy_research/bb_compression_breakout_v1.md`; signal family is `bb_compression_breakout` in `signals.py`; configuration is `strategies/bb_compression_breakout_v1.yaml`. The strategy uses current-bar Bollinger bands for the breakout close, but the compression threshold is prior-only and a compression event must precede the breakout. Expected next baseline size is **175 rows** (35 strategy configurations × five instruments), assuming all runs complete. This editing session did not run pytest or a backtest and did not trigger CI. Run local tests before the baseline. Do not alter the frozen rule after inspecting results.
