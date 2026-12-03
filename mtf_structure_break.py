@@ -111,6 +111,54 @@ def _closed_asof(source: pd.DataFrame, decision_times: pd.DatetimeIndex,
     return merged.drop(columns=["_decision_at", "_available_at"]).set_axis(decision_times)
 
 
+def _carry_setup_events(
+    decision_times: pd.DatetimeIndex,
+    event_dir: np.ndarray,
+    event_close: pd.Series,
+    regime: np.ndarray,
+    macd_line: np.ndarray,
+    macd_hist: np.ndarray,
+) -> tuple[np.ndarray, list[pd.Timestamp | pd.NaT], np.ndarray]:
+    """Expose a setup only on the next three 5m decisions, with live cancellation."""
+    active_dir = 0
+    active_source_close = pd.NaT
+    active_dirs = np.zeros(len(decision_times), dtype=int)
+    active_sources: list[pd.Timestamp | pd.NaT] = [pd.NaT] * len(decision_times)
+    setup_events = np.zeros(len(decision_times), dtype=int)
+
+    for i, decision_time in enumerate(decision_times):
+        if active_dir != 0:
+            momentum_agrees = (
+                (macd_line[i] < 0 and macd_hist[i] < 0)
+                if active_dir < 0 else
+                (macd_line[i] > 0 and macd_hist[i] > 0)
+            )
+            still_aligned = regime[i] == active_dir and momentum_agrees
+            in_window = (
+                decision_time > active_source_close
+                and decision_time <= active_source_close + pd.Timedelta(minutes=15)
+            )
+            if not (still_aligned and in_window):
+                active_dir = 0
+                active_source_close = pd.NaT
+
+        # The current decision can use only a setup created earlier.
+        active_dirs[i] = active_dir
+        active_sources[i] = active_source_close
+
+        is_new_event = (
+            event_dir[i] != 0
+            and pd.notna(event_close.iloc[i])
+            and event_close.iloc[i] == decision_time
+        )
+        if is_new_event:
+            setup_events[i] = event_dir[i]
+            active_dir = int(event_dir[i])
+            active_source_close = event_close.iloc[i]
+
+    return active_dirs, active_sources, setup_events
+
+
 def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
                       bars_1h: pd.DataFrame) -> pd.DataFrame:
     """Return completed 5m decisions and eligible setup/entry signals.
@@ -174,48 +222,14 @@ def build_setup_table(bars_5m: pd.DataFrame, bars_15m: pd.DataFrame,
     out["bullish_break"] = m5_break.bullish_break.to_numpy()
 
     # Persist each 15m setup event for its next three completed 5m candles.
-    # At a 15m boundary, the previously active setup remains eligible for that
-    # boundary's 5m decision (its third candle); a new event starts only after
-    # that decision, so its own setup candle cannot trigger an entry.
-    active_dir = 0
-    active_source_close = pd.NaT
-    active_dirs = np.zeros(len(out), dtype=int)
-    active_sources = [pd.NaT] * len(out)
-    setup_events = np.zeros(len(out), dtype=int)
-    h1_values = out["h1_regime"].to_numpy()
-    m15_line_values = out["m15_macd_line"].to_numpy()
-    m15_hist_values = out["m15_macd_hist"].to_numpy()
-
-    for i, decision_time in enumerate(decision):
-        if active_dir != 0:
-            still_aligned = (
-                (h1_values[i] == active_dir)
-                and ((m15_line_values[i] < 0 and m15_hist_values[i] < 0)
-                     if active_dir < 0 else
-                     (m15_line_values[i] > 0 and m15_hist_values[i] > 0))
-            )
-            in_window = (
-                decision_time > active_source_close
-                and decision_time <= active_source_close + pd.Timedelta(minutes=15)
-            )
-            if not (still_aligned and in_window):
-                active_dir = 0
-                active_source_close = pd.NaT
-
-        # The current 5m decision can use only a setup created earlier.
-        active_dirs[i] = active_dir
-        active_sources[i] = active_source_close
-
-        is_new_event = (
-            event_dir[i] != 0
-            and pd.notna(event_close.iloc[i])
-            and event_close.iloc[i] == decision_time
-        )
-        if is_new_event:
-            setup_events[i] = event_dir[i]
-            active_dir = event_dir[i]
-            active_source_close = event_close.iloc[i]
-
+    active_dirs, active_sources, setup_events = _carry_setup_events(
+        decision,
+        event_dir,
+        event_close,
+        out["h1_regime"].to_numpy(),
+        out["m15_macd_line"].to_numpy(),
+        out["m15_macd_hist"].to_numpy(),
+    )
     out["setup_dir"] = active_dirs
     out["setup_source_close"] = pd.to_datetime(active_sources, utc=True)
     out["setup_source_start"] = out["setup_source_close"] - pd.Timedelta(minutes=15)
