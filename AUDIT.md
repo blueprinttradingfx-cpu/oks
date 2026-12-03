@@ -1016,4 +1016,34 @@ Funding coverage is incomplete: BTC 34.28% and ETH/SOL/BNB/XRP 0%. The result is
 
 Registered the next distinct indicator hypothesis after the Aroon screen: volatility contraction followed by a close-confirmed Bollinger-band escape. Frozen contract: `docs/strategy_research/bb_compression_breakout_v1.md`. The strategy uses 20-period SMA Bollinger Bands at 2 population standard deviations; compression is band width at/below the prior 96-bar 10th percentile; an eligible breakout must occur within 12 completed bars after a compression bar. Long/short entries are closes crossing outside the respective band, filled next bar open. Exit is a close back inside the outer band, with the shared close-based 2×ATR(14) protective stop.
 
-Added signal family `bb_compression_breakout` in `signals.py`, configuration `strategies/bb_compression_breakout_v1.yaml`, and deterministic tests in `tests/test_engine.py`. No other indicators, volume filters, asset exclusions or parameter sweeps are included. Expected baseline size is 175 rows (35 YAML configurations × five assets), subject to successful runs. Status: **IMPLEMENTED — AWAITING LOCAL TESTS**. This editing session did not execute pytest or a backtest and did not trigger CI. Owner must run local tests before running the unchanged fresh baseline. Preserve prior results and do not tune the hypothesis.
+Added signal family `bb_compression_breakout` in `signals.py`, configuration `strategies/bb_compression_breakout_v1.yaml`, and deterministic tests in `tests/test_engine.py`. No other indicators, volume filters, asset exclusions or parameter sweeps are included. Expected baseline size is 175 rows (35 YAML configurations × five assets), subject to successful runs. The owner reported that the four targeted `bb_compression_breakout` tests passed. The subsequent unchanged fresh baseline is reviewed below. Preserve prior results and do not tune the hypothesis.
+
+
+## Bollinger compression breakout v1 baseline — rejected (2026-12-04)
+
+Reviewed artifact: `results/fresh_baseline_20261203T213658Z.csv`. The full baseline contains 200 rows (40 strategy configurations × five instruments); all 200 completed with `status=ok`. Bollinger results:
+
+| Instrument | Base return | Max drawdown | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -66.81% | -70.37% | 757 | 0.290 | -78.94% |
+| ETH | -58.65% | -61.35% | 724 | 0.460 | -73.23% |
+| SOL | -66.00% | -68.18% | 739 | 0.420 | -78.19% |
+| BNB | -69.39% | -71.37% | 763 | 0.294 | -80.65% |
+| XRP | -64.10% | -65.64% | 729 | 0.417 | -76.83% |
+
+Mean base return was **-64.99%**, mean drawdown **-67.38%**, mean stress return **-77.57%**, mean profit factor **0.374**, and total trades **3,712**. Every asset was deeply negative at base and stress costs; all profit factors were below 0.5.
+
+Decision: **REJECTED_SCREEN**. Retire the exact frozen Bollinger compression breakout hypothesis. No parameter/lookback/threshold/entry/exit/stop tuning, filters, asset exclusions or ticker-specific variants. Preserve the baseline unchanged. Funding coverage remains incomplete (BTC 34.28%, other assets 0%); this does not alter the rejection given the magnitude and consistency of losses. The owner reported four targeted Bollinger tests passed; no full-suite result was included with the baseline commit. This review did not execute pytest or trigger CI.
+
+## Auction volume effort/result v2 ablations — five-asset diagnostic screen (2026-12-04)
+
+The same baseline artifact includes the four frozen v2 ablations across BTC, ETH, SOL, BNB and XRP. Mean results:
+
+| Variant | Mean base return | Mean stress return | Mean max DD | Mean PF | Trades |
+|---|---:|---:|---:|---:|---:|
+| v2 acceptance | -44.50% | -62.24% | -53.93% | 0.781 | 3,234 |
+| v2 anti-churn | -37.95% | -56.69% | -47.35% | 0.817 | 3,008 |
+| v2 combined | -24.57% | -41.70% | -39.60% | 0.860 | 2,156 |
+| v2 throttle | -61.09% | -75.76% | -63.77% | 0.673 | 3,958 |
+
+All five assets were negative for every v2 variant except XRP on the combined variant (+1.90% base); the combined variant's other four asset returns were negative and its mean stress return remained -41.70%. These are not successful universal strategies. The combined ablation is the least poor v2 diagnostic, not a candidate for ticker-specific tuning or deployment. Record this as evidence that the tested v2 controls reduced losses/trade count relative to v1 in some cases but did not establish a viable edge. Do not iterate these fixed ablations into a parameter search. Funding remains incomplete and there is no untouched forward validation.
