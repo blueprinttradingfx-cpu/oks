@@ -115,3 +115,10 @@ Artifact: `results/fresh_baseline_20261203T023657Z.csv`. The 34-strategy × five
 The next selected test is `bb_compression_breakout_v1`, now frozen and implemented. It is distinct from the retired CHOP-to-expansion rule: the trigger is a close-confirmed escape from a 20/2 Bollinger envelope, and the setup requires a preceding low-bandwidth state (current width at/below the prior 96-bar 10th percentile) within the previous 12 completed bars. Exit occurs on a close back inside the outer band, with the common 2×ATR(14) stop. Contract: `docs/strategy_research/bb_compression_breakout_v1.md`.
 
 Status: **IMPLEMENTED — AWAITING LOCAL TESTS**. Run the targeted tests and full suite locally before the next fresh baseline. Expected result size: 175 rows (35 strategies × five instruments), if all runs complete. No parameter or asset-specific changes are permitted after results are inspected.
+
+
+## Bollinger compression breakout screen result (2026-12-04)
+
+Artifact: `results/fresh_baseline_20261203T213658Z.csv`. The 40-strategy × five-asset baseline completed with all 200 rows `status=ok`. Bollinger results were BTC -66.81% base / -78.94% stress, ETH -58.65% / -73.23%, SOL -66.00% / -78.19%, BNB -69.39% / -80.65%, and XRP -64.10% / -76.83%. Mean base return was -64.99%, mean stress return -77.57%, mean drawdown -67.38%, mean profit factor 0.374, with 3,712 trades. Decision: **REJECTED_SCREEN**. Retire the exact hypothesis; no tuning, asset exclusions or ticker-specific variants. Funding coverage remains incomplete. Preserve the artifact unchanged.
+
+The next indicator candidate must be selected as a genuinely distinct hypothesis, not another Bollinger/CHOP compression breakout, ADX/DMI transition, VWAP reclaim, EOM continuation, or Aroon extremum-recency variant. The existing catalog's simple MFI and ROC ideas remain duplicates of RSI mean reversion and momentum; do not revive them as cosmetic variants.
