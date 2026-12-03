@@ -86,11 +86,19 @@ def test_short_side_stop_and_target_are_symmetric():
 
 
 
-def test_old_setup_signal_on_exit_candle_cannot_reenter():
-    rows = base_rows()
-    rows[2]["high"] = 107  # closes the first position at its 3R target
-    rows[2]["entry_signal"] = 1  # same old setup, formed before the exit
-    result = E.simulate_execution(bars(rows))
+def test_setup_formed_while_position_open_cannot_trigger_after_exit():
+    rows = base_rows() + [
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+        {"open": 100, "high": 107, "low": 99, "close": 106, "entry_signal": 1},
+    ]
+    frame = bars(rows)
+    frame.loc[frame.index[3], "setup_source_close"] = pd.Timestamp(
+        "2026-01-01 00:15", tz="UTC"
+    )
+    frame.loc[frame.index[4], "setup_source_close"] = pd.Timestamp(
+        "2026-01-01 00:15", tz="UTC"
+    )
+    result = E.simulate_execution(frame)
     assert len(result) == 1
     assert result.attrs["open_position"] is None
 
