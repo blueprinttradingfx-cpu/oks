@@ -217,22 +217,24 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
         long_entry = bias_long & l_rsi_bull & (lv.macd_line > 0) & _cross_up(lv.macd_line, lv.macd_signal)
         short_entry = bias_short & l_rsi_bear & (lv.macd_line < 0) & _cross_down(lv.macd_line, lv.macd_signal)
     elif variant == "MTF-G":
-        prev_close = lower.close.shift(1)
-        prev_ema = lo.ema50.shift(1)
-        long_entry = bias_long & (prev_close <= prev_ema) & (lower.close.to_numpy() > lo.ema50.to_numpy()) & aligned_long.to_numpy()
-        short_entry = bias_short & (prev_close >= prev_ema) & (lower.close.to_numpy() < lo.ema50.to_numpy()) & aligned_short.to_numpy()
-        long_entry = pd.Series(long_entry, index=decision_times)
-        short_entry = pd.Series(short_entry, index=decision_times)
+        prev_close = pd.Series(lower.close.shift(1).to_numpy(), index=decision_times)
+        prev_ema = pd.Series(lo.ema50.shift(1).to_numpy(), index=decision_times)
+        current_close = pd.Series(lower.close.to_numpy(), index=decision_times)
+        current_ema = pd.Series(lo.ema50.to_numpy(), index=decision_times)
+        long_entry = bias_long & (prev_close <= prev_ema) & (current_close > current_ema) & aligned_long
+        short_entry = bias_short & (prev_close >= prev_ema) & (current_close < current_ema) & aligned_short
     else:  # MTF-H pullback/rejection
         near_long = (lower.low <= lo.ema50) & ((lo.ema50 - lower.low) <= 0.25 * lo.atr14)
         near_short = (lower.high >= lo.ema50) & ((lower.high - lo.ema50) <= 0.25 * lo.atr14)
-        long_entry = bias_long & near_long.to_numpy() & (lower.close.to_numpy() > lo.ema50.to_numpy()) & aligned_long.to_numpy()
-        short_entry = bias_short & near_short.to_numpy() & (lower.close.to_numpy() < lo.ema50.to_numpy()) & aligned_short.to_numpy()
-        long_entry = pd.Series(long_entry, index=decision_times)
-        short_entry = pd.Series(short_entry, index=decision_times)
+        near_long = pd.Series(near_long.to_numpy(), index=decision_times)
+        near_short = pd.Series(near_short.to_numpy(), index=decision_times)
+        current_close = pd.Series(lower.close.to_numpy(), index=decision_times)
+        current_ema = pd.Series(lo.ema50.to_numpy(), index=decision_times)
+        long_entry = bias_long & near_long & (current_close > current_ema) & aligned_long
+        short_entry = bias_short & near_short & (current_close < current_ema) & aligned_short
         # One event per continuous EMA touch/rejection sequence.
-        touch_long = pd.Series(near_long.to_numpy(), index=decision_times)
-        touch_short = pd.Series(near_short.to_numpy(), index=decision_times)
+        touch_long = near_long
+        touch_short = near_short
         long_entry &= ~touch_long.shift(1, fill_value=False)
         short_entry &= ~touch_short.shift(1, fill_value=False)
 
@@ -243,11 +245,6 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
         short_entry &= adx_short
     elif overlay == "ATR":
         ratio = lo.atr14 / lower.close
-        prior = ratio.shift(1)
-        percentile = prior.rolling(96, min_periods=96).apply(
-            lambda x: float(np.mean(x <= ratio.loc[x.index[-1] + duration_lo])) if False else np.nan,
-            raw=False,
-        )
         # Empirical rank of the current value against exactly the prior 96 bars.
         vals = ratio.to_numpy(dtype=float)
         ranks = np.full(len(vals), np.nan)
