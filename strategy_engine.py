@@ -55,7 +55,7 @@ class DataError(ValueError):
 _ALLOWED = {
     "strategy_id": None, "name": None,
     "data": {"instrument": None, "timeframe": None, "higher_timeframe": None, "start": None, "end": None},
-    "signals": {"type": None,      # family parameters are added per signals.type (see signals.FAMILIES)
+    "signals": {"type": None, "variant": None, "overlay": None,  # MTF family selectors
                 "higher_timeframe": {"fast_ema": None, "slow_ema": None, "require_alignment": None,
                                      "mode": None, "max_gap": None}},
     "exits": {"atr_period": None, "stop_atr": None, "trail_atr": None, "max_hold_bars": None,
@@ -147,17 +147,26 @@ def validate_config(raw):
     errors: list[str] = []
     raw_sig = raw.get("signals")
     stype = raw_sig.get("type", "ema_trend") if isinstance(raw_sig, dict) else "ema_trend"
-    if stype not in sg.FAMILIES:
-        raise ConfigError(f"'signals.type' must be one of {sorted(sg.FAMILIES)}, got {stype!r}")
-    fam = sg.FAMILIES[stype]
+    mtf_type = "mtf_ema_rsi_macd"
+    if stype not in sg.FAMILIES and stype != mtf_type:
+        raise ConfigError(f"'signals.type' must be one of {sorted((*sg.FAMILIES, mtf_type))}, got {stype!r}")
+    fam = sg.FAMILIES.get(stype)
     allowed = copy.deepcopy(_ALLOWED)
-    allowed["signals"].update({p.name: None for p in fam.params})
+    if fam is not None:
+        allowed["signals"].update({p.name: None for p in fam.params})
     _check_keys(raw, allowed, "", errors)
     if errors:
         raise ConfigError("; ".join(errors))
-    cfg = _merge(_merge(_DEFAULTS, {"signals": {p.name: p.default for p in fam.params if not p.required}}), raw)
+    defaults = {"signals": {p.name: p.default for p in fam.params if not p.required}} if fam else {}
+    cfg = _merge(_merge(_DEFAULTS, defaults), raw)
+    required = list(_REQUIRED)
+    if mtf_type == stype:
+        required = [x for x in required if x not in {"signals.higher_timeframe.fast_ema", "signals.higher_timeframe.slow_ema"}]
+        required += ["signals.variant", "signals.overlay"]
+    else:
+        required += [f"signals.{p.name}" for p in fam.params if p.required]
 
-    for dotted in _REQUIRED + [f"signals.{p.name}" for p in fam.params if p.required]:
+    for dotted in required:
         if _get(cfg, dotted) is None:
             errors.append(f"missing required key '{dotted}'")
     if errors:
@@ -192,10 +201,22 @@ def validate_config(raw):
 
     s = cfg["signals"]
     hs = s["higher_timeframe"]
-    sg.validate_params(s, stype, errors)
-    if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
+    if stype == "mtf_ema_rsi_macd":
+        from mtf_ema_rsi_macd import VARIANTS, OVERLAYS
+        if s["variant"] not in VARIANTS:
+            errors.append(f"'signals.variant' must be one of {list(VARIANTS)}, got {s['variant']!r}")
+        if s["overlay"] not in (None, *OVERLAYS):
+            errors.append(f"'signals.overlay' must be null or one of {list(OVERLAYS)}, got {s['overlay']!r}")
+        hi_min, lo_min = TF_MINUTES.get(d["higher_timeframe"]), TF_MINUTES.get(d["timeframe"])
+        if hi_min and lo_min and (hi_min <= lo_min or hi_min % lo_min):
+            errors.append("'data.higher_timeframe' must be an integer multiple of 'data.timeframe' for MTF strategies")
+        if (hi_min, lo_min) not in {(60, 15), (15, 5)}:
+            errors.append("MTF EMA/RSI/MACD supports only 1H/15m and 15m/5m timeframe pairs")
+    else:
+        sg.validate_params(s, stype, errors)
+    if stype != "mtf_ema_rsi_macd" and not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
         errors.append("'signals.higher_timeframe.fast_ema' and 'slow_ema' must be integers >= 1")
-    elif hs["fast_ema"] >= hs["slow_ema"]:
+    elif stype != "mtf_ema_rsi_macd" and hs["fast_ema"] >= hs["slow_ema"]:
         errors.append(f"'signals.higher_timeframe.fast_ema' ({hs['fast_ema']}) must be smaller than slow_ema "
                       f"({hs['slow_ema']})")
     if not isinstance(hs["require_alignment"], bool):
@@ -466,8 +487,39 @@ def run_info(cfg, data_dir=DATA_DIR):
 
 # ----------------------------------------------------------------- signals
 def build_signals(df, htf, cfg):
-    """Bars -> raw target (family rules, gated by the 1h bias) -> target (after the optional exit layer)."""
+    """Bars -> raw target -> target after the shared optional exit layer."""
     s = cfg["signals"]
+    if s["type"] == "mtf_ema_rsi_macd":
+        from mtf_ema_rsi_macd import build_signals as build_mtf_signals
+        higher_minutes = TF_MINUTES[cfg["data"]["higher_timeframe"]]
+        entry_minutes = TF_MINUTES[cfg["data"]["timeframe"]]
+        events = build_mtf_signals(htf, df, variant=s["variant"], overlay=s["overlay"],
+                                   higher_minutes=higher_minutes, entry_minutes=entry_minutes)
+        out = df.copy()
+        # The MTF builder indexes decisions at candle-close timestamps. The engine indexes bars
+        # by candle-open timestamps; preserve row order so target[i] remains a close decision
+        # on bar i and build_positions fills it at bar i+1 open.
+        out["higher_bias"] = events["higher_bias"].to_numpy(dtype="int8")
+        out["long_entry"] = events["long_entry"].to_numpy(dtype=bool)
+        out["short_entry"] = events["short_entry"].to_numpy(dtype=bool)
+        out["mtf_ready"] = events["ready"].to_numpy(dtype=bool)
+        long_ok = out["higher_bias"].to_numpy() == 1
+        short_ok = out["higher_bias"].to_numpy() == -1
+        raw = sg.apply_state(out["long_entry"].to_numpy(), out["short_entry"].to_numpy(),
+                             out["short_entry"].to_numpy(), out["long_entry"].to_numpy(),
+                             long_ok, short_ok)
+        out["raw_target"] = raw
+        ex = cfg["exits"]
+        if (ex["stop_atr"] is None and ex["trail_atr"] is None and ex["max_hold_bars"] is None
+                and ex["giveback_atr"] is None):
+            out["target"] = raw
+        else:
+            a = (sg.atr(out["high"], out["low"], out["close"], ex["atr_period"]).to_numpy(float)
+                 if (ex["stop_atr"] is not None or ex["trail_atr"] is not None or ex["giveback_atr"] is not None)
+                 else np.full(len(out), np.nan))
+            out["target"] = sg.apply_exits(raw, out["close"].to_numpy(float), a, ex["stop_atr"], ex["trail_atr"],
+                                           ex["max_hold_bars"], ex["giveback_atr"], ex["giveback_frac"])
+        return out
     hs = s["higher_timeframe"]
     out = df.copy()
     h = htf[["close"]].copy()
