@@ -148,8 +148,9 @@ def validate_config(raw):
     raw_sig = raw.get("signals")
     stype = raw_sig.get("type", "ema_trend") if isinstance(raw_sig, dict) else "ema_trend"
     mtf_type = "mtf_ema_rsi_macd"
-    if stype not in sg.FAMILIES and stype != mtf_type:
-        raise ConfigError(f"'signals.type' must be one of {sorted((*sg.FAMILIES, mtf_type))}, got {stype!r}")
+    custom_types = {mtf_type, "ema50_bounce_trend"}
+    if stype not in sg.FAMILIES and stype not in custom_types:
+        raise ConfigError(f"'signals.type' must be one of {sorted((*sg.FAMILIES, *custom_types))}, got {stype!r}")
     fam = sg.FAMILIES.get(stype)
     allowed = copy.deepcopy(_ALLOWED)
     if fam is not None:
@@ -163,6 +164,8 @@ def validate_config(raw):
     if mtf_type == stype:
         required = [x for x in required if x not in {"signals.higher_timeframe.fast_ema", "signals.higher_timeframe.slow_ema"}]
         required += ["signals.variant"]
+    elif stype == "ema50_bounce_trend":
+        required = [x for x in required if x not in {"signals.higher_timeframe.fast_ema", "signals.higher_timeframe.slow_ema"}]
     else:
         required += [f"signals.{p.name}" for p in fam.params if p.required]
 
@@ -212,11 +215,11 @@ def validate_config(raw):
             errors.append("'data.higher_timeframe' must be an integer multiple of 'data.timeframe' for MTF strategies")
         if (hi_min, lo_min) not in {(60, 15), (15, 5)}:
             errors.append("MTF EMA/RSI/MACD supports only 1H/15m and 15m/5m timeframe pairs")
-    else:
+    elif stype != "ema50_bounce_trend":
         sg.validate_params(s, stype, errors)
-    if stype != "mtf_ema_rsi_macd" and not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
+    if stype not in {"mtf_ema_rsi_macd", "ema50_bounce_trend"} and not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
         errors.append("'signals.higher_timeframe.fast_ema' and 'slow_ema' must be integers >= 1")
-    elif stype != "mtf_ema_rsi_macd" and hs["fast_ema"] >= hs["slow_ema"]:
+    elif stype not in {"mtf_ema_rsi_macd", "ema50_bounce_trend"} and hs["fast_ema"] >= hs["slow_ema"]:
         errors.append(f"'signals.higher_timeframe.fast_ema' ({hs['fast_ema']}) must be smaller than slow_ema "
                       f"({hs['slow_ema']})")
     if not isinstance(hs["require_alignment"], bool):
@@ -225,13 +228,13 @@ def validate_config(raw):
     num("signals.higher_timeframe.max_gap", 0, lo_incl=False)
 
     ex = cfg["exits"]
-    if stype == mtf_type:
+    if stype in {mtf_type, "ema50_bounce_trend"}:
         if ex["atr_period"] != 14:
-            errors.append("MTF EMA/RSI/MACD requires exits.atr_period = 14")
+            errors.append("{stype} requires exits.atr_period = 14")
         if ex["stop_atr"] != 2.0:
             errors.append("MTF EMA/RSI/MACD requires exits.stop_atr = 2.0")
         if any(ex[key] is not None for key in ("trail_atr", "max_hold_bars", "giveback_atr", "giveback_frac")):
-            errors.append("MTF EMA/RSI/MACD v1 does not allow trailing, time or giveback exits")
+            errors.append("{stype} v1 does not allow trailing, time or giveback exits")
     if not (isinstance(ex["atr_period"], int) and not isinstance(ex["atr_period"], bool) and ex["atr_period"] >= 1):
         errors.append(f"'exits.atr_period' must be an integer >= 1, got {ex['atr_period']!r}")
     for key in ("stop_atr", "trail_atr", "giveback_atr"):
@@ -496,6 +499,29 @@ def run_info(cfg, data_dir=DATA_DIR):
 def build_signals(df, htf, cfg):
     """Bars -> raw target -> target after the shared optional exit layer."""
     s = cfg["signals"]
+    if s["type"] == "ema50_bounce_trend":
+        out = df.copy()
+        h = htf[["close"]].copy()
+        h["ema50"] = h["close"].ewm(span=50, adjust=False, min_periods=50).mean()
+        h["long_bias"] = (h["close"] > h["ema50"]) & (h["ema50"] > h["ema50"].shift(4))
+        h["short_bias"] = (h["close"] < h["ema50"]) & (h["ema50"] < h["ema50"].shift(4))
+        h = h[["long_bias", "short_bias"]].shift(1)
+        out = pd.merge_asof(out.sort_index(), h.sort_index(), left_index=True, right_index=True, direction="backward")
+        long_ok = out["long_bias"].fillna(False).to_numpy(bool)
+        short_ok = out["short_bias"].fillna(False).to_numpy(bool)
+        close, op = out["close"], out["open"]
+        ema = close.ewm(span=50, adjust=False, min_periods=50).mean()
+        long_entry = ((out["low"] <= ema) & (close > ema) & (close > op) & long_ok).to_numpy(bool)
+        short_entry = ((out["high"] >= ema) & (close < ema) & (close < op) & short_ok).to_numpy(bool)
+        long_exit = ((close < ema) | ~out["long_bias"].fillna(False)).to_numpy(bool)
+        short_exit = ((close > ema) | ~out["short_bias"].fillna(False)).to_numpy(bool)
+        raw = sg.apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+        out["raw_target"] = raw
+        ex = cfg["exits"]
+        av = sg.atr(out["high"], out["low"], close, ex["atr_period"]).to_numpy(float)
+        out["target"] = sg.apply_exits(raw, close.to_numpy(float), av, stop_atr=ex["stop_atr"])
+        return out
+
     if s["type"] == "mtf_ema_rsi_macd":
         from mtf_ema_rsi_macd import (MTFStrategyError, build_signals as build_mtf_signals,
                                       build_position_targets)
