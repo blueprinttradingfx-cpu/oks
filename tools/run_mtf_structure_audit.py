@@ -122,6 +122,19 @@ def audit_asset(instrument: str, folder: str, start: pd.Timestamp,
     shorts = int((signals == -1).sum())
     closed = len(trades)
     wins_before_funding = int((trades["net_pnl_per_unit"] > 0).sum()) if closed else 0
+    gross_profit = float(trades.loc[trades["net_pnl_per_unit"] > 0, "net_pnl_per_unit"].sum()) if closed else 0.0
+    gross_loss = float(-trades.loc[trades["net_pnl_per_unit"] < 0, "net_pnl_per_unit"].sum()) if closed else 0.0
+    profit_factor_before_funding = gross_profit / gross_loss if gross_loss > 0 else (float("inf") if gross_profit > 0 else float("nan"))
+    net_r = (trades["net_pnl_per_unit"] / trades["initial_risk"]) if closed else pd.Series(dtype=float)
+    notional_returns = (trades["net_pnl_per_unit"] / trades["entry_price"]) if closed else pd.Series(dtype=float)
+
+    # Re-run identical signals with the frozen stress slippage assumption (5bp
+    # per side); fees remain 5bp per side. Funding remains deliberately excluded.
+    stressed = simulate_execution(scored, slippage_per_side=0.0005)
+    stress_returns = (stressed["net_pnl_per_unit"] / stressed["entry_price"]) if len(stressed) else pd.Series(dtype=float)
+    stress_total_return = float((1.0 + stress_returns).prod() - 1.0) if len(stress_returns) else 0.0
+    base_total_return = float((1.0 + notional_returns).prod() - 1.0) if len(notional_returns) else 0.0
+
     return {
         "instrument": instrument,
         "bars_5m": len(scored),
@@ -129,6 +142,13 @@ def audit_asset(instrument: str, folder: str, start: pd.Timestamp,
         "short_signals": shorts,
         "closed_trades": closed,
         "wins_before_funding": wins_before_funding,
+        "win_rate_before_funding": wins_before_funding / closed if closed else float("nan"),
+        "profit_factor_before_funding": profit_factor_before_funding,
+        "average_net_r_before_funding": float(net_r.mean()) if closed else float("nan"),
+        "median_net_r_before_funding": float(net_r.median()) if closed else float("nan"),
+        "base_compounded_trade_return_before_funding": base_total_return,
+        "stress_compounded_trade_return_before_funding": stress_total_return,
+        "stress_closed_trades": len(stressed),
         "open_position": bool(open_position),
         "pending_entry": bool(pending_entry),
         "funding_settlements_covered": covered,
@@ -164,7 +184,11 @@ def main() -> int:
                 f"{instrument:16s} bars={result['bars_5m']:6d} "
                 f"signals(L/S)={result['long_signals']}/{result['short_signals']} "
                 f"closed={result['closed_trades']:4d} "
-                f"wins_before_funding={result['wins_before_funding']:4d} "
+                f"wins={result['wins_before_funding']:3d} "
+                f"PF={result['profit_factor_before_funding']:.2f} "
+                f"avgR={result['average_net_r_before_funding']:.2f} "
+                f"base={result['base_compounded_trade_return_before_funding']:.1%} "
+                f"stress={result['stress_compounded_trade_return_before_funding']:.1%} "
                 f"open={int(result['open_position'])} pending={int(result['pending_entry'])} "
                 f"funding={result['funding_settlements_covered']}/"
                 f"{result['funding_settlements_expected']} ({cov_text})"
@@ -175,8 +199,10 @@ def main() -> int:
 
     print()
     print("INTEGRATION AUDIT ONLY — not a portfolio backtest or a fully net return.")
-    print("Trade ledger uses one unit and includes configured fee/slippage only; funding is not charged.")
-    print("No position sizing, equity curve, liquidation model, or funding cashflow is included.")
+    print("Base/stress figures compound sequential trade returns at 100% notional, 1x, one position at a time.")
+    print("Base costs: 5bp fee + 2bp slippage per side; stress: 5bp fee + 5bp slippage per side.")
+    print("Funding is not charged; figures are screening diagnostics, not fully net portfolio returns.")
+    print("No intratrade marked-to-market equity curve or liquidation model is included.")
     if failures:
         print(f"FAILED: {len(failures)} asset(s) could not be audited.", file=sys.stderr)
         return 1
