@@ -129,3 +129,14 @@ The next indicator candidate must be selected as a genuinely distinct hypothesis
 ## Multi-timeframe structure-break hypothesis (2026-12-04, revised)
 
 The current candidate is **MTF structure-break v1**, documented in `docs/strategy_research/mtf_bearish_structure_break_v1.md`. Timeframes are now **1H regime, 15m confirmation, and 5m entry/execution**. The strategy is bidirectional: 1H close below/above EMA(50) defines bearish/bullish regime; 15m MACD line and histogram must match direction and confirm a swing-low break for shorts or swing-high break for longs; 5m entry requires a fresh same-direction structure break, matching MACD histogram sign, and RSI(14) below 50 for shorts or above 50 for longs. Subjective trendlines are replaced by causal 2-left/2-right pivots. Risk is a 2×5m ATR(14) initial stop and fixed 3R target, with conservative stop-first handling if both levels are touched in one 5m candle. A 15m setup remains valid for the next three completed 5m candles and can produce at most one entry. Status: **HYPOTHESIS_FROZEN — IMPLEMENTATION AND DATA-ALIGNMENT GATE PENDING**. Initial baseline scope is BTC, SOL, BNB and XRP; ETH is temporarily excluded because its 5m execution cache is missing. This is a four-asset screen, not a five-asset universal pass. Add ETH only after restoring and auditing its 5m cache. No implementation or baseline result is claimed yet.
+
+
+## EMA50 + RSI + MACD multi-timeframe family (2026-12-04)
+
+A new family has been specified in `docs/strategy_research/ema50_rsi_macd_mtf_family_v1.md`. It uses EMA(50) as a directional regime anchor and RSI(14)/MACD(12,26,9) for momentum confirmation and entry timing across two completed timeframes. It is explicitly not a fast/slow EMA crossover or RSI mean-reversion strategy.
+
+The frozen initial matrix contains 24 candidates:
+- MTF-A through MTF-H core entry variants, each on 1H/15m and 15m/5m.
+- Four single-filter ablations on MTF-A (ADX/DMI, ATR activity percentile, relative volume and CCI), each on both timeframe pairs.
+
+Long and short rules are mirrored. All variants share a common stop/exit contract, completed-candle alignment, the standard five-instrument baseline when data exists, and the existing no-tuning/no-ticker-specific-exception policy. Status: **FAMILY_SPECIFIED — IMPLEMENTATION NOT STARTED**. Do not start the baseline until implementation and deterministic tests pass locally. No multi-filter combinations or additional variants may be added after seeing results.
