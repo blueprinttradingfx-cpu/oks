@@ -62,6 +62,7 @@ the top of `strategy_engine.py`.
 | `mean_reversion` | `bb_window`, `bb_k`, `rsi_period`, `rsi_low`, `rsi_high` |
 | `momentum` | `lookback`, `threshold`, `volume_window`, `volume_mult` |
 | `auction_volume_effort` | `volume_window`, `profile_window`, `atr_period`, effort/result and Value Area proxy parameters |
+| `mtf_ema_rsi_macd` | `variant` (MTF-A..H), optional `overlay` (ADX/ATR/VOL/CCI); supports 1H/15m and 15m/5m |
 
 `signals.higher_timeframe.mode`: `trend_follow` (longs need a bullish 1h bias, shorts a bearish one) or `range_only`
 (trade only while the 1h EMA gap is within `max_gap`); `require_alignment: false` switches the 1h gate off.
@@ -298,3 +299,8 @@ python tools/fresh_baseline.py
 ```
 
 The runner writes a new timestamped CSV under `results/`, retains failed asset/strategy combinations as explicit failure rows, and does not overwrite prior result artifacts. Review `STRATEGY_REGISTRY.md` before proposing a new signal family; weak or redundant hypotheses are recorded there to prevent recreating them. This baseline is a comparative screen, not evidence of future profitability.
+
+
+### EMA50 / RSI / MACD multi-timeframe family
+
+The `mtf_ema_rsi_macd` signal type uses the standalone causal signal builder and the same shared execution, position-sizing, funding, cost and simulator pipeline as every other family. It supports 1H/15m and 15m/5m pairs, eight frozen core variants (`MTF-A` through `MTF-H`), and one optional overlay per run (`ADX`, `ATR`, `VOL`, or `CCI`). Higher-timeframe values are visible only after their candle closes; signals are decided at the entry candle close and filled at the next entry-timeframe open. The `VOL` overlay requires `vol_contracts`. The family uses the common engine exit layer; no family-specific target or ticker-specific rules are added.
