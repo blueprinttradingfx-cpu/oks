@@ -263,4 +263,4 @@ Direct-main commits:
 - `7b1a870` — regression coverage for directional exits and config contract.
 - `6322d0a` — correction to the fresh-opposite-entry regression expectation.
 
-The prior reported `428 passed` result predates these exit-contract changes. Run focused MTF tests and then the complete suite again before any matrix execution.
+The earlier `428 passed` result predates these exit-contract changes. The corrected implementation has since passed the focused MTF tests (23 passed) and the complete suite (432 passed in 45.02s, user-reported 2026-12-05).
