@@ -36,11 +36,11 @@ No RSI, MACD, ADX, volume, CCI, ATR-activity filter, EMA crossover, EMA20 reclai
 
 ## Exit and risk contract
 
-- Protective stop: fixed 2.0 × 15m ATR(14), measured from the actual entry fill.
+- Protective stop: fixed 2.0 × 15m ATR(14), referenced to the signal candle close and ATR at signal time under the existing shared-engine exit convention. It is close-evaluated and fills at the next bar open; it is not an intrabar or actual-fill-anchored stop.
 - Long signal exit: a completed 15m close below its EMA(50), or the latest completed 1H close is at/below its EMA(50).
 - Short signal exit: a completed 15m close above its EMA(50), or the latest completed 1H close is at/above its EMA(50).
 - Signal exits fill at the next 15m open under the shared engine convention.
-- Stop execution must use the shared engine's documented stop semantics; do not invent intrabar fills. If the shared engine cannot faithfully represent this stop contract, stop and document the gap rather than silently substituting a different exit.
+- Stop execution uses the shared engine's documented close-evaluated, next-open convention. No intrabar stop fills are modeled.
 - One position at a time; no pyramiding, scaling, same-candle reversal, time stop, trailing stop, profit target, or giveback exit.
 - No same-direction re-entry until a new, distinct EMA50 touch-and-rejection candle occurs after the previous position has exited.
 
