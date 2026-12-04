@@ -215,7 +215,10 @@ def validate_config(raw):
             errors.append("'data.higher_timeframe' must be an integer multiple of 'data.timeframe' for MTF strategies")
         if (hi_min, lo_min) not in {(60, 15), (15, 5)}:
             errors.append("MTF EMA/RSI/MACD supports only 1H/15m and 15m/5m timeframe pairs")
-    elif stype != "ema50_bounce_trend":
+    elif stype == "ema50_bounce_trend":
+        if (TF_MINUTES.get(d["higher_timeframe"]), TF_MINUTES.get(d["timeframe"])) != (60, 15):
+            errors.append("EMA50 bounce trend-follow v1 requires 1H regime and 15m entry timeframes")
+    else:
         sg.validate_params(s, stype, errors)
     if stype not in {"mtf_ema_rsi_macd", "ema50_bounce_trend"} and not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (hs["fast_ema"], hs["slow_ema"])):
         errors.append("'signals.higher_timeframe.fast_ema' and 'slow_ema' must be integers >= 1")
