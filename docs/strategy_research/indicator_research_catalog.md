@@ -145,3 +145,8 @@ Long and short rules are mirrored. All variants share a common stop/exit contrac
 ## Auction effort-result acceptance screen result (2026-12-04)
 
 Artifact: `results/fresh_baseline_20261204T101754Z.csv` (175 successful rows). The auction rows were negative on all five assets at base and stress costs: mean base return -14.88%, mean stress return -23.95%, mean max drawdown -27.70%, and 940 trades. Decision: **REJECTED_SCREEN**. Retire the exact binned-profile / two-bar-acceptance / elevated-effort-and-body hypothesis; do not tune thresholds or add post-result filters.
+
+
+## EMA50 RSI MACD multi-timeframe family
+
+Defined as a 24-run frozen matrix: MTF-A..H with no overlay plus one-at-a-time ADX, ATR, VOL, and CCI overlays, each on 1H/15m and 15m/5m. The signal builder is integrated with the shared execution engine; strategy performance remains untested. See `ema50_rsi_macd_mtf_family_v1.md` for frozen rules and test gates.
