@@ -2,9 +2,9 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — UNIT TESTS PASSING; INTEGRATION AUDIT RUNNER ADDED; LOCAL AUDIT PENDING**
+**HYPOTHESIS_FROZEN — 401 TESTS PASSING; FOUR-ASSET INTEGRATION AUDIT PASSED; COST-STRESS SCREEN PENDING**
 
-This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented. Their focused deterministic test files pass (20 tests), and the user-reported full repository suite passes (401 tests). A four-asset integration-audit runner now joins signal generation to execution over the frozen evaluation interval. Its local run is pending. This runner reports funding coverage but does not charge funding or apply portfolio sizing, so it is not a profitability backtest. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
+This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented. Their focused deterministic test files pass (20 tests), and the user-reported full repository suite passes (401 tests). The four-asset integration audit passed locally on BTC, SOL, BNB and XRP (77,760 scored 5m bars each), with no open positions or pending entries at the end of the window. Funding coverage remains incomplete: BTC 277/810 (34.2%); SOL, BNB and XRP 0/810. A cost-stress screening report has been added to the audit runner, but its local output is pending. This runner reports funding coverage but does not charge funding or apply portfolio sizing, so it is not a profitability backtest. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
 ## Hypothesis
 
