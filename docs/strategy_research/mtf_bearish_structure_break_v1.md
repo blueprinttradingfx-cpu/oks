@@ -2,9 +2,9 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — SIGNAL/EXECUTION UNIT TESTS PASSING; INTEGRATION AND BACKTEST PENDING**
+**HYPOTHESIS_FROZEN — UNIT TESTS PASSING; INTEGRATION AUDIT RUNNER ADDED; LOCAL AUDIT PENDING**
 
-This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented, and their focused deterministic test files pass (20 tests). End-to-end integration, full-suite validation and historical backtesting are still pending. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
+This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented. Their focused deterministic test files pass (20 tests), and the user-reported full repository suite passes (401 tests). A four-asset integration-audit runner now joins signal generation to execution over the frozen evaluation interval. Its local run is pending. This runner reports funding coverage but does not charge funding or apply portfolio sizing, so it is not a profitability backtest. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
 ## Hypothesis
 
