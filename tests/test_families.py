@@ -313,7 +313,7 @@ def test_ema50_bounce_trend_long_requires_completed_htf_rising_regime_and_reject
     hclose = np.linspace(90.0, 120.0, len(hidx))
     htf = pd.DataFrame({"open": hclose - 0.1, "high": hclose + 0.2,
                         "low": hclose - 0.2, "close": hclose}, index=hidx)
-    cfg = make_cfg({"type": "ema50_bounce_trend"})
+    cfg = make_cfg({"type": "ema50_bounce_trend"}, exits={"atr_period": 14, "stop_atr": 2.0})
     out = eng.build_signals(df, htf, cfg)
     assert out["raw_target"].iloc[-1] == 1
     assert out["target"].iloc[-1] == 1
@@ -335,7 +335,7 @@ def test_ema50_bounce_trend_short_requires_completed_htf_falling_regime_and_reje
     hclose = np.linspace(130.0, 100.0, len(hidx))
     htf = pd.DataFrame({"open": hclose + 0.1, "high": hclose + 0.2,
                         "low": hclose - 0.2, "close": hclose}, index=hidx)
-    cfg = make_cfg({"type": "ema50_bounce_trend"})
+    cfg = make_cfg({"type": "ema50_bounce_trend"}, exits={"atr_period": 14, "stop_atr": 2.0})
     out = eng.build_signals(df, htf, cfg)
     assert out["raw_target"].iloc[-1] == -1
     assert out["target"].iloc[-1] == -1
