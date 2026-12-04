@@ -239,3 +239,8 @@ The standalone module `mtf_ema_rsi_macd.py` now implements:
 The module emits causal entry events and indicator diagnostics only. It is not yet wired into the shared strategy configuration, position state machine, common ATR stop/exit model, portfolio simulator or the 24-run research runner. Do not start the matrix until that integration is complete and the full local test suite passes.
 
 A focused test file, `tests/test_mtf_ema_rsi_macd.py`, covers indicator warm-up, higher-timeframe close availability, all eight core variants, all four overlays, volume fail-closed behaviour, and input validation. These tests have been committed but have **not** been executed in the local environment by the assistant. User-reported local test results are still required.
+
+
+## Shared-engine integration progress (2026-12-04)
+
+The family is now wired into `strategy_engine.validate_config`, `build_signals`, `build_positions`, and the existing shared simulator path. Config validation restricts the family to the two frozen timeframe pairs (1H/15m and 15m/5m), the eight named variants, and zero or one optional overlay. Entry events are converted to persistent long/short targets with higher-timeframe bias loss and opposite-side entry handling; the existing common exit layer is applied without adding a family-specific target. The engine preserves candle-open indexing for execution while the signal builder computes decisions using completed-candle timestamps. Integration tests have been added; user-reported focused and full-suite test results are still pending. Do not run the candidate matrix until those tests pass.
