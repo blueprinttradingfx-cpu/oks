@@ -230,11 +230,11 @@ def validate_config(raw):
     ex = cfg["exits"]
     if stype in {mtf_type, "ema50_bounce_trend"}:
         if ex["atr_period"] != 14:
-            errors.append("{stype} requires exits.atr_period = 14")
+            errors.append(f"{stype} requires exits.atr_period = 14")
         if ex["stop_atr"] != 2.0:
-            errors.append("MTF EMA/RSI/MACD requires exits.stop_atr = 2.0")
+            errors.append(f"{stype} requires exits.stop_atr = 2.0")
         if any(ex[key] is not None for key in ("trail_atr", "max_hold_bars", "giveback_atr", "giveback_frac")):
-            errors.append("{stype} v1 does not allow trailing, time or giveback exits")
+            errors.append(f"{stype} v1 does not allow trailing, time or giveback exits")
     if not (isinstance(ex["atr_period"], int) and not isinstance(ex["atr_period"], bool) and ex["atr_period"] >= 1):
         errors.append(f"'exits.atr_period' must be an integer >= 1, got {ex['atr_period']!r}")
     for key in ("stop_atr", "trail_atr", "giveback_atr"):
