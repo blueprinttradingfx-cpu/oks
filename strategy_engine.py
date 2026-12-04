@@ -523,7 +523,7 @@ def build_signals(df, htf, cfg):
         long_exit = ((close < ema).to_numpy(bool) | ~long_regime)
         short_exit = ((close > ema).to_numpy(bool) | ~short_regime)
         raw = sg.apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
-                             long_exit.to_numpy(bool), short_exit.to_numpy(bool),
+                             long_exit, short_exit,
                              long_regime, short_regime)
         out["raw_target"] = raw
         ex = cfg["exits"]
