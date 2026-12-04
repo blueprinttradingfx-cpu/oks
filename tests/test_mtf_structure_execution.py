@@ -53,7 +53,8 @@ def test_same_candle_stop_and_target_resolves_to_stop_first():
 
 def test_gap_through_stop_fills_at_open_with_adverse_slippage():
     rows = base_rows()
-    rows[1].update(open=97, high=99, low=96, close=98)
+    # Enter normally on row 1; gap through the stop on the following bar.
+    rows[2].update(open=97, high=99, low=96, close=98)
     result = E.simulate_execution(bars(rows), slippage_per_side=0.001)
     assert len(result) == 1
     assert result.iloc[0].exit_reason == "stop_gap"
@@ -62,7 +63,8 @@ def test_gap_through_stop_fills_at_open_with_adverse_slippage():
 
 def test_gap_through_target_fills_at_target_limit_price():
     rows = base_rows()
-    rows[1].update(open=107, high=108, low=106, close=107)
+    # Enter normally on row 1; gap beyond the resting target on the next bar.
+    rows[2].update(open=107, high=108, low=106, close=107)
     result = E.simulate_execution(bars(rows))
     assert len(result) == 1
     trade = result.iloc[0]
