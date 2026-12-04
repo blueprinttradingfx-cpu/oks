@@ -2,7 +2,7 @@
 
 ## Status
 
-**ENGINE INTEGRATED — FROZEN EXIT-CONTRACT CORRECTION COMMITTED 2026-12-05; LOCAL VALIDATION PENDING; MATRIX NOT STARTED**
+**ENGINE INTEGRATED — EXIT CONTRACT FROZEN — FULL SUITE PASSED (432 TESTS, USER-REPORTED 2026-12-05) — MATRIX RUNNER COMMITTED; BACKTEST NOT YET RUN**
 
 This document defines a reusable, bidirectional strategy family built around EMA(50), Wilder RSI(14), and MACD(12,26,9), with at least two completed timeframes. It defines eight core entry variants and four optional single-filter overlays. The initial research matrix is 24 frozen candidates: eight core variants across two timeframe pairs, plus four one-filter ablations on the primary core variant across those same pairs. No performance is implied.
 
@@ -264,3 +264,31 @@ Direct-main commits:
 - `6322d0a` — correction to the fresh-opposite-entry regression expectation.
 
 The earlier `428 passed` result predates these exit-contract changes. The corrected implementation has since passed the focused MTF tests (23 passed) and the complete suite (432 passed in 45.02s, user-reported 2026-12-05).
+
+
+## Matrix runner and validation status (2026-12-05)
+
+The frozen matrix runner is committed at `tools/run_mtf_ema_rsi_macd_matrix.py`, with data-free contract tests in `tests/test_mtf_ema_rsi_macd_matrix_runner.py`. It runs the exact 24 candidates above through the shared engine and preserves successful rows and failures in a new timestamped CSV. It does not sweep parameters or select a winner.
+
+Direct-main commits: `897735f` (matrix runner), `5360c5f` (runner contract tests), and `674a2b3` (this documentation update).
+
+User-reported validation after the exit-contract correction: focused MTF tests passed (23 passed); the complete suite passed (432 passed in 45.02s). The runner's new contract tests have not yet been executed.
+
+Run from the repository root after pulling:
+
+```bash
+python -m pytest -q tests/test_mtf_ema_rsi_macd_matrix_runner.py
+python tools/run_mtf_ema_rsi_macd_matrix.py
+```
+
+Default evaluation protocol:
+- Window: 2026-03-02 inclusive to 2026-11-27 exclusive; 60 calendar days of warm-up.
+- Default assets: BTC, SOL, BNB and XRP. ETH is intentionally omitted until its 5m cache is restored; it is pending, not rejected.
+- Base costs: 5bp fee + 2bp slippage per side; stress: 5bp fee + 5bp slippage per side.
+- Equity: $10,000; 100% equity fraction; 1x leverage; no margin/liquidation proxy.
+- Funding: `cached_when_available`; cached settlements are applied where present. Missing funding is not imputed, and coverage is reported.
+- All candidates use identical shared-engine execution, stateful exits and 2× ATR stop assumptions.
+
+The runner reports base/stress return and drawdown, Sharpe, Sortino, trades, win rate, profit factor, average trade return, average holding bars, exposure, fees, funding, funding coverage and positive-month count. Average R per trade is not currently reported by the shared engine and must not be inferred from average trade return.
+
+Default output is a new timestamped CSV under `results/`. Every failed candidate/asset run is retained as a failure row and causes a non-zero exit code. Investigate data or engine failures before interpreting performance; never delete or overwrite previous artifacts.
