@@ -266,6 +266,8 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
 
     out = pd.DataFrame(index=decision_times)
     out["higher_bias"] = np.select([bias_long, bias_short], [1, -1], default=0)
+    out["higher_ema_bull"] = h_bull.fillna(False).to_numpy(dtype=bool)
+    out["higher_ema_bear"] = h_bear.fillna(False).to_numpy(dtype=bool)
     out["higher_close"] = hclose.to_numpy()
     out["higher_ema50"] = hv.ema50.to_numpy()
     out["higher_rsi14"] = hv.rsi14.to_numpy()
@@ -279,9 +281,55 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
     out["ready"] = out[["higher_ema50", "higher_rsi14", "higher_macd_line",
                         "entry_ema50", "entry_rsi14", "entry_macd_line",
                         "entry_atr14"]].notna().all(axis=1)
+    # Stateful exits are deliberately independent of the selected entry-bias variant:
+    # only the specified entry-timeframe momentum reversals or HTF EMA50 invalidation exit.
+    out["long_exit"] = (
+        _cross_down(lv.rsi14, 50.0)
+        | _cross_down(lv.macd_hist, 0.0)
+        | (hclose <= hv.ema50)
+    ).fillna(False).astype(bool)
+    out["short_exit"] = (
+        _cross_up(lv.rsi14, 50.0)
+        | _cross_up(lv.macd_hist, 0.0)
+        | (hclose >= hv.ema50)
+    ).fillna(False).astype(bool)
     # Apply readiness before constructing the integer direction column. This
     # avoids assigning boolean False into an int64 column under strict pandas.
     out["long_entry"] = long_entry.fillna(False).astype(bool) & out["ready"]
     out["short_entry"] = short_entry.fillna(False).astype(bool) & out["ready"]
     out["entry_signal"] = np.select([out.long_entry, out.short_entry], [1, -1], default=0).astype("int8")
     return out
+
+
+def build_position_targets(events: pd.DataFrame) -> np.ndarray:
+    """Build one-position targets using the frozen MTF exit and re-entry contract.
+
+    A position exits on its explicit directional exit event. A fresh opposite-side
+    entry cannot occur on the same decision candle as an exit.
+    """
+    required = {"long_entry", "short_entry", "long_exit", "short_exit",
+                "higher_ema_bull", "higher_ema_bear"}
+    missing = required - set(events.columns)
+    if missing:
+        raise MTFStrategyError(f"position events missing columns: {sorted(missing)}")
+    long_entry = events.long_entry.to_numpy(dtype=bool)
+    short_entry = events.short_entry.to_numpy(dtype=bool)
+    long_exit = events.long_exit.to_numpy(dtype=bool)
+    short_exit = events.short_exit.to_numpy(dtype=bool)
+    long_ok = events.higher_ema_bull.to_numpy(dtype=bool)
+    short_ok = events.higher_ema_bear.to_numpy(dtype=bool)
+    targets = np.zeros(len(events), dtype="int8")
+    position = 0
+    for i in range(len(events)):
+        exited = False
+        if position == 1 and (long_exit[i] or not long_ok[i]):
+            position, exited = 0, True
+        elif position == -1 and (short_exit[i] or not short_ok[i]):
+            position, exited = 0, True
+        if position == 0 and not exited:
+            if long_entry[i] and long_ok[i]:
+                position = 1
+            elif short_entry[i] and short_ok[i]:
+                position = -1
+        targets[i] = position
+    return targets
