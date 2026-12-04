@@ -66,3 +66,24 @@ Reject the hypothesis if it is broadly negative after base costs, collapses unde
 - Do not change EMA length, slope lookback, timeframe, touch condition, candle-color confirmation, stop multiple, exits, dates, or universe after viewing results.
 - Do not add filters or asset-specific exceptions to rescue weak performance.
 - Preserve the complete result artifact unchanged. A negative result is a valid outcome.
+
+
+## Frozen v1 result — rejected
+
+Result artifact: `results/fresh_baseline_20261204T214525Z.csv` (commit `e483bf58`). All five required instruments completed successfully (`status=ok`) on the frozen evaluation window; no asset was omitted.
+
+| Instrument | Base return | Max drawdown | Stress return | Trades | Profit factor |
+|---|---:|---:|---:|---:|---:|
+| BTC | -73.46% | -75.23% | -84.98% | 947 | 0.507 |
+| ETH | -72.59% | -75.27% | -84.44% | 942 | 0.573 |
+| SOL | -76.63% | -78.52% | -87.06% | 983 | 0.590 |
+| BNB | -76.85% | -78.87% | -87.19% | 985 | 0.473 |
+| XRP | -80.31% | -81.09% | -89.15% | 990 | 0.486 |
+
+Across the five instruments, mean base return was **-75.97%**, mean maximum drawdown **-77.80%**, mean stress return **-86.56%**, and mean profit factor **0.526**. The run generated 4,847 trades in total (969 average per instrument). No instrument was profitable and only ETH recorded one positive month; the other four recorded zero.
+
+**Decision: REJECTED — NOT UNIVERSAL.** The hypothesis failed decisively on every instrument before stress costs and deteriorated further under stress. Do not optimize, add filters, or create ticker-specific exceptions. Preserve this result as a completed negative experiment.
+
+Funding caveat: BTC funding coverage was 34.28%; ETH, SOL, BNB and XRP were 0%. The report used cached funding where available and did not impute missing settlements. Funding incompleteness limits precision, but does not change the rejection: all five base returns are deeply negative and all five stress returns are worse.
+
+The backtest is a historical simulation, not evidence of live execution performance.
