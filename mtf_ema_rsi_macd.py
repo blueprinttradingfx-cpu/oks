@@ -181,7 +181,6 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
     lv = lo.copy()
     lv.index = decision_times
 
-    h_ema_up = higher.close.to_numpy()  # kept separate from aligned indicator frame
     hclose = _asof_completed(higher[["close"]], decision_times, duration_hi)["close"]
     h_bull = hclose > hv.ema50
     h_bear = hclose < hv.ema50
