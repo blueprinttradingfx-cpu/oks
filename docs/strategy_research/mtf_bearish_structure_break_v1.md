@@ -6,6 +6,25 @@
 
 This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented. Their focused deterministic test files pass (20 tests), and the user-reported full repository suite passes (401 tests). The four-asset integration audit passed locally on BTC, SOL, BNB and XRP (77,760 scored 5m bars each), with no open positions or pending entries at the end of the window. Funding coverage remains incomplete: BTC 277/810 (34.2%); SOL, BNB and XRP 0/810. A cost-stress screening report has been added to the audit runner, but its local output is pending. This runner reports funding coverage but does not charge funding or apply portfolio sizing, so it is not a profitability backtest. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
+## Four-asset screening outcome
+
+**Decision: REJECTED — preliminary four-asset cost-stress screen (2026-12-04).**
+
+The user-reported local run completed the full repository suite (401 passed in 39.52s) and the MTF signal-to-execution audit (four assets passed). Screening metrics below use the runner's sequential-trade compounding convention and exclude funding charges, intratrade marked-to-market equity, liquidation modeling and portfolio position sizing. They are diagnostics, not a full portfolio backtest.
+
+| Asset | Long / short signals | Closed trades | Wins | Profit factor | Average R | Base return | Stress return | Funding coverage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BTC-USDT-SWAP | 45 / 42 | 85 | 19 | 0.52 | -0.55 | -13.2% | -15.8% | 34.2% |
+| SOL-USDT-SWAP | 37 / 49 | 82 | 22 | 1.08 | -0.19 | +2.4% | -6.5% | 0.0% |
+| BNB-USDT-SWAP | 39 / 55 | 85 | 17 | 0.45 | -0.60 | -18.5% | -22.5% | 0.0% |
+| XRP-USDT-SWAP | 37 / 61 | 96 | 16 | 0.57 | -0.58 | -22.0% | -26.8% | 0.0% |
+
+Base costs are 5bp fee plus 2bp slippage per side. Stress costs are 5bp fee plus 5bp slippage per side. Funding is reported for coverage only and is not charged by this runner.
+
+The candidate is rejected without parameter tuning, ticker-specific filters, asset exclusions or other post-result rescue. Three assets have profit factors below 1 and materially negative base returns. SOL's +2.4% base screen turns to -6.5% under stress; its average R is also negative. Average R is negative on all four assets. This is insufficient evidence of a robust cross-asset edge.
+
+ETH remains pending because its 5m cache is unavailable. Its absence is not counted as a strategy failure, and this four-asset rejection is not a five-asset evaluation. Preserve the existing code, tests and audit artifacts as historical research evidence. Do not promote this candidate to the standard baseline or spend further work tuning it. A later ETH data restoration does not automatically reopen the rejected hypothesis; any reconsideration must be explicitly justified as a new research decision.
+
 ## Hypothesis
 
 A directional 1H regime and 15m directional momentum/structure confirmation create a setup. A subsequent 5m market-structure break in the same direction provides the entry. Hand-drawn trendlines are replaced by causally confirmed swing pivots to make the trigger deterministic and reproducible.
