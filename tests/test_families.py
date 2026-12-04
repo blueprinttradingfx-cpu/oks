@@ -309,7 +309,7 @@ def test_ema50_bounce_trend_long_requires_completed_htf_rising_regime_and_reject
     df.iloc[i, df.columns.get_loc("close")] = ema.iloc[i] + 0.1
     df.iloc[i, df.columns.get_loc("open")] = ema.iloc[i] - 0.1
     df.iloc[i, df.columns.get_loc("high")] = ema.iloc[i] + 0.3
-    hidx = pd.date_range("2025-12-28", periods=100, freq="1h", tz="UTC")
+    hidx = pd.date_range("2025-12-28", periods=200, freq="1h", tz="UTC")
     hclose = np.linspace(90.0, 120.0, len(hidx))
     htf = pd.DataFrame({"open": hclose - 0.1, "high": hclose + 0.2,
                         "low": hclose - 0.2, "close": hclose}, index=hidx)
@@ -331,7 +331,7 @@ def test_ema50_bounce_trend_short_requires_completed_htf_falling_regime_and_reje
     df.iloc[i, df.columns.get_loc("close")] = ema.iloc[i] - 0.1
     df.iloc[i, df.columns.get_loc("open")] = ema.iloc[i] + 0.1
     df.iloc[i, df.columns.get_loc("low")] = ema.iloc[i] - 0.3
-    hidx = pd.date_range("2025-12-28", periods=100, freq="1h", tz="UTC")
+    hidx = pd.date_range("2025-12-28", periods=200, freq="1h", tz="UTC")
     hclose = np.linspace(130.0, 100.0, len(hidx))
     htf = pd.DataFrame({"open": hclose + 0.1, "high": hclose + 0.2,
                         "low": hclose - 0.2, "close": hclose}, index=hidx)
