@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Audit 5m/15m/1H OHLC caches for the frozen MTF structure-break candidate.
+"""Audit 5m/15m/1H/4H OHLC caches for the LSR-01 research candidate.
 
-This is a read-only data-integrity gate. It does not calculate signals or backtest.
-It audits the complete confirmed cache in each requested asset directory; it does not
-claim that funding coverage is complete.
+Read-only integrity gate. It checks every requested asset/timeframe cache and
+cross-timeframe coverage nesting. It does not calculate signals, backtest, or
+claim complete funding coverage.
 """
 from __future__ import annotations
 
@@ -20,19 +20,22 @@ from strategy_engine import DataError, TF_MINUTES, _candle_files, _read_candles 
 
 ASSETS = {
     "BTC-USDT-SWAP": "data",
+    "ETH-USDT-SWAP": "data_eth",
     "SOL-USDT-SWAP": "data_sol",
     "BNB-USDT-SWAP": "data_bnb",
     "XRP-USDT-SWAP": "data_xrp",
 }
-TIMEFRAMES = ("5m", "15m", "1H")
+TIMEFRAMES = ("5m", "15m", "1H", "4H")
+NESTED_PAIRS = (("5m", "15m"), ("15m", "1H"), ("1H", "4H"))
 OHLC = ("open", "high", "low", "close")
 
 
-def audit_series(instrument: str, folder: str, timeframe: str, data_dir: Path) -> tuple[list[str], pd.DatetimeIndex | None]:
+def audit_series(instrument: str, folder: str, timeframe: str,
+                 data_root: Path) -> tuple[list[str], pd.DatetimeIndex | None]:
     errors: list[str] = []
     minutes = TF_MINUTES[timeframe]
     try:
-        files = _candle_files(data_dir / folder, instrument, timeframe)
+        files = _candle_files(data_root / folder, instrument, timeframe)
         frame = _read_candles(files, minutes)
     except (DataError, OSError, ValueError) as exc:
         return [f"{instrument} {timeframe}: load failed: {exc}"], None
@@ -47,7 +50,9 @@ def audit_series(instrument: str, folder: str, timeframe: str, data_dir: Path) -
     bad_low = values[:, 2] > np.min(values[:, [0, 1, 3]], axis=1)
     bad = ~(finite & positive) | bad_high | bad_low
     if bad.any():
-        errors.append(f"{instrument} {timeframe}: {int(bad.sum())} invalid/non-positive/inconsistent OHLC rows")
+        errors.append(
+            f"{instrument} {timeframe}: {int(bad.sum())} invalid/non-positive/inconsistent OHLC rows"
+        )
 
     idx = pd.DatetimeIndex(frame.index)
     boundary_ms = minutes * 60_000
@@ -77,33 +82,31 @@ def main() -> int:
 
     errors: list[str] = []
     for instrument in args.assets:
-        folder = ASSETS[instrument]
         indices: dict[str, pd.DatetimeIndex] = {}
         for timeframe in TIMEFRAMES:
-            found, idx = audit_series(instrument, folder, timeframe, args.data_root)
+            found, idx = audit_series(instrument, ASSETS[instrument], timeframe, args.data_root)
             errors.extend(found)
             if idx is not None:
                 indices[timeframe] = idx
 
-        if len(indices) == len(TIMEFRAMES):
-            # Every lower-timeframe candle must have exactly one corresponding
-            # higher-timeframe interval; the HTF bar itself is only usable after close.
-            for lower, higher in (("5m", "15m"), ("15m", "1H")):
-                lo, hi = indices[lower], indices[higher]
-                lo_end = lo + pd.Timedelta(minutes=TF_MINUTES[lower])
-                hi_end = hi + pd.Timedelta(minutes=TF_MINUTES[higher])
-                if lo.min() < hi.min() or lo_end.max() > hi_end.max():
-                    errors.append(
-                        f"{instrument}: {lower}/{higher} coverage does not fully nest; "
-                        "check the shared scored interval and warm-up"
-                    )
+        for lower, higher in NESTED_PAIRS:
+            if lower not in indices or higher not in indices:
+                continue
+            lo, hi = indices[lower], indices[higher]
+            lo_end = lo + pd.Timedelta(minutes=TF_MINUTES[lower])
+            hi_end = hi + pd.Timedelta(minutes=TF_MINUTES[higher])
+            if lo.min() < hi.min() or lo_end.max() > hi_end.max():
+                errors.append(
+                    f"{instrument}: {lower}/{higher} coverage does not fully nest; "
+                    "check shared scored interval and warm-up"
+                )
 
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
-        print(f"MTF data audit FAILED: {len(errors)} issue(s)", file=sys.stderr)
+        print(f"LSR-01 data audit FAILED: {len(errors)} issue(s)", file=sys.stderr)
         return 1
-    print("MTF data audit PASSED for the selected four-asset cache set.")
+    print("LSR-01 data audit PASSED for all selected assets and all four timeframes.")
     print("This confirms cache integrity only; causal alignment, funding completeness and strategy validity remain separate gates.")
     return 0
 
