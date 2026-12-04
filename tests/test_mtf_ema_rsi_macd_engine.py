@@ -47,7 +47,7 @@ def test_mtf_config_accepts_optional_overlay_and_supported_pairs():
     assert _config(overlay="ADX")["signals"]["overlay"] == "ADX"
 
 
-@pytest.mark.parametrize(("timeframe", "higher"), [("1H", "1H"), ("5m", "1H"), ("15m", "1H")])
+@pytest.mark.parametrize(("timeframe", "higher"), [("1H", "15m"), ("5m", "1H"), ("15m", "5m")])
 def test_mtf_config_rejects_unsupported_or_reversed_pairs(timeframe, higher):
     raw = {
         "strategy_id": "bad_mtf",
