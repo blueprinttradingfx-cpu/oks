@@ -1,0 +1,45 @@
+# Frozen, ticker-universal EMA50 bounce trend-follow v1.
+# Exact rules and evaluation protocol: docs/strategy_research/ema50_bounce_trend_follow_v1.md
+strategy_id: ema50_bounce_trend_v1
+name: EMA50 bounce trend-follow v1
+
+data:
+  instrument: BTC-USDT-SWAP
+  timeframe: 15m
+  higher_timeframe: 1H
+  start: "2026-03-02T00:00:00Z"
+  end: "2026-11-27T00:00:00Z"
+
+signals:
+  type: ema50_bounce_trend
+
+exits:
+  atr_period: 14
+  stop_atr: 2.0
+
+execution:
+  signal_execution: next_bar_open
+  position_mode: long_short
+  leverage: 1
+  pyramiding: false
+  flat_before_funding:
+    enabled: false
+    bars_before: 1
+    funding_hours_utc: [0, 8, 16]
+
+risk:
+  position_sizing: equity_fraction
+  equity_fraction: 1.0
+  initial_equity: 10000.0
+  margin_model: none
+
+costs:
+  fee_per_side: 0.0005
+  slippage_per_side: 0.0002
+  funding:
+    mode: cached_when_available
+    fallback_rate_per_8h: 0.0
+
+validation:
+  data_source: local_okx_cache
+  out_of_sample_fraction: 0.30
