@@ -2,9 +2,9 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — IMPLEMENTATION IN PROGRESS; LOCAL VALIDATION PENDING**
+**HYPOTHESIS_FROZEN — SIGNAL/EXECUTION UNIT TESTS PASSING; INTEGRATION AND BACKTEST PENDING**
 
-This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. It is not implemented, tested or backtested yet. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
+This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented, and their focused deterministic test files pass (20 tests). End-to-end integration, full-suite validation and historical backtesting are still pending. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
 
 ## Hypothesis
 
