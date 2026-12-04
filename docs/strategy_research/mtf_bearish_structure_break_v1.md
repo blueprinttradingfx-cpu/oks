@@ -2,9 +2,9 @@
 
 ## Status
 
-**HYPOTHESIS_FROZEN — 401 TESTS PASSING; FOUR-ASSET INTEGRATION AUDIT PASSED; COST-STRESS SCREEN PENDING**
+**REJECTED — PRELIMINARY FOUR-ASSET SCREEN; ETH PENDING**
 
-This is a two-sided, three-timeframe continuation hypothesis based on the owner's chart concept. The signal-generation and standalone execution modules are implemented. Their focused deterministic test files pass (20 tests), and the user-reported full repository suite passes (401 tests). The four-asset integration audit passed locally on BTC, SOL, BNB and XRP (77,760 scored 5m bars each), with no open positions or pending entries at the end of the window. Funding coverage remains incomplete: BTC 277/810 (34.2%); SOL, BNB and XRP 0/810. A cost-stress screening report has been added to the audit runner, but its local output is pending. This runner reports funding coverage but does not charge funding or apply portfolio sizing, so it is not a profitability backtest. The repository has 5m, 15m and 1H cache files. ETH 5m is currently missing and is explicitly excluded from this candidate's initial implementation and baseline. Initial scope is BTC, SOL, BNB and XRP only; ETH remains pending until its 5m cache is available.
+The bidirectional multi-timeframe structure-break v1 implementation and deterministic tests are preserved as historical research evidence. The user-reported full repository suite passes (401 tests), and the four-asset signal-to-execution integration audit passes on BTC, SOL, BNB and XRP. The subsequent cost-stress screen is negative overall: base returns are negative on BTC, BNB and XRP; SOL's small positive base result becomes negative under stress; average R is negative on all four assets. The runner excludes funding charges, intratrade marked-to-market equity, liquidation modeling and portfolio position sizing, so these are screening diagnostics rather than full portfolio returns. Funding coverage is incomplete (BTC 34.2%; SOL, BNB and XRP 0%). ETH remains pending because its 5m cache is unavailable and is not counted as a strategy failure. Do not tune or rescue this hypothesis; preserve its implementation and results.
 
 ## Four-asset screening outcome
 
