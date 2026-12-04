@@ -520,8 +520,8 @@ def build_signals(df, htf, cfg):
         ema = close.ewm(span=50, adjust=False, min_periods=50).mean()
         long_entry = ((out["low"] <= ema) & (close > ema) & (close > op) & long_entry_ok)
         short_entry = ((out["high"] >= ema) & (close < ema) & (close < op) & short_entry_ok)
-        long_exit = ((close < ema) | ~out["long_regime"].fillna(False))
-        short_exit = ((close > ema) | ~out["short_regime"].fillna(False))
+        long_exit = ((close < ema).to_numpy(bool) | ~long_regime)
+        short_exit = ((close > ema).to_numpy(bool) | ~short_regime)
         raw = sg.apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
                              long_exit.to_numpy(bool), short_exit.to_numpy(bool),
                              long_regime, short_regime)
