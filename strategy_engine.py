@@ -225,6 +225,13 @@ def validate_config(raw):
     num("signals.higher_timeframe.max_gap", 0, lo_incl=False)
 
     ex = cfg["exits"]
+    if stype == mtf_type:
+        if ex["atr_period"] != 14:
+            errors.append("MTF EMA/RSI/MACD requires exits.atr_period = 14")
+        if ex["stop_atr"] != 2.0:
+            errors.append("MTF EMA/RSI/MACD requires exits.stop_atr = 2.0")
+        if any(ex[key] is not None for key in ("trail_atr", "max_hold_bars", "giveback_atr", "giveback_frac")):
+            errors.append("MTF EMA/RSI/MACD v1 does not allow trailing, time or giveback exits")
     if not (isinstance(ex["atr_period"], int) and not isinstance(ex["atr_period"], bool) and ex["atr_period"] >= 1):
         errors.append(f"'exits.atr_period' must be an integer >= 1, got {ex['atr_period']!r}")
     for key in ("stop_atr", "trail_atr", "giveback_atr"):
@@ -490,7 +497,8 @@ def build_signals(df, htf, cfg):
     """Bars -> raw target -> target after the shared optional exit layer."""
     s = cfg["signals"]
     if s["type"] == "mtf_ema_rsi_macd":
-        from mtf_ema_rsi_macd import MTFStrategyError, build_signals as build_mtf_signals
+        from mtf_ema_rsi_macd import (MTFStrategyError, build_signals as build_mtf_signals,
+                                      build_position_targets)
         higher_minutes = TF_MINUTES[cfg["data"]["higher_timeframe"]]
         entry_minutes = TF_MINUTES[cfg["data"]["timeframe"]]
         try:
@@ -503,14 +511,14 @@ def build_signals(df, htf, cfg):
         # by candle-open timestamps; preserve row order so target[i] remains a close decision
         # on bar i and build_positions fills it at bar i+1 open.
         out["higher_bias"] = events["higher_bias"].to_numpy(dtype="int8")
+        out["higher_ema_bull"] = events["higher_ema_bull"].to_numpy(dtype=bool)
+        out["higher_ema_bear"] = events["higher_ema_bear"].to_numpy(dtype=bool)
         out["long_entry"] = events["long_entry"].to_numpy(dtype=bool)
         out["short_entry"] = events["short_entry"].to_numpy(dtype=bool)
+        out["long_exit"] = events["long_exit"].to_numpy(dtype=bool)
+        out["short_exit"] = events["short_exit"].to_numpy(dtype=bool)
         out["mtf_ready"] = events["ready"].to_numpy(dtype=bool)
-        long_ok = out["higher_bias"].to_numpy() == 1
-        short_ok = out["higher_bias"].to_numpy() == -1
-        raw = sg.apply_state(out["long_entry"].to_numpy(), out["short_entry"].to_numpy(),
-                             out["short_entry"].to_numpy(), out["long_entry"].to_numpy(),
-                             long_ok, short_ok)
+        raw = build_position_targets(events)
         out["raw_target"] = raw
         ex = cfg["exits"]
         if (ex["stop_atr"] is None and ex["trail_atr"] is None and ex["max_hold_bars"] is None
