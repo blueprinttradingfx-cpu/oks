@@ -35,9 +35,9 @@ import signals as sg
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 
-TF_MINUTES = {"5m": 5, "15m": 15, "1H": 60}
+TF_MINUTES = {"5m": 5, "15m": 15, "1H": 60, "4H": 240}
 FUNDING_SETTLEMENT_HOURS_UTC = (0, 8, 16)      # standard 8h reference/fallback; cached settlements may be more frequent
-_TF_ALIAS = {"5m": "5m", "15m": "15m", "1H": "1H", "1h": "1H"}
+_TF_ALIAS = {"5m": "5m", "15m": "15m", "1H": "1H", "1h": "1H", "4H": "4H", "4h": "4H"}
 
 
 apply_trend_state = sg.apply_trend_state          # re-exported: tests and tools import it from here
