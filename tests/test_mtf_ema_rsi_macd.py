@@ -61,6 +61,10 @@ def test_all_core_variants_build_both_sides_without_schema_drift(variant):
     assert {"long_entry", "short_entry", "entry_signal", "higher_bias", "ready"} <= set(result.columns)
     assert set(result.entry_signal.unique()) <= {-1, 0, 1}
     assert not (result.long_entry & result.short_entry).any()
+    assert result.long_entry.dtype == bool
+    assert result.short_entry.dtype == bool
+    assert result.entry_signal.dtype == np.dtype("int8")
+    assert (result.loc[~result.ready, "entry_signal"] == 0).all()
 
 
 @pytest.mark.parametrize("overlay", mtf.OVERLAYS)
