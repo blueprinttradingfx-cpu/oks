@@ -44,3 +44,21 @@ Reject the hypothesis if it is broadly negative after base costs, collapses unde
 - Do not change the 96/48 lookbacks, 15m timeframe, ATR period, 2.0 stop multiple, channel definitions, costs, dates, or universe after inspecting results.
 - Do not add EMA, volume, or other filters to rescue weak performance.
 - Preserve the result artifact unchanged. A negative result is a valid outcome.
+
+## Screen result — 2026-12-04
+
+Artifact: `results/fresh_baseline_20261204T222300Z.csv`. All five instrument runs completed with `status=ok` and no reported execution errors.
+
+| Instrument | Base return | Max drawdown | Stress return | Trades | Profit factor |
+|---|---:|---:|---:|---:|---:|
+| BTC | -11.55% | -31.02% | -20.66% | 181 | 0.886 |
+| ETH | +5.88% | -22.79% | -4.28% | 168 | 1.044 |
+| SOL | -33.15% | -40.09% | -40.12% | 183 | 0.736 |
+| BNB | -16.62% | -30.37% | -25.75% | 193 | 0.832 |
+| XRP | -50.14% | -52.46% | -55.29% | 181 | 0.545 |
+
+Mean base return was -21.11%, mean stress return -29.22%, mean maximum drawdown -35.35%, and mean profit factor 0.809. Total trades: 906. Only ETH was positive at base costs, and ETH turned negative under stress costs; no instrument was positive under stress.
+
+Funding coverage was 34.28% for BTC and 0% for ETH, SOL, BNB and XRP. Funding cashflows were not imputed where data was missing, so these results are not funding-complete and may be optimistic. This caveat does not change the rejection: returns were broadly negative before stress and all five were negative under stress.
+
+**Decision: REJECTED — NOT UNIVERSAL.** Preserve the CSV unchanged. Do not tune the channel lengths, stop multiple, add filters, or create ticker-specific variants.
