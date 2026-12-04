@@ -352,3 +352,19 @@ def test_ema50_bounce_trend_requires_frozen_exit_contract(exits, needle):
     c["exits"] = exits
     with pytest.raises(eng.ConfigError, match=needle):
         eng.validate_config(c)
+
+
+
+def test_donchian_atr_breakout_v1_config_freezes_unfiltered_96_48_contract():
+    cfg = eng.load_config(eng.ROOT / "strategies/donchian_atr_breakout_v1.yaml")
+    assert cfg["signals"]["type"] == "donchian_breakout"
+    assert cfg["signals"]["lookback"] == 96
+    assert cfg["signals"]["exit_lookback"] == 48
+    assert cfg["signals"]["volume_mult"] == 0.0
+    assert cfg["signals"]["higher_timeframe"]["require_alignment"] is False
+    assert cfg["data"]["timeframe"] == "15m"
+    assert cfg["data"]["higher_timeframe"] == "1H"
+    assert cfg["exits"]["atr_period"] == 14
+    assert cfg["exits"]["stop_atr"] == 2.0
+    assert cfg["exits"]["trail_atr"] is None
+    assert cfg["exits"]["max_hold_bars"] is None
