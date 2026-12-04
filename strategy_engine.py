@@ -493,8 +493,14 @@ def build_signals(df, htf, cfg):
         from mtf_ema_rsi_macd import build_signals as build_mtf_signals
         higher_minutes = TF_MINUTES[cfg["data"]["higher_timeframe"]]
         entry_minutes = TF_MINUTES[cfg["data"]["timeframe"]]
-        events = build_mtf_signals(htf, df, variant=s["variant"], overlay=s.get("overlay"),
-                                   higher_minutes=higher_minutes, entry_minutes=entry_minutes)
+        try:
+            events = build_mtf_signals(htf, df, variant=s["variant"], overlay=s.get("overlay"),
+                                       higher_minutes=higher_minutes, entry_minutes=entry_minutes)
+        except Exception as exc:
+            from mtf_ema_rsi_macd import MTFStrategyError
+            if isinstance(exc, MTFStrategyError):
+                raise DataError(str(exc)) from exc
+            raise
         out = df.copy()
         # The MTF builder indexes decisions at candle-close timestamps. The engine indexes bars
         # by candle-open timestamps; preserve row order so target[i] remains a close decision
