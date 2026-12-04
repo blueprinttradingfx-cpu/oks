@@ -294,3 +294,61 @@ def test_auction_v2_anti_churn_blocks_reentry_during_cooldown():
         poc, close, atr_values, cooldown_bars=2, poc_exit_bars=2, poc_exit_buffer_atr=0.25,
     )
     assert got.tolist() == [1, 0, 0, 0, 0, 0]
+
+
+# ------------------------------------------------ EMA50 bounce trend-follow v1
+def test_ema50_bounce_trend_long_requires_completed_htf_rising_regime_and_rejection():
+    n = 240
+    idx = pd.date_range("2026-01-01", periods=n, freq="15min", tz="UTC")
+    close = np.linspace(100.0, 130.0, n)
+    df = pd.DataFrame({"open": close - 0.2, "high": close + 0.4,
+                       "low": close - 0.1, "close": close}, index=idx)
+    ema = df["close"].ewm(span=50, adjust=False, min_periods=50).mean()
+    i = n - 1
+    df.iloc[i, df.columns.get_loc("low")] = ema.iloc[i] - 0.2
+    df.iloc[i, df.columns.get_loc("close")] = ema.iloc[i] + 0.1
+    df.iloc[i, df.columns.get_loc("open")] = ema.iloc[i] - 0.1
+    df.iloc[i, df.columns.get_loc("high")] = ema.iloc[i] + 0.3
+    hidx = pd.date_range("2025-12-28", periods=100, freq="1h", tz="UTC")
+    hclose = np.linspace(90.0, 120.0, len(hidx))
+    htf = pd.DataFrame({"open": hclose - 0.1, "high": hclose + 0.2,
+                        "low": hclose - 0.2, "close": hclose}, index=hidx)
+    cfg = make_cfg({"type": "ema50_bounce_trend"})
+    out = eng.build_signals(df, htf, cfg)
+    assert out["raw_target"].iloc[-1] == 1
+    assert out["target"].iloc[-1] == 1
+
+
+def test_ema50_bounce_trend_short_requires_completed_htf_falling_regime_and_rejection():
+    n = 240
+    idx = pd.date_range("2026-01-01", periods=n, freq="15min", tz="UTC")
+    close = np.linspace(130.0, 100.0, n)
+    df = pd.DataFrame({"open": close + 0.2, "high": close + 0.1,
+                       "low": close - 0.4, "close": close}, index=idx)
+    ema = df["close"].ewm(span=50, adjust=False, min_periods=50).mean()
+    i = n - 1
+    df.iloc[i, df.columns.get_loc("high")] = ema.iloc[i] + 0.2
+    df.iloc[i, df.columns.get_loc("close")] = ema.iloc[i] - 0.1
+    df.iloc[i, df.columns.get_loc("open")] = ema.iloc[i] + 0.1
+    df.iloc[i, df.columns.get_loc("low")] = ema.iloc[i] - 0.3
+    hidx = pd.date_range("2025-12-28", periods=100, freq="1h", tz="UTC")
+    hclose = np.linspace(130.0, 100.0, len(hidx))
+    htf = pd.DataFrame({"open": hclose + 0.1, "high": hclose + 0.2,
+                        "low": hclose - 0.2, "close": hclose}, index=hidx)
+    cfg = make_cfg({"type": "ema50_bounce_trend"})
+    out = eng.build_signals(df, htf, cfg)
+    assert out["raw_target"].iloc[-1] == -1
+    assert out["target"].iloc[-1] == -1
+
+
+@pytest.mark.parametrize("exits,needle", [
+    ({"atr_period": 10, "stop_atr": 2.0}, "atr_period"),
+    ({"atr_period": 14, "stop_atr": 1.5}, "stop_atr"),
+    ({"atr_period": 14, "stop_atr": 2.0, "trail_atr": 1.0}, "does not allow"),
+])
+def test_ema50_bounce_trend_requires_frozen_exit_contract(exits, needle):
+    c = copy.deepcopy(BASE_CFG)
+    c["signals"] = {"type": "ema50_bounce_trend"}
+    c["exits"] = exits
+    with pytest.raises(eng.ConfigError, match=needle):
+        eng.validate_config(c)
