@@ -2,7 +2,7 @@
 
 ## Status
 
-**SIGNAL_LAYER_IMPLEMENTED — LOCAL VALIDATION PENDING; ENGINE/PORTFOLIO INTEGRATION NOT STARTED**
+**ENGINE INTEGRATED — FROZEN EXIT-CONTRACT CORRECTION COMMITTED 2026-12-05; LOCAL VALIDATION PENDING; MATRIX NOT STARTED**
 
 This document defines a reusable, bidirectional strategy family built around EMA(50), Wilder RSI(14), and MACD(12,26,9), with at least two completed timeframes. It defines eight core entry variants and four optional single-filter overlays. The initial research matrix is 24 frozen candidates: eight core variants across two timeframe pairs, plus four one-filter ablations on the primary core variant across those same pairs. No performance is implied.
 
@@ -244,3 +244,23 @@ A focused test file, `tests/test_mtf_ema_rsi_macd.py`, covers indicator warm-up,
 ## Shared-engine integration progress (2026-12-04)
 
 The family is now wired into `strategy_engine.validate_config`, `build_signals`, `build_positions`, and the existing shared simulator path. Config validation restricts the family to the two frozen timeframe pairs (1H/15m and 15m/5m), the eight named variants, and zero or one optional overlay. Entry events are converted to persistent long/short targets with higher-timeframe bias loss and opposite-side entry handling; the existing common exit layer is applied without adding a family-specific target. The engine preserves candle-open indexing for execution while the signal builder computes decisions using completed-candle timestamps. Integration tests have been added; user-reported focused and full-suite test results are still pending. Do not run the candidate matrix until those tests pass.
+
+
+## Exit-contract correction (2026-12-05)
+
+A review after the initial full-suite pass found that the first shared-engine integration did not yet implement the frozen exit contract exactly. The previous target state closed positions when the full selected higher-timeframe entry bias weakened, rather than only on the specified exits. This was corrected before any candidate backtests:
+
+- Long exits: entry-timeframe RSI(14) crosses below 50, entry-timeframe MACD histogram crosses below zero, or the latest completed higher-timeframe close is at/below its EMA50.
+- Short exits: exact mirrored conditions.
+- Weakening of a variant's full higher-timeframe RSI/MACD entry bias alone does not close an open position while the higher-timeframe EMA50 regime remains valid.
+- A fresh opposite-side entry can occur only on a later decision candle after the prior position has exited; no same-candle reversal.
+- MTF configurations now require ATR(14) and a fixed 2.0× ATR protective stop. Trailing, time and giveback exits are rejected for this v1 family.
+- The shared engine still evaluates the stop on completed candle closes and fills at the next bar open; this is not an intrabar stop simulation.
+
+Direct-main commits:
+- `05b443a` — explicit MTF exit events and position state machine.
+- `7b97c52` — shared-engine integration and frozen exit/stop config validation.
+- `7b1a870` — regression coverage for directional exits and config contract.
+- `6322d0a` — correction to the fresh-opposite-entry regression expectation.
+
+The prior reported `428 passed` result predates these exit-contract changes. Run focused MTF tests and then the complete suite again before any matrix execution.
