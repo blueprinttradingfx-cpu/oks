@@ -71,7 +71,7 @@ _ALLOWED = {
 
 _DEFAULTS = {
     "name": "",
-    "signals": {"type": "ema_trend",
+    "signals": {"type": "ema_trend", "overlay": None,
                 "higher_timeframe": {"require_alignment": True, "mode": "trend_follow", "max_gap": 0.01}},
     "exits": {"atr_period": 14, "stop_atr": None, "trail_atr": None, "max_hold_bars": None,
               "giveback_atr": None, "giveback_frac": None},
@@ -162,7 +162,7 @@ def validate_config(raw):
     required = list(_REQUIRED)
     if mtf_type == stype:
         required = [x for x in required if x not in {"signals.higher_timeframe.fast_ema", "signals.higher_timeframe.slow_ema"}]
-        required += ["signals.variant", "signals.overlay"]
+        required += ["signals.variant"]
     else:
         required += [f"signals.{p.name}" for p in fam.params if p.required]
 
@@ -205,8 +205,8 @@ def validate_config(raw):
         from mtf_ema_rsi_macd import VARIANTS, OVERLAYS
         if s["variant"] not in VARIANTS:
             errors.append(f"'signals.variant' must be one of {list(VARIANTS)}, got {s['variant']!r}")
-        if s["overlay"] not in (None, *OVERLAYS):
-            errors.append(f"'signals.overlay' must be null or one of {list(OVERLAYS)}, got {s['overlay']!r}")
+        if s.get("overlay") not in (None, *OVERLAYS):
+            errors.append(f"'signals.overlay' must be null or one of {list(OVERLAYS)}, got {s.get('overlay')!r}")
         hi_min, lo_min = TF_MINUTES.get(d["higher_timeframe"]), TF_MINUTES.get(d["timeframe"])
         if hi_min and lo_min and (hi_min <= lo_min or hi_min % lo_min):
             errors.append("'data.higher_timeframe' must be an integer multiple of 'data.timeframe' for MTF strategies")
@@ -493,7 +493,7 @@ def build_signals(df, htf, cfg):
         from mtf_ema_rsi_macd import build_signals as build_mtf_signals
         higher_minutes = TF_MINUTES[cfg["data"]["higher_timeframe"]]
         entry_minutes = TF_MINUTES[cfg["data"]["timeframe"]]
-        events = build_mtf_signals(htf, df, variant=s["variant"], overlay=s["overlay"],
+        events = build_mtf_signals(htf, df, variant=s["variant"], overlay=s.get("overlay"),
                                    higher_minutes=higher_minutes, entry_minutes=entry_minutes)
         out = df.copy()
         # The MTF builder indexes decisions at candle-close timestamps. The engine indexes bars
