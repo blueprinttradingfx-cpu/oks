@@ -3,7 +3,8 @@
 
     python okx_fetch.py --start 2025-01-01 --end 2026-01-01 --out data_oot
 
-Writes <out>/<inst>_<bar>_<tag>.csv.gz for each bar (default 5m, 15m, 1H). Uses OKX's public
+Writes <out>/<inst>_<bar>_<tag>.csv.gz for each bar (default 5m, 15m, 1H). Native 4H candles
+are also supported when requested explicitly. Uses OKX's public
 /api/v5/market/history-candles endpoint (no key needed). Every file is checked for gaps before it is written.
 Funding history is NOT fetched: OKX only serves roughly the last three months of it.
 
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-BAR_MS = {"5m": 300_000, "15m": 900_000, "1H": 3_600_000}
+BAR_MS = {"5m": 300_000, "15m": 900_000, "1H": 3_600_000, "4H": 14_400_000}
 COLUMNS = ["ts_ms", "timestamp_utc", "open", "high", "low", "close", "vol_contracts", "vol_base", "vol_quote",
            "confirm"]
 
