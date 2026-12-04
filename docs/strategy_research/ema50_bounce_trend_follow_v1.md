@@ -47,7 +47,7 @@ No RSI, MACD, ADX, volume, CCI, ATR-activity filter, EMA crossover, EMA20 reclai
 ## Fixed evaluation protocol
 
 - Apply exactly the same rules and parameters to all available instruments.
-- Initial scope: BTC-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWAP and XRP-USDT-SWAP. ETH is pending until its compatible 5m cache is restored; this 15m strategy may use ETH only if the required 15m/1H caches pass the same integrity gate. Do not omit an instrument because of poor performance.
+- Universe: BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWAP and XRP-USDT-SWAP, provided each instrument's required 15m and 1H caches pass the same integrity gate. ETH's missing 5m cache is irrelevant to this 15m/1H strategy. If its 15m/1H caches are unavailable or fail integrity, report that data failure explicitly; never omit it because of performance.
 - Evaluation interval: 2026-03-02 inclusive to 2026-11-27 exclusive, with 60 calendar days of unscored warm-up.
 - Initial equity: $10,000; equity fraction 100%; leverage 1x; margin model none; no forced flat before funding.
 - Base costs: 5 bp fee + 2 bp slippage per side.
