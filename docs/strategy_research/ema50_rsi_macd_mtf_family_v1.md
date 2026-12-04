@@ -2,7 +2,7 @@
 
 ## Status
 
-**FAMILY_SPECIFIED — IMPLEMENTATION NOT STARTED**
+**SIGNAL_LAYER_IMPLEMENTED — LOCAL VALIDATION PENDING; ENGINE/PORTFOLIO INTEGRATION NOT STARTED**
 
 This document defines a reusable, bidirectional strategy family built around EMA(50), Wilder RSI(14), and MACD(12,26,9), with at least two completed timeframes. It defines eight core entry variants and four optional single-filter overlays. The initial research matrix is 24 frozen candidates: eight core variants across two timeframe pairs, plus four one-filter ablations on the primary core variant across those same pairs. No performance is implied.
 
@@ -225,3 +225,17 @@ No pairwise or multi-filter combinations in v1. No parameter sweeps. Do not add 
 - No asset-specific thresholds or asset exclusions.
 - No hyperparameter search or optimization.
 - No parameter changes after inspecting results.
+
+
+## Implementation progress (2026-12-04)
+
+The standalone module `mtf_ema_rsi_macd.py` now implements:
+- EMA50, Wilder RSI14, MACD(12,26,9), Wilder ATR14, CCI20 and ADX/DMI14 calculations.
+- A completed-candle as-of alignment layer for higher-timeframe data.
+- MTF-A through MTF-H and the four optional single-filter overlays.
+- Pair selection through explicit higher/entry timeframe minute arguments; supported initial pairs are 1H/15m and 15m/5m.
+- Input validation for UTC timestamps, candle continuity, OHLC integrity, variant/overlay names and volume requirements.
+
+The module emits causal entry events and indicator diagnostics only. It is not yet wired into the shared strategy configuration, position state machine, common ATR stop/exit model, portfolio simulator or the 24-run research runner. Do not start the matrix until that integration is complete and the full local test suite passes.
+
+A focused test file, `tests/test_mtf_ema_rsi_macd.py`, covers indicator warm-up, higher-timeframe close availability, all eight core variants, all four overlays, volume fail-closed behaviour, and input validation. These tests have been committed but have **not** been executed in the local environment by the assistant. User-reported local test results are still required.
