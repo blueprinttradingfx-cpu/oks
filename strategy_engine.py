@@ -503,19 +503,25 @@ def build_signals(df, htf, cfg):
         out = df.copy()
         h = htf[["close"]].copy()
         h["ema50"] = h["close"].ewm(span=50, adjust=False, min_periods=50).mean()
-        h["long_bias"] = (h["close"] > h["ema50"]) & (h["ema50"] > h["ema50"].shift(4))
-        h["short_bias"] = (h["close"] < h["ema50"]) & (h["ema50"] < h["ema50"].shift(4))
-        h = h[["long_bias", "short_bias"]].shift(1)
+        h["long_regime"] = h["close"] > h["ema50"]
+        h["short_regime"] = h["close"] < h["ema50"]
+        h["long_bias"] = h["long_regime"] & (h["ema50"] > h["ema50"].shift(4))
+        h["short_bias"] = h["short_regime"] & (h["ema50"] < h["ema50"].shift(4))
+        h = h[["long_regime", "short_regime", "long_bias", "short_bias"]].shift(1)
         out = pd.merge_asof(out.sort_index(), h.sort_index(), left_index=True, right_index=True, direction="backward")
-        long_ok = out["long_bias"].fillna(False).to_numpy(bool)
-        short_ok = out["short_bias"].fillna(False).to_numpy(bool)
+        long_entry_ok = out["long_bias"].fillna(False).to_numpy(bool)
+        short_entry_ok = out["short_bias"].fillna(False).to_numpy(bool)
+        long_regime = out["long_regime"].fillna(False).to_numpy(bool)
+        short_regime = out["short_regime"].fillna(False).to_numpy(bool)
         close, op = out["close"], out["open"]
         ema = close.ewm(span=50, adjust=False, min_periods=50).mean()
-        long_entry = ((out["low"] <= ema) & (close > ema) & (close > op) & long_ok).to_numpy(bool)
-        short_entry = ((out["high"] >= ema) & (close < ema) & (close < op) & short_ok).to_numpy(bool)
-        long_exit = ((close < ema) | ~out["long_bias"].fillna(False)).to_numpy(bool)
-        short_exit = ((close > ema) | ~out["short_bias"].fillna(False)).to_numpy(bool)
-        raw = sg.apply_state(long_entry, short_entry, long_exit, short_exit, long_ok, short_ok)
+        long_entry = ((out["low"] <= ema) & (close > ema) & (close > op) & long_entry_ok)
+        short_entry = ((out["high"] >= ema) & (close < ema) & (close < op) & short_entry_ok)
+        long_exit = ((close < ema) | ~out["long_regime"].fillna(False))
+        short_exit = ((close > ema) | ~out["short_regime"].fillna(False))
+        raw = sg.apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
+                             long_exit.to_numpy(bool), short_exit.to_numpy(bool),
+                             long_regime, short_regime)
         out["raw_target"] = raw
         ex = cfg["exits"]
         av = sg.atr(out["high"], out["low"], close, ex["atr_period"]).to_numpy(float)
