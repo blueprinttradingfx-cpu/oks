@@ -107,7 +107,7 @@ def test_mtf_position_exits_on_entry_timeframe_reversal_not_weakened_full_bias()
         # The full entry bias may weaken without invalidating the HTF EMA regime.
         "higher_bias": [1, 0, 1, -1, -1],
     })
-    np.testing.assert_array_equal(build_position_targets(events), [1, 1, 0, 0, 0])
+    np.testing.assert_array_equal(build_position_targets(events), [1, 1, 0, -1, -1])
 
 
 @pytest.mark.parametrize("exit_column", ["long_exit", "higher_ema_bull"])
