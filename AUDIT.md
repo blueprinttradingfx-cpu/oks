@@ -1047,3 +1047,8 @@ The same baseline artifact includes the four frozen v2 ablations across BTC, ETH
 | v2 throttle | -61.09% | -75.76% | -63.77% | 0.673 | 3,958 |
 
 All five assets were negative for every v2 variant except XRP on the combined variant (+1.90% base); the combined variant's other four asset returns were negative and its mean stress return remained -41.70%. These are not successful universal strategies. The combined ablation is the least poor v2 diagnostic, not a candidate for ticker-specific tuning or deployment. Record this as evidence that the tested v2 controls reduced losses/trade count relative to v1 in some cases but did not establish a viable edge. Do not iterate these fixed ablations into a parameter search. Funding remains incomplete and there is no untouched forward validation.
+
+
+## Auction effort-result acceptance v1 baseline — rejected (2026-12-04)
+
+The full suite passed before the baseline: `370 passed`. The clean artifact `results/fresh_baseline_20261204T101754Z.csv` contains 175 successful rows and no failures. The auction strategy produced BTC -20.42%, ETH -0.12%, SOL -27.67%, BNB -16.62% and XRP -9.54% at base costs; mean base return was **-14.88%**, mean stress return **-23.95%**, mean max drawdown **-27.70%**, and total trades **940**. Decision: **REJECTED_SCREEN**. Retire the exact 96-bar/24-bin/70% profile, two-bar acceptance, 1.50× effort, 0.50-ATR result and 2×ATR stop contract from tuning. Future auction proposals must be materially different.

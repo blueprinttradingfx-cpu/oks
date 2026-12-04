@@ -326,3 +326,8 @@ Reviewed artifact: `results/fresh_baseline_20261203T213658Z.csv`. The full basel
 Mean base return was **-64.99%**, mean max drawdown **-67.38%**, mean stress return **-77.57%**, mean profit factor **0.374**, and total trades **3,712**. All five instruments were negative at both cost levels, with profit factors below 0.5.
 
 Decision: **REJECTED_SCREEN**. Retire this exact Bollinger(20, 2) compression / prior 96-bar 10th-percentile / 12-bar eligibility / outer-band re-entry exit hypothesis. No parameter, entry, exit, stop or filter tuning; no asset exclusions or ticker-specific rescue. Preserve the artifact unchanged. Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), and this is one historical interval rather than independent forward validation. The owner reported the four targeted Bollinger tests passed; this review did not independently run the full test suite, execute a backtest or trigger CI.
+
+
+## Auction effort-result acceptance v1 — screened and rejected (2026-12-04)
+
+The clean artifact `results/fresh_baseline_20261204T101754Z.csv` contains 175 successful rows (35 strategy configurations × five instruments), including all five auction rows. Results were BTC -20.42%, ETH -0.12%, SOL -27.67%, BNB -16.62% and XRP -9.54% at base costs; stress returns were -29.39%, -11.33%, -35.87%, -24.67% and -18.50%. Mean base return was -14.88%, mean stress return -23.95%, mean max drawdown -27.70%, and total trades were 940. **Decision: `REJECTED_SCREEN`.** No instrument was positive at base costs; do not tune this exact profile/acceptance/effort/result hypothesis or add ticker-specific rescue.

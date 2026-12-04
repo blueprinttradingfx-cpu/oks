@@ -635,6 +635,108 @@ def _bb_compression_breakout_raw(df, p, long_ok, short_ok):
                        long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
 
 
+def rolling_volume_profile(high, low, close, volume, window, bins=24, value_area=0.70):
+    """Return prior-window POC, VAH and VAL from a deterministic binned profile.
+
+    Each profile uses the typical price of each completed prior candle and its
+    aggregate volume. The current candle is excluded from its own profile. The
+    value area is the smallest contiguous set grown from the POC by repeatedly
+    adding the higher-volume adjacent bin until the requested share of volume is
+    covered. This is an OHLCV proxy, not true footprint/order-book data.
+    """
+    from strategy_engine import DataError
+    h = pd.to_numeric(high, errors="coerce").astype(float)
+    l = pd.to_numeric(low, errors="coerce").astype(float)
+    c = pd.to_numeric(close, errors="coerce").astype(float)
+    v = pd.to_numeric(volume, errors="coerce").astype(float)
+    arrays = (h.to_numpy(), l.to_numpy(), c.to_numpy(), v.to_numpy())
+    if any(not np.isfinite(x).all() for x in arrays):
+        raise DataError("volume profile requires finite high, low, close and volume values")
+    if (h < l).any() or (l <= 0).any() or (c <= 0).any() or (v < 0).any():
+        raise DataError("volume profile requires positive prices, high >= low and non-negative volume")
+    if window < 2 or bins < 2 or not 0 < value_area <= 1:
+        raise DataError("volume profile window/bins/value_area parameters are invalid")
+
+    typical = (h + l + c) / 3.0
+    poc = pd.Series(np.nan, index=c.index, dtype=float)
+    vah = poc.copy()
+    val = poc.copy()
+    for i in range(window, len(c)):
+        prices = typical.iloc[i - window:i].to_numpy()
+        vols = v.iloc[i - window:i].to_numpy()
+        lo, hi = float(prices.min()), float(prices.max())
+        if hi <= lo:
+            poc.iloc[i] = vah.iloc[i] = val.iloc[i] = lo
+            continue
+        edges = np.linspace(lo, hi, bins + 1)
+        weights, _ = np.histogram(prices, bins=edges, weights=vols)
+        total = float(weights.sum())
+        if total <= 0:
+            continue
+        p = int(np.argmax(weights))
+        left = right = p
+        covered = float(weights[p])
+        target = total * value_area
+        while covered < target and (left > 0 or right < bins - 1):
+            left_weight = weights[left - 1] if left > 0 else -1.0
+            right_weight = weights[right + 1] if right < bins - 1 else -1.0
+            if right_weight >= left_weight:
+                right += 1
+                covered += float(weights[right])
+            else:
+                left -= 1
+                covered += float(weights[left])
+        step = (hi - lo) / bins
+        poc.iloc[i] = lo + (p + 0.5) * step
+        val.iloc[i] = lo + left * step
+        vah.iloc[i] = lo + (right + 1) * step
+    return poc, vah, val
+
+
+def _auction_effort_result_raw(df, p, long_ok, short_ok):
+    """Trade accepted value-area breaks only when volume effort has price result."""
+    if VOLUME_COL not in df.columns:
+        from strategy_engine import DataError
+        raise DataError(f"auction strategy needs volume column '{VOLUME_COL}'")
+    high, low, close, op = df["high"], df["low"], df["close"], df["open"]
+    volume = pd.to_numeric(df[VOLUME_COL], errors="coerce")
+    if not np.isfinite(volume.to_numpy(float)).all() or (volume < 0).any():
+        from strategy_engine import DataError
+        raise DataError(f"auction strategy volume column '{VOLUME_COL}' must be finite and non-negative")
+    _, vah, val = rolling_volume_profile(
+        high, low, close, volume, p["profile_window"], p["profile_bins"], p["value_area"])
+    atr_values = atr(high, low, close, p["atr_period"])
+    volume_reference = volume.rolling(p["volume_window"], min_periods=p["volume_window"]).mean().shift(1)
+    effort = volume / volume_reference.where(volume_reference > 0)
+    body = (close - op).abs() / atr_values.where(atr_values > 0)
+    above = close > vah
+    below = close < val
+    accepted_long = above.rolling(p["acceptance_bars"], min_periods=p["acceptance_bars"]).sum() == p["acceptance_bars"]
+    accepted_short = below.rolling(p["acceptance_bars"], min_periods=p["acceptance_bars"]).sum() == p["acceptance_bars"]
+    fresh_long = accepted_long & ~accepted_long.shift(1, fill_value=False)
+    fresh_short = accepted_short & ~accepted_short.shift(1, fill_value=False)
+    long_entry = fresh_long & (effort >= p["effort_mult"]) & (close > op) & (body >= p["result_atr_mult"])
+    short_entry = fresh_short & (effort >= p["effort_mult"]) & (close < op) & (body >= p["result_atr_mult"])
+    long_exit = (close <= vah) | vah.isna()
+    short_exit = (close >= val) | val.isna()
+    return apply_state(long_entry.to_numpy(bool), short_entry.to_numpy(bool),
+                       long_exit.to_numpy(bool), short_exit.to_numpy(bool), long_ok, short_ok)
+
+
+def _check_auction_effort_result(p, err):
+    if p.get("profile_bins", 0) < 2:
+        err.append("'signals.profile_bins' must be >= 2")
+    if p.get("acceptance_bars", 0) < 2:
+        err.append("'signals.acceptance_bars' must be >= 2")
+    if not 0 < p.get("value_area", 0) <= 1:
+        err.append("'signals.value_area' must be > 0 and <= 1")
+    for key in ("effort_mult", "result_atr_mult"):
+        if p.get(key, 0) <= 0:
+            err.append(f"'signals.{key}' must be > 0")
+
+
+
+
 def chaikin_money_flow(high, low, close, volume, period):
     """Rolling Chaikin Money Flow; zero-range bars contribute zero money-flow volume."""
     span = (high - low).replace(0, np.nan)
@@ -866,6 +968,16 @@ FAMILIES = {
     "bb_compression_breakout": Family([], lambda p, err: None, _bb_compression_breakout_raw),
     "normalized_eom_continuation": Family([], lambda p, err: None, _normalized_eom_continuation_raw),
     "vwap_daily_acceptance": Family([], lambda p, err: None, _vwap_daily_acceptance_raw),
+    "auction_effort_result_acceptance": Family(
+        [Param("profile_window", "int", 2, None, True, None),
+         Param("profile_bins", "int", 2, None, True, None),
+         Param("value_area", "float", 0, 1, True, None),
+         Param("acceptance_bars", "int", 2, None, True, None),
+         Param("volume_window", "int", 2, None, True, None),
+         Param("effort_mult", "float", 0, None, True, None),
+         Param("atr_period", "int", 2, None, True, None),
+         Param("result_atr_mult", "float", 0, None, True, None)],
+        _check_auction_effort_result, _auction_effort_result_raw),
     "cmf_pressure_persistence": Family(
         [Param("cmf_period", "int", 2, None, True, None),
          Param("pressure_threshold", "float", 0, 1, True, None),

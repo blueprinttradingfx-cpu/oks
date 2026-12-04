@@ -140,3 +140,8 @@ The frozen initial matrix contains 24 candidates:
 - Four single-filter ablations on MTF-A (ADX/DMI, ATR activity percentile, relative volume and CCI), each on both timeframe pairs.
 
 Long and short rules are mirrored. All variants share a common stop/exit contract, completed-candle alignment, the standard five-instrument baseline when data exists, and the existing no-tuning/no-ticker-specific-exception policy. Status: **FAMILY_SPECIFIED — IMPLEMENTATION NOT STARTED**. Do not start the baseline until implementation and deterministic tests pass locally. No multi-filter combinations or additional variants may be added after seeing results.
+
+
+## Auction effort-result acceptance screen result (2026-12-04)
+
+Artifact: `results/fresh_baseline_20261204T101754Z.csv` (175 successful rows). The auction rows were negative on all five assets at base and stress costs: mean base return -14.88%, mean stress return -23.95%, mean max drawdown -27.70%, and 940 trades. Decision: **REJECTED_SCREEN**. Retire the exact binned-profile / two-bar-acceptance / elevated-effort-and-body hypothesis; do not tune thresholds or add post-result filters.
