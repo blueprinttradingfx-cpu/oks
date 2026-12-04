@@ -150,3 +150,8 @@ Artifact: `results/fresh_baseline_20261204T101754Z.csv` (175 successful rows). T
 ## EMA50 RSI MACD multi-timeframe family
 
 Defined as a 24-run frozen matrix: MTF-A..H with no overlay plus one-at-a-time ADX, ATR, VOL, and CCI overlays, each on 1H/15m and 15m/5m. The signal builder is integrated with the shared execution engine; strategy performance remains untested. See `ema50_rsi_macd_mtf_family_v1.md` for frozen rules and test gates.
+
+
+## EMA50 bounce trend-follow v1 (2026-12-05)
+
+A distinct price-rejection hypothesis has been frozen in `ema50_bounce_trend_follow_v1.md` and implemented as `ema50_bounce_trend_v1`. It uses a completed 1H close relative to a rising/falling EMA(50), plus a 15m wick touch and close rejection of its EMA(50), with candle direction confirmation. Entries execute at the next 15m open. Exit on a 15m EMA50 close cross or loss of the completed 1H EMA50 regime; common stop is 2×15m ATR(14), close-evaluated and filled next open. No RSI/MACD/ADX/volume/CCI filters. Status: **IMPLEMENTED — AWAITING LOCAL TESTS**. The local test suite and baseline have not been run by this review. No CI triggered.
