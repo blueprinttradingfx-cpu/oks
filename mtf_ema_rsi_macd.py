@@ -266,9 +266,6 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
 
     out = pd.DataFrame(index=decision_times)
     out["higher_bias"] = np.select([bias_long, bias_short], [1, -1], default=0)
-    out["long_entry"] = long_entry.fillna(False).astype(bool)
-    out["short_entry"] = short_entry.fillna(False).astype(bool)
-    out["entry_signal"] = np.select([out.long_entry, out.short_entry], [1, -1], default=0)
     out["higher_close"] = hclose.to_numpy()
     out["higher_ema50"] = hv.ema50.to_numpy()
     out["higher_rsi14"] = hv.rsi14.to_numpy()
@@ -282,6 +279,9 @@ def build_signals(higher_bars: pd.DataFrame, entry_bars: pd.DataFrame,
     out["ready"] = out[["higher_ema50", "higher_rsi14", "higher_macd_line",
                         "entry_ema50", "entry_rsi14", "entry_macd_line",
                         "entry_atr14"]].notna().all(axis=1)
-    out.loc[~out.ready, ["long_entry", "short_entry", "entry_signal"]] = False
-    out.loc[~out.ready, "entry_signal"] = 0
+    # Apply readiness before constructing the integer direction column. This
+    # avoids assigning boolean False into an int64 column under strict pandas.
+    out["long_entry"] = long_entry.fillna(False).astype(bool) & out["ready"]
+    out["short_entry"] = short_entry.fillna(False).astype(bool) & out["ready"]
+    out["entry_signal"] = np.select([out.long_entry, out.short_entry], [1, -1], default=0).astype("int8")
     return out
