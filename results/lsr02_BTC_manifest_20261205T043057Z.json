@@ -1,0 +1,29 @@
+{
+  "strategy_id": "lsr02_liquidity_sweep_reclaim_v1",
+  "instrument": "BTC-USDT-SWAP",
+  "evaluation_start_utc": "2026-03-02T00:00:00+00:00",
+  "evaluation_end_utc_exclusive": "2026-11-27T00:00:00+00:00",
+  "warmup_days": 60,
+  "base_fee_per_side": 0.0005,
+  "base_slippage_per_side": 0.0002,
+  "stress_fee_per_side": 0.0005,
+  "stress_slippage_per_side": 0.0005,
+  "initial_equity": 10000.0,
+  "equity_fraction": 1.0,
+  "leverage": 1.0,
+  "funding_note": "cached realised_rate when available, otherwise cached funding_rate; missing observations are not imputed; coverage is measured on the standard 00/08/16 UTC schedule",
+  "data_sha256": {
+    "5m": {
+      "BTC-USDT-SWAP_5m_2026.csv.gz": "1e2e6e70c78c259badbf279ffb03b3d062c721171a3e04ed38bbe2c96c2a1794"
+    },
+    "15m": {
+      "BTC-USDT-SWAP_15m_2026.csv.gz": "4e7848112782006b53ec261b81f0eb9981be1a5e0d2afdeadbbf58029c069e2a"
+    },
+    "1H": {
+      "BTC-USDT-SWAP_1H_2026.csv.gz": "04bfc1dfee8d99456feeb1e6145b9592628d2773d7b85e206b4be667401149bd"
+    },
+    "4H": {
+      "BTC-USDT-SWAP_4H_2026.csv.gz": "2c55c055795179ab3cc0afaa3d9530285d9b283db4f3bdf3da5c2289ca421ba4"
+    }
+  }
+}
