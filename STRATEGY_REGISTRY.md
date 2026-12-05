@@ -334,3 +334,12 @@ Decision: **REJECTED_SCREEN**. Retire this exact Bollinger(20, 2) compression / 
 ## Auction effort-result acceptance v1 — screened and rejected (2026-12-04)
 
 The clean artifact `results/fresh_baseline_20261204T101754Z.csv` contains 175 successful rows (35 strategy configurations × five instruments), including all five auction rows. Results were BTC -20.42%, ETH -0.12%, SOL -27.67%, BNB -16.62% and XRP -9.54% at base costs; stress returns were -29.39%, -11.33%, -35.87%, -24.67% and -18.50%. Mean base return was -14.88%, mean stress return -23.95%, mean max drawdown -27.70%, and total trades were 940. **Decision: `REJECTED_SCREEN`.** No instrument was positive at base costs; do not tune this exact profile/acceptance/effort/result hypothesis or add ticker-specific rescue.
+
+
+## LSR-02 — prior-range sweep reclaim trend continuation v1 (2026-12-05)
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `lsr02_prior_range_sweep_reclaim_v1` | LSR-01 4H regime and 1H retest; during the one-hour retest window, sweep the prior 8 completed 15m-bar low/high (excluding current), reclaim beyond it, and close in the outer 40% of the candle; LSR-01 5m trigger, stop, 3R target and portfolio execution | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | Same rule across BTC, ETH, SOL, BNB and XRP; no lookback/close-location sweep, ticker overrides, asset exclusions or post-result tuning |
+
+LSR-02 changes only the 15m event definition that was the main attrition point in LSR-01. It replaces delayed 2L/2R 15m swing pivots and same-color candle confirmation with a causal prior-8-bar rolling range sweep/reclaim and a 60% directional close-location threshold. The current candle is excluded from its own reference. Full contract: `docs/strategy_research/lsr02_prior_range_sweep_reclaim_v1.md`. Dedicated engine and runner: `lsr02.py`, `tools/run_lsr02_baseline.py`. LSR-01 remains unchanged and all its artifacts are preserved. Owner-run tests and baseline are pending; no tests/backtests were run by the repository reviewer and no CI was triggered.
