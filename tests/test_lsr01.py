@@ -85,6 +85,24 @@ def test_signal_builder_rejects_gapped_timeframe():
         L.build_signals(frames)
 
 
+def test_signal_audit_is_optional_and_does_not_change_frozen_signals():
+    frames = {tf: frame(tf) for tf in ("5m", "15m", "1H", "4H")}
+    ordinary = L.build_signals(frames)
+    audited, diagnostics = L.build_signals(
+        frames, audit_start="2026-01-10", audit_end="2026-01-11",
+        return_diagnostics=True,
+    )
+    pd.testing.assert_frame_equal(ordinary, audited)
+    assert diagnostics["4h_bull_regime_bars"] >= 0
+    assert diagnostics["1h_retest_events"] >= 0
+    assert diagnostics["15m_sweep_reclaim_events"] >= 0
+    assert diagnostics["5m_entry_signals"] == int(
+        ((audited.entry_signal != 0)
+         & (audited.decision_time >= pd.Timestamp("2026-01-10", tz="UTC"))
+         & (audited.decision_time < pd.Timestamp("2026-01-11", tz="UTC"))).sum()
+    )
+
+
 def execution_frame(rows):
     idx = pd.date_range("2026-03-01 00:00", periods=len(rows), freq="5min", tz="UTC")
     x = pd.DataFrame(rows, index=idx)
