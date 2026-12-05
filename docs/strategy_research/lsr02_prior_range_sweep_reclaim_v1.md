@@ -1,6 +1,6 @@
 # LSR-02 — Prior-Range Sweep Reclaim Trend Continuation v1
 
-**Status:** hypothesis frozen; awaiting owner-run tests and baseline.
+**Status:** screened and retired — `MIXED_NOT_UNIVERSAL` (2026-12-05).
 **Purpose:** replace only LSR-01's 15m strict confirmed-pivot sweep/reclaim bottleneck. LSR-01 and all its artifacts remain unchanged.
 
 ## Frozen rules
@@ -33,3 +33,21 @@ Apply identical rules to all five instruments. Do not change the lookback, close
 
 ## Implementation
 Signal engine: `lsr02.py`. Dedicated baseline runner: `tools/run_lsr02_baseline.py`. Tests: `tests/test_lsr02.py`. The runner mirrors the LSR-01 baseline protocol. Owner-run tests and baseline are pending; no CI is to be triggered.
+
+## Baseline outcome — mixed and not universal (2026-12-05)
+
+Owner-run validation: 3 focused tests passed; full test suite passed (467 tests). The five-asset baseline completed successfully (5/5). Artifact: `results/lsr02_baseline_20261205T043057Z.csv`.
+
+| Instrument | Base net return | Max drawdown | Stress net return | Trades | Signals | Funding coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| BTC | -2.61% | -2.82% | -2.84% | 4 | 4 | 34.3% |
+| ETH | -1.42% | -1.42% | -1.53% | 2 | 2 | 0.0% |
+| SOL | +4.37% | -2.71% | +4.39% | 2 | 2 | 0.0% |
+| BNB | -0.67% | -2.71% | -0.82% | 5 | 5 | 0.0% |
+| XRP | -4.18% | -6.70% | -4.35% | 3 | 3 | 0.0% |
+
+Mean base return was **-0.90%**, mean stress return **-1.03%**, and mean max drawdown **-3.27%**. The baseline generated 16 trades from 16 signals. Only SOL was profitable at base and stress costs, but that result consists of just two trades.
+
+**Decision: `MIXED_NOT_UNIVERSAL — RETIRED`.** Do not tune the 8-bar prior range, 0.60 close-location threshold, 1H/4H context, 5m trigger, stop, target or filters; do not create a SOL-only variant or exclude losing instruments. The low trade count is not evidence of improved quality. LSR-02 produced 16 trades, close to LSR-01's 14 and far below LSR-03's 197. Preserve the artifact unchanged.
+
+Funding remains incomplete (BTC 34.28%; all other assets 0%), so these results are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation.
