@@ -135,6 +135,7 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     sweep_side = np.zeros(len(f15), dtype=int)
     sweep_level = np.full(len(f15), np.nan)
     sweep_extreme = np.full(len(f15), np.nan)
+    sweep_retest_source = np.full(len(f15), np.datetime64("NaT"), dtype="datetime64[ns]")
     active_retest = None
     event_cursor = 0
     for i, decision in enumerate(f15["_decision"]):
@@ -154,11 +155,13 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
             level = l15[i]
             if f15.low.iloc[i] < level and f15.close.iloc[i] > level and f15.close.iloc[i] > f15.open.iloc[i]:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = 1, level, f15.low.iloc[i]
+                sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
                 active_retest = None
         elif side == -1 and np.isfinite(h15[i]):
             level = h15[i]
             if f15.high.iloc[i] > level and f15.close.iloc[i] < level and f15.close.iloc[i] < f15.open.iloc[i]:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = -1, level, f15.high.iloc[i]
+                sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
                 active_retest = None
 
     # 5m trigger uses only the three completed decisions after each 15m reclaim.
@@ -167,11 +170,13 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     atr5 = _atr(f5, 14)
     relvol = f5.vol_contracts / f5.vol_contracts.rolling(20).mean().shift(1)
     events = [(pd.Timestamp(f15["_decision"].iloc[i]), int(sweep_side[i]),
-               float(f15.high.iloc[i]), float(f15.low.iloc[i]), float(sweep_extreme[i]))
+               float(f15.high.iloc[i]), float(f15.low.iloc[i]), float(sweep_extreme[i]),
+               pd.Timestamp(sweep_retest_source[i]).tz_localize("UTC"))
               for i in range(len(f15)) if sweep_side[i] != 0]
     signals = np.zeros(len(f5), dtype=int)
     stops = np.full(len(f5), np.nan)
     sources = np.full(len(f5), np.datetime64("NaT"), dtype="datetime64[ns]")
+    retest_sources = np.full(len(f5), np.datetime64("NaT"), dtype="datetime64[ns]")
     reclaim_high = np.full(len(f5), np.nan)
     reclaim_low = np.full(len(f5), np.nan)
     event_cursor = 0
@@ -182,11 +187,14 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
             event_cursor += 1
         if active is None:
             continue
-        event_time, side, rhigh, rlow, extreme = active
+        event_time, side, rhigh, rlow, extreme, retest_time = active
         if decision > event_time + pd.Timedelta(minutes=15):
             active = None
             continue
-        if reg5[i] != side or not np.isfinite(relvol.iloc[i]) or relvol.iloc[i] < 1.20:
+        if reg5[i] != side:
+            active = None
+            continue
+        if not np.isfinite(relvol.iloc[i]) or relvol.iloc[i] < 1.20:
             continue
         trigger = (f5.close.iloc[i] > rhigh) if side == 1 else (f5.close.iloc[i] < rlow)
         a5 = atr5.iloc[i]
@@ -194,6 +202,7 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
             signals[i] = side
             stops[i] = extreme - side * 0.25 * a5
             sources[i] = event_time.tz_localize(None).to_datetime64()
+            retest_sources[i] = retest_time.tz_localize(None).to_datetime64()
             reclaim_high[i], reclaim_low[i] = rhigh, rlow
             active = None  # one trigger per reclaim; consumed even if next open is invalid
 
@@ -201,6 +210,7 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out["entry_signal"] = signals
     out["stop_price"] = stops
     out["setup_source_close"] = pd.to_datetime(sources, utc=True)
+    out["retest_source_close"] = pd.to_datetime(retest_sources, utc=True)
     out["relative_volume"] = relvol
     out["atr14"] = atr5
     out["atr_1h"] = _map_asof(pd.DatetimeIndex(f1["_decision"]),
@@ -225,7 +235,8 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
     Funding rates are per-boundary cashflows aligned to [first open, ..., final close].
     The function returns (trades, equity_curve, summary_inputs). It never invents funding.
     """
-    required = {"open", "high", "low", "close", "entry_signal", "stop_price", "setup_source_close"}
+    required = {"open", "high", "low", "close", "entry_signal", "stop_price",
+                "setup_source_close", "retest_source_close"}
     if required - set(signals.columns):
         raise ValueError(f"portfolio signals missing columns: {sorted(required - set(signals.columns))}")
     idx = signals.index
@@ -339,7 +350,15 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
                 source = pd.Timestamp(source)
                 if source.tz is None or str(source.tz) != "UTC":
                     raise ValueError("setup_source_close must be timezone-aware UTC")
-                if (last_exit_time is None or source > last_exit_time) and source not in consumed:
+                retest_source = signals.retest_source_close.iloc[i]
+                if pd.notna(retest_source):
+                    retest_source = pd.Timestamp(retest_source)
+                    if retest_source.tz is None or str(retest_source.tz) != "UTC":
+                        raise ValueError("retest_source_close must be timezone-aware UTC")
+                if (pd.notna(retest_source)
+                        and (last_exit_time is None or
+                             (retest_source > last_exit_time and source > last_exit_time))
+                        and source not in consumed):
                     pending = {"side": side, "stop": float(stop),
                                "signal_time": boundary + pd.Timedelta(minutes=5)}
                     consumed.add(source)
