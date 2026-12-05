@@ -2,7 +2,7 @@
 
 ## Status
 
-**DATA AUDIT PASSED — IMPLEMENTATION IN PROGRESS.**
+**SIGNAL BUILDER AND PORTFOLIO SIMULATOR IMPLEMENTED — LOCAL TESTS PENDING.**
 
 This is a testable research hypothesis, not a claim of profitability or an approved live-trading system. The strategy is intentionally distinct from the rejected MTF structure-break v1: it requires a higher-timeframe trend, a one-hour structure retest, a fifteen-minute failed liquidity break/reclaim, and a five-minute break of the reclaim candle. It does not use MACD or RSI as directional gates and does not reuse the old 15m structure-break + 5m structure-break sequence.
 
@@ -115,9 +115,9 @@ A positive historical screen is not approval for live trading. Funding completen
 
 ## Implementation gate
 
-1. All five assets pass the 5m/15m/1H/4H cache audit.
-2. Causal alignment tests prove higher-timeframe candles are unavailable before close.
-3. Deterministic tests cover strict pivot confirmation, 1H retest qualification and expiry, 15m sweep/reclaim timing, 5m trigger and volume reference exclusion, setup consumption, stop/target geometry, gaps, same-candle ambiguity, fees, and position lifecycle.
-4. Shared simulator integration accounts for funding, equity compounding, fees, stress costs, and drawdown.
-5. The full local test suite passes. Do not trigger CI.
-6. Only then run the fixed five-asset baseline.
+1. **Passed:** all five assets passed the 5m/15m/1H/4H cache audit on 2026-12-05.
+2. **Implemented:** causal close-time mapping for 4H regime, 1H retest, 15m sweep/reclaim and 5m trigger.
+3. **Implemented:** strict 2L/2R pivot confirmation, event expiry, prior-20-bar relative volume, one-trigger-per-reclaim and post-exit fresh 1H retest requirement.
+4. **Implemented:** dedicated 1x portfolio simulator with next-open fills, fixed 3R target, intrabar stop-first handling, adverse stop-gap slippage, target-limit gap fills, entry/exit fees, cached funding cashflows, marked equity, drawdown inputs and zero-equity floor.
+5. **Local verification pending:** run targeted LSR-01 tests and the complete local suite. No tests or baseline have been claimed as run by the repository reviewer. Do not trigger CI.
+6. **Baseline pending:** only after local tests pass, run `python tools/run_lsr01_baseline.py` for all five assets at the frozen dates/costs. The runner writes one summary CSV plus per-asset trade, equity and data-provenance artifacts.
