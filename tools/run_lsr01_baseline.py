@@ -14,6 +14,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,8 +68,9 @@ def _funding(data_dir: Path, instrument: str) -> pd.Series:
         if series.groupby(level=0).nunique(dropna=False).gt(1).any():
             raise E.DataError("conflicting duplicate funding observations")
         series = series[~series.index.duplicated(keep="last")]
-    if not series.to_numpy().astype(float).size or not pd.Series(series.to_numpy(float)).map(pd.notna).all():
-        raise E.DataError("funding observations contain invalid values")
+    values = series.to_numpy(float)
+    if not np.isfinite(values).all():
+        raise E.DataError("funding observations contain non-finite values")
     return series
 
 
@@ -107,14 +109,21 @@ def _run_one(instrument: str, data_dir: Path, start: pd.Timestamp, end: pd.Times
         equity.equity.to_numpy(float), meta["held"], trades, coverage,
     )
     metrics["funding_note"] = (
-        "cached realised funding where available; missing observations are not imputed; "
-        "funding coverage is the standard 00/08/16 UTC reference schedule"
+        "cached realised_rate when available, otherwise cached funding_rate; missing observations "
+        "are not imputed; coverage is measured on the standard 00/08/16 UTC schedule"
     )
     metrics["signal_count"] = int((signals.entry_signal != 0).sum())
     metrics["data_sha256"] = {
         tf: {p.name: E.file_sha256(p) for p in E._candle_files(data_dir, instrument, tf)}
         for tf in TF
     }
+    e = pd.Series(equity["equity"].to_numpy(float),
+                  index=pd.to_datetime(equity["timestamp"], utc=True))
+    month_end = e.resample("MS").last().dropna()
+    prior = e.iloc[0]
+    monthly = [value / prior - 1.0 for value in month_end]
+    metrics["positive_months"] = int(sum(value > 0 for value in monthly))
+    metrics["total_months"] = len(monthly)
     return metrics, trades, equity
 
 
@@ -156,7 +165,9 @@ def main() -> int:
                 "base_funding_coverage": base["funding_coverage"],
                 "base_total_fees": base["total_fees"], "base_total_funding": base["total_funding"],
                 "stress_5bp_fee_5bp_slip_net_return": stress["net_return"],
-                "signal_count": base["signal_count"], "status": "ok", "error": "",
+                "signal_count": base["signal_count"],
+                "positive_months": base["positive_months"], "total_months": base["total_months"],
+                "status": "ok", "error": "",
             }
             rows.append(row)
             trades.to_csv(ROOT / "results" / f"lsr01_{instrument.split('-')[0]}_trades_{stamp}.csv", index=False)
@@ -181,7 +192,8 @@ def main() -> int:
         "instrument", "strategy_id", "start_utc", "end_utc_exclusive", "warmup_days",
         "base_net_return", "base_max_drawdown", "base_sharpe", "base_sortino", "base_trades",
         "base_profit_factor", "base_funding_coverage", "base_total_fees", "base_total_funding",
-        "stress_5bp_fee_5bp_slip_net_return", "signal_count", "status", "error",
+        "stress_5bp_fee_5bp_slip_net_return", "signal_count", "positive_months",
+        "total_months", "status", "error",
     ]
     with out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
