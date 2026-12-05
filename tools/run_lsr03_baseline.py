@@ -105,7 +105,7 @@ def _run_one(instrument: str, data_dir: Path, start: pd.Timestamp, end: pd.Times
     )
 
     cfg = {
-        "strategy_id": "lsr03_liquidity_sweep_reclaim_v1",
+        "strategy_id": "lsr03_15m_choch_trend_continuation_v1",
         "data": {"timeframe": "5m"},
         "risk": {"initial_equity": 10000.0, "margin_model": "none",
                  "maintenance_margin_rate": 0.005},
@@ -166,7 +166,7 @@ def main() -> int:
             stress, _, _ = _run_one(instrument, data_dir, start, end,
                                     args.warmup_days, 0.0005, 0.0005)
             row = {
-                "instrument": instrument, "strategy_id": "lsr03_liquidity_sweep_reclaim_v1",
+                "instrument": instrument, "strategy_id": "lsr03_15m_choch_trend_continuation_v1",
                 "start_utc": start.isoformat(), "end_utc_exclusive": end.isoformat(),
                 "warmup_days": args.warmup_days, "base_net_return": base["net_return"],
                 "base_max_drawdown": base["max_drawdown"], "base_sharpe": base["sharpe"],
@@ -182,7 +182,7 @@ def main() -> int:
             rows.append(row)
             (ROOT / "results" / f"lsr03_{instrument.split('-')[0]}_manifest_{stamp}.json").write_text(
                 json.dumps({
-                    "strategy_id": "lsr03_liquidity_sweep_reclaim_v1",
+                    "strategy_id": "lsr03_15m_choch_trend_continuation_v1",
                     "instrument": instrument,
                     "evaluation_start_utc": start.isoformat(),
                     "evaluation_end_utc_exclusive": end.isoformat(),
@@ -208,7 +208,7 @@ def main() -> int:
             error = f"{type(exc).__name__}: {exc}"
             failures.append((instrument, error))
             rows.append({
-                "instrument": instrument, "strategy_id": "lsr03_liquidity_sweep_reclaim_v1",
+                "instrument": instrument, "strategy_id": "lsr03_15m_choch_trend_continuation_v1",
                 "start_utc": start.isoformat(), "end_utc_exclusive": end.isoformat(),
                 "warmup_days": args.warmup_days, "status": "failed", "error": error,
             })
