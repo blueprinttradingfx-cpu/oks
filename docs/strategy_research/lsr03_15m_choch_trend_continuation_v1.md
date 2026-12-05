@@ -1,6 +1,6 @@
 # LSR-03 — 15m Change-of-Character Trend Continuation v1
 
-**Status:** frozen hypothesis; awaiting owner-run tests and baseline.
+**Status:** screened and retired — `MIXED_NOT_UNIVERSAL` (2026-12-05).
 **Relationship:** sibling experiment to LSR-01 and LSR-02. Neither prior version is modified.
 
 ## Research question
@@ -37,3 +37,19 @@ One fixed hypothesis. No parameter sweep, no ticker-specific settings, no asset 
 
 ## Implementation
 Signal engine: `lsr03.py`. Dedicated baseline runner: `tools/run_lsr03_baseline.py`. Tests: `tests/test_lsr03.py`. Owner-run tests and baseline are pending. Do not trigger CI.
+
+## Baseline outcome — mixed and not universal (2026-12-05)
+
+Owner-run validation: 3 focused tests passed; full test suite passed (467 tests). The five-asset baseline completed successfully (5/5) over the frozen interval and cost protocol. Artifact: `results/lsr03_baseline_20261205T041848Z.csv`.
+
+| Instrument | Base net return | Max drawdown | Stress net return | Trades | Signals | Funding coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| BTC | +13.57% | -7.55% | +9.61% | 43 | 56 | 34.3% |
+| ETH | -25.53% | -26.20% | -26.71% | 36 | 36 | 0.0% |
+| SOL | -0.64% | -17.53% | -4.89% | 36 | 41 | 0.0% |
+| BNB | -1.14% | -12.34% | -1.85% | 44 | 48 | 0.0% |
+| XRP | -18.57% | -18.81% | -19.60% | 38 | 45 | 0.0% |
+
+Mean base return was **-6.46%**, mean stress return **-8.69%**, and mean max drawdown **-16.49%**. The baseline generated 197 trades from 226 signals. Only BTC was profitable at base and stress costs; the aggregate and four other instruments were negative.
+
+**Decision: `MIXED_NOT_UNIVERSAL — RETIRED`.** Do not tune the CHoCH rule, pivot width, timeframes, trigger, stop, target or filters; do not create a BTC-only variant or exclude losing instruments. Preserve the CSV unchanged. Funding is incomplete (BTC 34.28%; all other assets 0%), so these results are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation.
