@@ -109,6 +109,8 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
         frame["_decision"] = frame.index + pd.Timedelta(minutes=TIMEFRAMES[tf])
 
     # 4H regime is available only at the 4H close.
+    ema50_4h = f4.close.ewm(span=50, adjust=False, min_periods=50).mean()
+    ema200_4h = f4.close.ewm(span=200, adjust=False, min_periods=200).mean()
     reg4 = _regime(f4)
     reg1h = _map_asof(pd.DatetimeIndex(f4["_decision"]), reg4.to_numpy(),
                       pd.DatetimeIndex(f1["_decision"]))
@@ -215,6 +217,13 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out["retest_source_close"] = pd.to_datetime(retest_sources, utc=True)
     out["relative_volume"] = relvol
     out["atr14"] = atr5
+    out["ema50_4h"] = _map_asof(pd.DatetimeIndex(f4["_decision"]),
+                                 np.nan_to_num(ema50_4h.to_numpy(float), nan=0.0),
+                                 pd.DatetimeIndex(f5["_decision"]))
+    out["ema200_4h"] = _map_asof(pd.DatetimeIndex(f4["_decision"]),
+                                  np.nan_to_num(ema200_4h.to_numpy(float), nan=0.0),
+                                  pd.DatetimeIndex(f5["_decision"]))
+    out["regime_4h"] = reg5
     out["atr_1h"] = _map_asof(pd.DatetimeIndex(f1["_decision"]),
                               np.nan_to_num(atr1h.to_numpy(float), nan=0.0),
                               pd.DatetimeIndex(f5["_decision"]))
