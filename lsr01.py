@@ -357,6 +357,10 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
                     retest_source = pd.Timestamp(retest_source)
                     if retest_source.tz is None or str(retest_source.tz) != "UTC":
                         raise ValueError("retest_source_close must be timezone-aware UTC")
+                    if retest_source >= source:
+                        raise ValueError("retest_source_close must precede setup_source_close")
+                if source >= boundary + pd.Timedelta(minutes=5):
+                    raise ValueError("setup_source_close must precede the 5m signal decision")
                 if (pd.notna(retest_source)
                         and (last_exit_time is None or
                              (retest_source > last_exit_time and source > last_exit_time))
