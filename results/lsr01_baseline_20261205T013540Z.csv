@@ -1,0 +1,6 @@
+instrument,strategy_id,start_utc,end_utc_exclusive,warmup_days,base_net_return,base_max_drawdown,base_sharpe,base_sortino,base_trades,base_profit_factor,base_funding_coverage,base_total_fees,base_total_funding,stress_5bp_fee_5bp_slip_net_return,signal_count,positive_months,total_months,status,error
+BTC-USDT-SWAP,lsr01_liquidity_sweep_reclaim_v1,2026-03-02T00:00:00+00:00,2026-11-27T00:00:00+00:00,60,-0.01786663,-0.01999097,-1.5205819,-1.78179213,3,,0.34278668,29.777116,0.0,-0.01964046,3,0,9,ok,
+ETH-USDT-SWAP,lsr01_liquidity_sweep_reclaim_v1,2026-03-02T00:00:00+00:00,2026-11-27T00:00:00+00:00,60,-0.01665401,-0.01665401,-3.48679088,-3.4873706,2,,0.0,19.81391,0.0,-0.01783391,2,0,9,ok,
+SOL-USDT-SWAP,lsr01_liquidity_sweep_reclaim_v1,2026-03-02T00:00:00+00:00,2026-11-27T00:00:00+00:00,60,0.05018296,-0.02710412,1.58165224,2.5541221,1,,0.0,10.256043,0.0,0.05106671,1,4,9,ok,
+BNB-USDT-SWAP,lsr01_liquidity_sweep_reclaim_v1,2026-03-02T00:00:00+00:00,2026-11-27T00:00:00+00:00,60,0.00783594,-0.02710606,0.35459256,0.50096029,4,1.4765963,0.0,40.150193,0.0,0.00689421,4,3,9,ok,
+XRP-USDT-SWAP,lsr01_liquidity_sweep_reclaim_v1,2026-03-02T00:00:00+00:00,2026-11-27T00:00:00+00:00,60,-0.04523861,-0.06699156,-1.24771629,-1.57898588,4,,0.0,39.487488,0.0,-0.0475647,4,0,9,ok,
