@@ -180,31 +180,33 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     reclaim_high = np.full(len(f5), np.nan)
     reclaim_low = np.full(len(f5), np.nan)
     event_cursor = 0
-    active = None
+    active_events = []
     for i, decision in enumerate(f5["_decision"]):
         while event_cursor < len(events) and events[event_cursor][0] < decision:
-            active = events[event_cursor]
+            active_events.append(events[event_cursor])
             event_cursor += 1
-        if active is None:
-            continue
-        event_time, side, rhigh, rlow, extreme, retest_time = active
-        if decision > event_time + pd.Timedelta(minutes=15):
-            active = None
-            continue
-        if reg5[i] != side:
-            active = None
+        # Multiple fresh reclaim events may have overlapping three-decision windows.
+        active_events = [event for event in active_events
+                         if decision <= event[0] + pd.Timedelta(minutes=15)
+                         and reg5[i] == event[1]]
+        if not active_events:
             continue
         if not np.isfinite(relvol.iloc[i]) or relvol.iloc[i] < 1.20:
             continue
-        trigger = (f5.close.iloc[i] > rhigh) if side == 1 else (f5.close.iloc[i] < rlow)
         a5 = atr5.iloc[i]
-        if trigger and np.isfinite(a5) and a5 > 0:
-            signals[i] = side
-            stops[i] = extreme - side * 0.25 * a5
-            sources[i] = event_time.tz_localize(None).to_datetime64()
-            retest_sources[i] = retest_time.tz_localize(None).to_datetime64()
-            reclaim_high[i], reclaim_low[i] = rhigh, rlow
-            active = None  # one trigger per reclaim; consumed even if next open is invalid
+        if not np.isfinite(a5) or a5 <= 0:
+            continue
+        for event_index, event in enumerate(active_events):
+            event_time, side, rhigh, rlow, extreme, retest_time = event
+            trigger = (f5.close.iloc[i] > rhigh) if side == 1 else (f5.close.iloc[i] < rlow)
+            if trigger:
+                signals[i] = side
+                stops[i] = extreme - side * 0.25 * a5
+                sources[i] = event_time.tz_localize(None).to_datetime64()
+                retest_sources[i] = retest_time.tz_localize(None).to_datetime64()
+                reclaim_high[i], reclaim_low[i] = rhigh, rlow
+                active_events.pop(event_index)  # one trigger per reclaim
+                break
 
     out = f5[["open", "high", "low", "close", "vol_contracts"]].copy()
     out["entry_signal"] = signals
