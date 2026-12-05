@@ -8,8 +8,8 @@ No strategy parameters are tuned here.
 from __future__ import annotations
 
 import argparse
-import copy
 import csv
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -170,6 +170,24 @@ def main() -> int:
                 "status": "ok", "error": "",
             }
             rows.append(row)
+            (ROOT / "results" / f"lsr01_{instrument.split('-')[0]}_manifest_{stamp}.json").write_text(
+                json.dumps({
+                    "strategy_id": "lsr01_liquidity_sweep_reclaim_v1",
+                    "instrument": instrument,
+                    "evaluation_start_utc": start.isoformat(),
+                    "evaluation_end_utc_exclusive": end.isoformat(),
+                    "warmup_days": args.warmup_days,
+                    "base_fee_per_side": 0.0005,
+                    "base_slippage_per_side": 0.0002,
+                    "stress_fee_per_side": 0.0005,
+                    "stress_slippage_per_side": 0.0005,
+                    "initial_equity": 10000.0,
+                    "equity_fraction": 1.0,
+                    "leverage": 1.0,
+                    "funding_note": base["funding_note"],
+                    "data_sha256": base["data_sha256"],
+                }, indent=2), encoding="utf-8"
+            )
             trades.to_csv(ROOT / "results" / f"lsr01_{instrument.split('-')[0]}_trades_{stamp}.csv", index=False)
             equity.to_csv(ROOT / "results" / f"lsr01_{instrument.split('-')[0]}_equity_{stamp}.csv", index=False)
             print(f"{instrument:16s} net={base['net_return']!s:>9s} "
