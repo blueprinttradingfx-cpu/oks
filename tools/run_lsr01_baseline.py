@@ -84,12 +84,14 @@ def _run_one(instrument: str, data_dir: Path, start: pd.Timestamp, end: pd.Times
         raise E.DataError("5m signal frame does not exactly cover the frozen evaluation window")
     if signals.index.to_series().diff().dropna().ne(pd.Timedelta(minutes=5)).any():
         raise E.DataError("evaluation 5m signal frame contains gaps")
-    readiness = ["ema50_4h", "ema200_4h", "atr_1h", "atr_15m", "atr14", "relative_volume"]
+    readiness = ["ema50_4h", "ema200_4h", "atr_1h", "atr_15m", "atr14"]
     first_values = signals.iloc[0][readiness].to_numpy(float)
-    if not np.isfinite(first_values).all() or (first_values <= 0).any():
+    first_relvol = float(signals.iloc[0]["relative_volume"])
+    if (not np.isfinite(first_values).all() or (first_values <= 0).any()
+            or not np.isfinite(first_relvol) or first_relvol < 0):
         raise E.DataError(
             "indicator/volume warm-up is not ready at evaluation start: "
-            + str({name: signals.iloc[0][name] for name in readiness})
+            + str({name: signals.iloc[0][name] for name in readiness + ["relative_volume"]})
         )
 
     fund = _funding(data_dir, instrument)
