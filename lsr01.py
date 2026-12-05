@@ -188,11 +188,11 @@ def build_signals(frames: dict[str, pd.DataFrame], *, audit_start=None, audit_en
         if active_retest is None:
             continue
         event_time, side = active_retest
-        if in_audit_window(decision):
-            diagnostics["15m_retest_window_bars"] += 1
         if decision > event_time + pd.Timedelta(hours=1):
             active_retest = None
             continue
+        if in_audit_window(decision):
+            diagnostics["15m_retest_window_bars"] += 1
         if reg15[i] != side:
             active_retest = None  # the qualifying 4H regime ended; the event cannot revive
             continue
