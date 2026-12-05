@@ -1,0 +1,29 @@
+{
+  "strategy_id": "lsr03_liquidity_sweep_reclaim_v1",
+  "instrument": "BNB-USDT-SWAP",
+  "evaluation_start_utc": "2026-03-02T00:00:00+00:00",
+  "evaluation_end_utc_exclusive": "2026-11-27T00:00:00+00:00",
+  "warmup_days": 60,
+  "base_fee_per_side": 0.0005,
+  "base_slippage_per_side": 0.0002,
+  "stress_fee_per_side": 0.0005,
+  "stress_slippage_per_side": 0.0005,
+  "initial_equity": 10000.0,
+  "equity_fraction": 1.0,
+  "leverage": 1.0,
+  "funding_note": "cached realised_rate when available, otherwise cached funding_rate; missing observations are not imputed; coverage is measured on the standard 00/08/16 UTC schedule",
+  "data_sha256": {
+    "5m": {
+      "BNB-USDT-SWAP_5m_2026.csv.gz": "6f1c295e3ca1df19e7bbf780789b3610c60ecc0ce10fe8d9559ff0f64c4b6ee1"
+    },
+    "15m": {
+      "BNB-USDT-SWAP_15m_2026.csv.gz": "77648f1ce73a96845ec4b70be9fc0a8f70f83b851ab72587014988c5374a010f"
+    },
+    "1H": {
+      "BNB-USDT-SWAP_1H_2026.csv.gz": "c6100373e9247325d5b26bbe4a2fb1aad3ee943a8269077cf366bbcb519f40d9"
+    },
+    "4H": {
+      "BNB-USDT-SWAP_4H_2026.csv.gz": "36bb99b7bba949cd11905b693c41f58e1ae58aa07201b2110ee17a3e725852e7"
+    }
+  }
+}
