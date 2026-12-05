@@ -94,6 +94,11 @@ def execution_frame(rows):
         x["stop_price"] = np.nan
     if "setup_source_close" not in x:
         x["setup_source_close"] = pd.NaT
+    if "retest_source_close" not in x:
+        x["retest_source_close"] = pd.NaT
+        x.loc[x.entry_signal != 0, "retest_source_close"] = pd.Timestamp(
+            "2026-02-28 23:30", tz="UTC"
+        )
     return x
 
 
