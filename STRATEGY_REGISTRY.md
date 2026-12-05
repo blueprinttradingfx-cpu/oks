@@ -36,7 +36,7 @@ Historical labels are retained as provenance. The clean-baseline classifications
 | ATR stop / trailing stop overlays | No consistent improvement; trailing exits reduced returns across prior tests | HISTORICALLY_WEAK | Same fixed ATR stop/trailing overlay applied to an existing signal |
 | Profit-lock / giveback overlay | Positive initial study, but selection and fold-reset methodology limitations; no reliable universal/cross-asset confirmation | HISTORICALLY_PROMISING_UNCONFIRMED | Same delayed peak-giveback exit with nearby trigger/fraction settings |
 | Re-entry after profit-lock exit | Worsened results for most tested variants | HISTORICALLY_WEAK | Same immediate/fresh-extreme re-entry after giveback exit |
-| LSR-01 liquidity sweep reclaim continuation | 4H trend regime → 1H confirmed-level retest → 15m sweep/reclaim → 5m volume-confirmed break; fixed 3R and intrabar stop-first execution | IMPLEMENTED_AWAITING_LOCAL_TESTS | Do not tune pivots, event windows, volume threshold, stop buffer or reward multiple after results |
+| LSR-01 liquidity sweep reclaim continuation | 4H trend regime → 1H confirmed-level retest → 15m sweep/reclaim → 5m volume-confirmed break; fixed 3R and intrabar stop-first execution | MIXED_NOT_UNIVERSAL — RETIRED | Five-asset baseline produced 14 trades, mean base return -0.43%, only 2/5 assets positive; no tuning or SOL/BNB-only rescue |
 
 ## Clean baseline outcome (2026-12-02)
 
