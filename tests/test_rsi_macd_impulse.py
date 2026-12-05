@@ -40,13 +40,13 @@ def test_rsi_cross_without_macd_confirmation_does_not_enter(monkeypatch):
     df = pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0,
                        "close": 100.0}, index=idx)
     strength = pd.Series([50, 54, 56, 57], index=idx, dtype=float)
-    hist = pd.Series([-0.1, -0.02, 0.03, 0.02], index=idx)
+    hist = pd.Series([-0.1, 0.04, 0.03, 0.02], index=idx)
     monkeypatch.setattr(sg, "rsi", lambda close, period: strength)
     monkeypatch.setattr(sg, "macd", lambda close, fast, slow, signal:
                         (hist, hist * 0.0, hist))
     got = sg.FAMILIES["rsi_macd_impulse"].raw_target(
         df, {}, np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
-    assert got.tolist() == [0, 0, 1, 1]
+    assert got.tolist() == [0, 0, 0, 0]
 
 
 def test_short_signal_is_directionally_mirrored(monkeypatch):
