@@ -210,3 +210,50 @@ def test_new_trade_requires_both_retest_and_reclaim_after_exit():
     trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
     assert len(trades) == 2
     assert trades.iloc[1].entry_time == "2026-03-01T01:15:00+00:00"
+
+
+def test_invalid_next_open_consumes_setup_and_does_not_reenter():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 97, "high": 99, "low": 96, "close": 98},
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert trades.empty
+
+
+def test_short_side_uses_mirrored_stop_and_three_r_target():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": -1, "stop_price": 102,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 100, "high": 101, "low": 92, "close": 94},
+        {"open": 94, "high": 95, "low": 93, "close": 94},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert len(trades) == 1
+    assert trades.iloc[0].side == "short"
+    assert trades.iloc[0].exit_reason == "target"
+    assert trades.iloc[0].exit_price == 94
+
+
+def test_target_gap_fills_at_resting_target_not_open():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 108, "high": 109, "low": 107, "close": 108},
+        {"open": 108, "high": 109, "low": 107, "close": 108},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert trades.iloc[0].exit_reason == "target_gap"
+    assert trades.iloc[0].exit_price == 106
