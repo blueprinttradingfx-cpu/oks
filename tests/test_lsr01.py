@@ -136,6 +136,7 @@ def test_portfolio_stop_gap_uses_open_and_adverse_slippage():
         {"open": 100, "high": 101, "low": 99, "close": 100,
          "entry_signal": 1, "stop_price": 98,
          "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC")},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
         {"open": 97, "high": 99, "low": 96, "close": 98},
         {"open": 98, "high": 99, "low": 97, "close": 98},
     ])
@@ -251,6 +252,7 @@ def test_target_gap_fills_at_resting_target_not_open():
          "entry_signal": 1, "stop_price": 98,
          "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
          "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
         {"open": 108, "high": 109, "low": 107, "close": 108},
         {"open": 108, "high": 109, "low": 107, "close": 108},
     ])
