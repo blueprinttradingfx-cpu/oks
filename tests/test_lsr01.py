@@ -90,12 +90,15 @@ def execution_frame(rows):
     x = pd.DataFrame(rows, index=idx)
     if "entry_signal" not in x:
         x["entry_signal"] = 0
+    else:
+        # Rows without an explicit signal are neutral, not invalid NaN values.
+        x["entry_signal"] = pd.to_numeric(x["entry_signal"], errors="coerce").fillna(0).astype(int)
     if "stop_price" not in x:
         x["stop_price"] = np.nan
     if "setup_source_close" not in x:
         x["setup_source_close"] = pd.NaT
     if "retest_source_close" not in x:
-        x["retest_source_close"] = pd.NaT
+        x["retest_source_close"] = pd.Series(pd.NaT, index=x.index, dtype="datetime64[ns, UTC]")
         x.loc[x.entry_signal != 0, "retest_source_close"] = pd.Timestamp(
             "2026-02-28 23:30", tz="UTC"
         )
