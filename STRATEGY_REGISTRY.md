@@ -360,3 +360,14 @@ LSR-03 is a distinct no-sweep structure-break hypothesis. Bullish CHoCH is a 15m
 The owner reported 3 focused LSR-03 tests passed and the full suite passed (467 tests). Baseline artifact: `results/lsr03_baseline_20261205T041848Z.csv` (5/5 successful). Results: BTC +13.57% base / +9.61% stress, ETH -25.53% / -26.71%, SOL -0.64% / -4.89%, BNB -1.14% / -1.85%, XRP -18.57% / -19.60%. Mean base return **-6.46%**, mean stress return **-8.69%**, mean max drawdown **-16.49%**, 197 trades and 226 signals; only BTC was positive. Decision: **MIXED_NOT_UNIVERSAL — RETIRED**. Do not tune, create a BTC-only variant, exclude assets or make cosmetic CHoCH/pivot/trigger/stop changes. The stronger BTC result is retained as evidence, not permission for ticker-specific rescue.
 
 Funding coverage remains incomplete (BTC 34.28%; ETH/SOL/BNB/XRP 0%), so returns are not fully funding-adjusted and may be optimistic. This is one historical interval, not independent forward validation. Preserve the result artifact unchanged. The owner reported test passage; this review did not independently execute tests or backtests and did not trigger CI.
+
+
+## RSI regime-break / MACD impulse v1 — frozen and implemented (2026-12-05)
+
+| Strategy | Frozen rules | Status | Anti-overfitting constraints |
+|---|---|---|---|
+| `rsi_macd_impulse_v1` | 1H EMA(50/200) directional regime; 15m RSI(14) crosses 55/45 with MACD(12,26,9) histogram on the matching side of zero and expanding; exit on RSI 50 regime loss or histogram sign loss; 2.5 × ATR(14) close-based protective stop | **IMPLEMENTED_AWAITING_LOCAL_TESTS** | One exact rule across BTC, ETH, SOL, BNB and XRP; no parameter sweep, ticker override, asset exclusion or post-result tuning |
+
+This hypothesis makes the RSI regime transition the entry trigger and uses MACD histogram direction/expansion as confirmation. It does not use the LSR sweep/reclaim/CHoCH structure, 1H retest gating, EMA50 price reclaim, or the earlier MTF EMA/RSI/MACD consensus entry variants. Full frozen contract: `docs/strategy_research/rsi_macd_impulse_v1.md`; implementation: `signals.py`; configuration: `strategies/rsi_macd_impulse_v1.yaml`; deterministic tests: `tests/test_rsi_macd_impulse.py`.
+
+The configuration uses the standard 1H/15m pair and is included automatically by `python tools/fresh_baseline.py`. The owner must run the targeted tests and full suite locally before running the standard five-asset baseline. No tests or backtest have been run or claimed by this review, and no CI was triggered. Preserve the resulting artifact unchanged and classify the exact hypothesis from all five assets and base/stress results; do not tune or rescue it after inspection.
