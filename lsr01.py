@@ -382,7 +382,7 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
     if position is not None:
         side = position["side"]
         fill = cl[-1] * (1 - slippage_per_side * side)
-        close_position(fill, final_time, "end_of_data", n - idx.get_loc(position["entry_time"]) + 1)
+        close_position(fill, final_time, "end_of_data", n - idx.get_loc(position["entry_time"]))
     equity[n] = cash
     held[n] = 0
 
