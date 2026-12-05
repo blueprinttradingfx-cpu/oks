@@ -162,10 +162,10 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 active_retest = None
 
     # 5m trigger uses only the three completed decisions after each 15m reclaim.
+    atr1h = _atr(f1, 14)
+    atr15 = _atr(f15, 14)
     atr5 = _atr(f5, 14)
     relvol = f5.vol_contracts / f5.vol_contracts.rolling(20).mean().shift(1)
-    atr15 = _atr(f15, 14)
-    del atr15  # calculated as a frozen diagnostic/readiness series; not used in v1 risk sizing.
     events = [(pd.Timestamp(f15["_decision"].iloc[i]), int(sweep_side[i]),
                float(f15.high.iloc[i]), float(f15.low.iloc[i]), float(sweep_extreme[i]))
               for i in range(len(f15)) if sweep_side[i] != 0]
@@ -203,6 +203,12 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out["setup_source_close"] = pd.to_datetime(sources, utc=True)
     out["relative_volume"] = relvol
     out["atr14"] = atr5
+    out["atr_1h"] = _map_asof(pd.DatetimeIndex(f1["_decision"]),
+                              np.nan_to_num(atr1h.to_numpy(float), nan=0.0),
+                              pd.DatetimeIndex(f5["_decision"]))
+    out["atr_15m"] = _map_asof(pd.DatetimeIndex(f15["_decision"]),
+                               np.nan_to_num(atr15.to_numpy(float), nan=0.0),
+                               pd.DatetimeIndex(f5["_decision"]))
     out["reclaim_high"] = reclaim_high
     out["reclaim_low"] = reclaim_low
     out["decision_time"] = f5["_decision"]
@@ -352,7 +358,10 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
     equity[n] = cash
     held[n] = 0
 
-    trade_frame = pd.DataFrame(trades)
+    trade_columns = ["entry_time", "exit_time", "side", "entry_price", "exit_price", "notional",
+                     "contracts", "tier", "maintenance_margin_rate", "fees", "funding", "pnl",
+                     "return", "bars_held", "exit_reason"]
+    trade_frame = pd.DataFrame(trades, columns=trade_columns)
     equity_frame = pd.DataFrame({
         "timestamp": [x.isoformat() for x in list(idx) + [final_time]],
         "equity": equity, "position": held,
