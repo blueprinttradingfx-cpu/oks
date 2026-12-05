@@ -173,9 +173,9 @@ def build_signals(frames: dict[str, pd.DataFrame], *, audit_start=None, audit_en
     diagnostics["1h_retest_events"] = sum(
         in_audit_window(event_time) for event_time, _ in retest_events
     )
-    # LSR-03 uses the prior 8 completed 15m bars, excluding the current candle.
-    prior_range_low = f15.low.rolling(8, min_periods=8).min().shift(1).to_numpy(float)
-    prior_range_high = f15.high.rolling(8, min_periods=8).max().shift(1).to_numpy(float)
+    # LSR-03 CHoCH: close through the latest already-confirmed opposing 15m swing.
+    # No sweep, wick penetration, reclaim, or candle-color condition is required.
+    h15, l15 = _confirmed_pivots(f15)
     sweep_side = np.zeros(len(f15), dtype=int)
     sweep_level = np.full(len(f15), np.nan)
     sweep_extreme = np.full(len(f15), np.nan)
@@ -199,26 +199,23 @@ def build_signals(frames: dict[str, pd.DataFrame], *, audit_start=None, audit_en
             continue
         if in_audit_window(decision):
             diagnostics["15m_regime_match_bars"] += 1
-        candle_range = float(f15.high.iloc[i] - f15.low.iloc[i])
-        if candle_range <= 0:
-            continue
-        if side == 1 and np.isfinite(prior_range_low[i]):
-            level = prior_range_low[i]
+        if side == 1 and np.isfinite(h15[i]):
+            level = h15[i]
             if in_audit_window(decision):
                 diagnostics["15m_pivot_available_bars"] += 1
-            close_location = (float(f15.close.iloc[i]) - float(f15.low.iloc[i])) / candle_range
-            if f15.low.iloc[i] < level and f15.close.iloc[i] > level and close_location >= 0.60:
+            # Bullish CHoCH: completed 15m close breaks above latest confirmed swing high.
+            if f15.close.iloc[i] > level:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = 1, level, f15.low.iloc[i]
                 sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
                 if in_audit_window(decision):
                     diagnostics["15m_sweep_reclaim_events"] += 1
                 active_retest = None
-        elif side == -1 and np.isfinite(prior_range_high[i]):
-            level = prior_range_high[i]
+        elif side == -1 and np.isfinite(l15[i]):
+            level = l15[i]
             if in_audit_window(decision):
                 diagnostics["15m_pivot_available_bars"] += 1
-            close_location = (float(f15.high.iloc[i]) - float(f15.close.iloc[i])) / candle_range
-            if f15.high.iloc[i] > level and f15.close.iloc[i] < level and close_location >= 0.60:
+            # Bearish CHoCH: completed 15m close breaks below latest confirmed swing low.
+            if f15.close.iloc[i] < level:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = -1, level, f15.high.iloc[i]
                 sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
                 if in_audit_window(decision):
