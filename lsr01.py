@@ -207,3 +207,162 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out["reclaim_low"] = reclaim_low
     out["decision_time"] = f5["_decision"]
     return out
+
+
+def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | None = None,
+                       funding_coverage: float | None = None, initial_equity: float = 10000.0,
+                       fee_per_side: float = 0.0005, slippage_per_side: float = 0.0002,
+                       reward_r: float = 3.0) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Portfolio-aware 1x simulation with next-open entries and intrabar stop/target fills.
+
+    The signal index is candle-open time; a signal on row i is filled at row i+1 open.
+    Funding rates are per-boundary cashflows aligned to [first open, ..., final close].
+    The function returns (trades, equity_curve, summary_inputs). It never invents funding.
+    """
+    required = {"open", "high", "low", "close", "entry_signal", "stop_price", "setup_source_close"}
+    if required - set(signals.columns):
+        raise ValueError(f"portfolio signals missing columns: {sorted(required - set(signals.columns))}")
+    idx = signals.index
+    _validate_frame(signals, "5m")
+    n = len(signals)
+    if n == 0:
+        raise ValueError("cannot simulate an empty signal frame")
+    if initial_equity <= 0 or fee_per_side < 0 or not 0 <= slippage_per_side < 1 or reward_r <= 0:
+        raise ValueError("invalid portfolio or execution parameters")
+    values = pd.to_numeric(signals.entry_signal, errors="coerce").to_numpy(float)
+    if not np.isfinite(values).all() or not np.isin(values, (-1, 0, 1)).all():
+        raise ValueError("entry_signal values must be exactly -1, 0, or 1")
+    if funding_rates is None:
+        rates = np.zeros(n + 1, dtype=float)
+    else:
+        rates = np.asarray(funding_rates, dtype=float)
+        if len(rates) != n + 1 or not np.isfinite(rates).all():
+            raise ValueError("funding_rates must be finite and align to all n+1 boundaries")
+    op = signals.open.to_numpy(float)
+    hi = signals.high.to_numpy(float)
+    lo = signals.low.to_numpy(float)
+    cl = signals.close.to_numpy(float)
+    cash = float(initial_equity)
+    position = None
+    pending = None
+    last_exit_time = None
+    consumed = set()
+    trades = []
+    equity = np.empty(n + 1, dtype=float)
+    held = np.zeros(n + 1, dtype=int)
+    total_funding = 0.0
+
+    def close_position(exit_px, exit_time, reason, bars_held):
+        nonlocal cash, position, last_exit_time
+        p = position
+        qty = p["qty"]
+        gross = qty * (exit_px - p["entry_price"])
+        exit_notional = abs(qty * exit_px)
+        exit_fee = fee_per_side * exit_notional
+        cash += gross - exit_fee
+        fees = p["entry_fee"] + exit_fee
+        pnl = gross - fees + p["funding"]
+        trades.append({
+            "entry_time": p["entry_time"].isoformat(), "exit_time": exit_time.isoformat(),
+            "side": "long" if p["side"] > 0 else "short",
+            "entry_price": p["entry_price"], "exit_price": exit_px,
+            "notional": p["notional"], "contracts": abs(qty), "tier": None,
+            "maintenance_margin_rate": None, "fees": fees, "funding": p["funding"],
+            "pnl": pnl, "return": pnl / p["equity_at_entry"],
+            "bars_held": bars_held, "exit_reason": reason,
+        })
+        last_exit_time = exit_time
+        position = None
+
+    for i in range(n):
+        boundary = idx[i]
+        # Settlement at this candle open is applied to any position carried into it.
+        if position is not None and rates[i] != 0:
+            payment = position["qty"] * op[i] * rates[i]
+            cash -= payment
+            position["funding"] -= payment
+            total_funding += payment
+        # Fill a signal from the prior candle at this candle's open.
+        if position is None and pending is not None:
+            side = pending["side"]
+            entry = op[i] * (1 + slippage_per_side * side)
+            stop = pending["stop"]
+            valid = entry > stop if side > 0 else entry < stop
+            if valid and cash > 0:
+                equity_at_entry = cash
+                notional = equity_at_entry
+                qty = side * notional / entry
+                entry_fee = fee_per_side * notional
+                cash -= entry_fee
+                risk = abs(entry - stop)
+                position = {
+                    "side": side, "qty": qty, "entry_price": entry, "stop": stop,
+                    "target": entry + side * reward_r * risk,
+                    "entry_time": boundary, "notional": notional,
+                    "entry_fee": entry_fee, "equity_at_entry": equity_at_entry,
+                    "funding": 0.0, "signal_time": pending["signal_time"],
+                }
+            pending = None
+
+        equity[i] = cash + (position["qty"] * (op[i] - position["entry_price"]) if position else 0.0)
+        held[i] = position["side"] if position else 0
+
+        was_in_position_this_bar = position is not None
+        if position is not None:
+            side = position["side"]
+            stop, target = position["stop"], position["target"]
+            stop_hit = (op[i] <= stop or lo[i] <= stop) if side > 0 else (op[i] >= stop or hi[i] >= stop)
+            target_hit = (op[i] >= target or hi[i] >= target) if side > 0 else (op[i] <= target or lo[i] <= target)
+            if stop_hit or target_hit:
+                if stop_hit:
+                    gap = op[i] <= stop if side > 0 else op[i] >= stop
+                    raw = op[i] if gap else stop
+                    fill = raw * (1 - slippage_per_side * side)
+                    reason = "stop_gap" if gap else "stop"
+                else:
+                    fill = target
+                    reason = "target_gap" if (op[i] >= target if side > 0 else op[i] <= target) else "target"
+                close_position(fill, boundary + pd.Timedelta(minutes=5), reason, i - idx.get_loc(position["entry_time"]) + 1)
+
+        # Only a flat-at-start candle may queue a new setup. A signal is filled next row.
+        if not was_in_position_this_bar and position is None and pending is None and i < n - 1:
+            side = int(values[i])
+            source = signals.setup_source_close.iloc[i]
+            stop = signals.stop_price.iloc[i]
+            if side and pd.notna(source) and np.isfinite(stop):
+                source = pd.Timestamp(source)
+                if source.tz is None or str(source.tz) != "UTC":
+                    raise ValueError("setup_source_close must be timezone-aware UTC")
+                if (last_exit_time is None or source > last_exit_time) and source not in consumed:
+                    pending = {"side": side, "stop": float(stop),
+                               "signal_time": boundary + pd.Timedelta(minutes=5)}
+                    consumed.add(source)
+
+    # Final boundary: mark to the last close, apply a settlement there, then close at market.
+    final_time = idx[-1] + pd.Timedelta(minutes=5)
+    if position is not None and rates[n] != 0:
+        payment = position["qty"] * cl[-1] * rates[n]
+        cash -= payment
+        position["funding"] -= payment
+        total_funding += payment
+    if position is not None:
+        side = position["side"]
+        fill = cl[-1] * (1 - slippage_per_side * side)
+        close_position(fill, final_time, "end_of_data", n - idx.get_loc(position["entry_time"]) + 1)
+    equity[n] = cash
+    held[n] = 0
+
+    trade_frame = pd.DataFrame(trades)
+    equity_frame = pd.DataFrame({
+        "timestamp": [x.isoformat() for x in list(idx) + [final_time]],
+        "equity": equity, "position": held,
+    })
+    boundary_prices = np.append(op, cl[-1])
+    return trade_frame, equity_frame, {
+        "funding_coverage": funding_coverage,
+        "total_funding": float(sum(t["funding"] for t in trades)) if trades else 0.0,
+        "final_equity": float(equity[-1]),
+        "boundary_prices": boundary_prices,
+        "boundary_index": pd.DatetimeIndex(list(idx) + [final_time]),
+        "held": held,
+    }
