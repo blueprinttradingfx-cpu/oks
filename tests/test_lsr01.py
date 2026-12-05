@@ -168,3 +168,40 @@ def test_portfolio_returns_empty_trade_frame_with_stable_schema():
     assert trades.empty
     assert {"pnl", "fees", "funding", "notional", "exit_price"}.issubset(trades.columns)
     assert len(equity) == len(x) + 1
+
+
+def test_reclaim_after_exit_is_rejected_if_parent_retest_predates_exit():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 100, "high": 101, "low": 97, "close": 98},
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-03-01 00:15", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-03-01 00:00", tz="UTC")},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert len(trades) == 1
+    assert trades.iloc[0].exit_reason == "stop"
+
+
+def test_new_trade_requires_both_retest_and_reclaim_after_exit():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-02-28 23:30", tz="UTC")},
+        {"open": 100, "high": 101, "low": 97, "close": 98},
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-03-01 00:30", tz="UTC"),
+         "retest_source_close": pd.Timestamp("2026-03-01 00:15", tz="UTC")},
+        {"open": 100, "high": 108, "low": 99, "close": 107},
+        {"open": 107, "high": 108, "low": 106, "close": 107},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert len(trades) == 2
+    assert trades.iloc[1].entry_time == "2026-03-01T00:15:00+00:00"
