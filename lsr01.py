@@ -281,6 +281,9 @@ def simulate_portfolio(signals: pd.DataFrame, *, funding_rates: np.ndarray | Non
         cash += gross - exit_fee
         fees = p["entry_fee"] + exit_fee
         pnl = gross - fees + p["funding"]
+        if cash <= 0:
+            cash = 0.0
+            pnl = -p["equity_at_entry"]  # shared engine's unlevered zero-equity floor
         trades.append({
             "entry_time": p["entry_time"].isoformat(), "exit_time": exit_time.isoformat(),
             "side": "long" if p["side"] > 0 else "short",
