@@ -83,3 +83,83 @@ def test_signal_builder_rejects_gapped_timeframe():
     frames["15m"] = frames["15m"].drop(frames["15m"].index[10])
     with pytest.raises(ValueError, match="continuous"):
         L.build_signals(frames)
+
+
+def execution_frame(rows):
+    idx = pd.date_range("2026-03-01 00:00", periods=len(rows), freq="5min", tz="UTC")
+    x = pd.DataFrame(rows, index=idx)
+    if "entry_signal" not in x:
+        x["entry_signal"] = 0
+    if "stop_price" not in x:
+        x["stop_price"] = np.nan
+    if "setup_source_close" not in x:
+        x["setup_source_close"] = pd.NaT
+    return x
+
+
+def test_portfolio_entry_is_next_open_and_target_is_three_r():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC")},
+        {"open": 100, "high": 108, "low": 99, "close": 107},
+        {"open": 107, "high": 108, "low": 106, "close": 107},
+    ])
+    trades, equity, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert len(trades) == 1
+    assert trades.iloc[0].entry_time == "2026-03-01T00:05:00+00:00"
+    assert trades.iloc[0].exit_reason == "target"
+    assert trades.iloc[0].exit_price == 106
+    assert equity.equity.iloc[-1] > 10000
+
+
+def test_portfolio_same_candle_stop_and_target_uses_stop_first():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC")},
+        {"open": 100, "high": 108, "low": 97, "close": 102},
+        {"open": 102, "high": 103, "low": 101, "close": 102},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
+    assert trades.iloc[0].exit_reason == "stop"
+    assert trades.iloc[0].exit_price == 98
+
+
+def test_portfolio_stop_gap_uses_open_and_adverse_slippage():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 98,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC")},
+        {"open": 97, "high": 99, "low": 96, "close": 98},
+        {"open": 98, "high": 99, "low": 97, "close": 98},
+    ])
+    trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0.001)
+    assert trades.iloc[0].exit_reason == "stop_gap"
+    assert trades.iloc[0].exit_price == pytest.approx(97 * 0.999)
+
+
+def test_portfolio_funding_cashflow_applies_with_position_direction():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100,
+         "entry_signal": 1, "stop_price": 50,
+         "setup_source_close": pd.Timestamp("2026-02-28 23:45", tz="UTC")},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+    ])
+    rates = np.zeros(len(x) + 1)
+    rates[2] = 0.001
+    trades, _, _ = L.simulate_portfolio(x, funding_rates=rates,
+                                         fee_per_side=0, slippage_per_side=0)
+    assert trades.iloc[0].funding < 0
+
+
+def test_portfolio_returns_empty_trade_frame_with_stable_schema():
+    x = execution_frame([
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+        {"open": 100, "high": 101, "low": 99, "close": 100},
+    ])
+    trades, equity, _ = L.simulate_portfolio(x)
+    assert trades.empty
+    assert {"pnl", "fees", "funding", "notional", "exit_price"}.issubset(trades.columns)
+    assert len(equity) == len(x) + 1
