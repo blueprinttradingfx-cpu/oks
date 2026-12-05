@@ -34,6 +34,14 @@ def rsi(close, period):
     return pd.Series(np.where(ag.isna() | al.isna(), np.nan, out), index=close.index)
 
 
+def macd(close, fast=12, slow=26, signal=9):
+    """MACD line, signal line and histogram using standard close EMAs."""
+    line = (close.ewm(span=fast, adjust=False, min_periods=fast).mean()
+            - close.ewm(span=slow, adjust=False, min_periods=slow).mean())
+    signal_line = line.ewm(span=signal, adjust=False, min_periods=signal).mean()
+    return line, signal_line, line - signal_line
+
+
 def bollinger(close, window, k):
     mid = close.rolling(window).mean()
     sd = close.rolling(window).std(ddof=0)
@@ -202,6 +210,30 @@ def _meanrev_raw(df, p, long_ok, short_ok):
     r = rsi(c, p["rsi_period"])
     return apply_state(((c < lo) & (r < p["rsi_low"])).to_numpy(bool), ((c > up) & (r > p["rsi_high"])).to_numpy(bool),
                        (c >= mid).to_numpy(bool), (c <= mid).to_numpy(bool), long_ok, short_ok)
+
+
+def _rsi_macd_impulse_raw(df, p, long_ok, short_ok):
+    """RSI regime-break trigger confirmed by positive/negative and expanding MACD histogram.
+
+    The RSI threshold cross is the entry event; MACD histogram direction/expansion is
+    confirmation, not a second crossover trigger. Higher-timeframe trend gating is
+    supplied by the shared engine. Exits occur when RSI loses its 50 regime or the
+    histogram loses its directional sign. All decisions use completed entry bars.
+    """
+    close = df["close"]
+    strength = rsi(close, 14)
+    _, _, hist = macd(close, 12, 26, 9)
+    rising = hist > hist.shift(1)
+    falling = hist < hist.shift(1)
+    long_entry = ((strength.shift(1) <= 55.0) & (strength > 55.0)
+                  & (hist > 0.0) & rising).to_numpy(bool)
+    short_entry = ((strength.shift(1) >= 45.0) & (strength < 45.0)
+                   & (hist < 0.0) & falling).to_numpy(bool)
+    long_exit = ((strength <= 50.0) | (hist <= 0.0)).to_numpy(bool)
+    short_exit = ((strength >= 50.0) | (hist >= 0.0)).to_numpy(bool)
+    ready = strength.notna() & hist.notna() & hist.shift(1).notna()
+    return apply_state(long_entry & ready.to_numpy(bool), short_entry & ready.to_numpy(bool),
+                       long_exit, short_exit, long_ok, short_ok)
 
 
 def _momentum_raw(df, p, long_ok, short_ok):
@@ -1079,6 +1111,7 @@ FAMILIES = {
          Param("rsi_period", "int", 1, None, True, None), Param("rsi_low", "float", 0, 100, True, None),
          Param("rsi_high", "float", 0, 100, True, None)],
         _check_meanrev, _meanrev_raw),
+    "rsi_macd_impulse": Family([], lambda p, err: None, _rsi_macd_impulse_raw),
     "momentum": Family(
         [Param("lookback", "int", 1, None, True, None), Param("threshold", "float", 0, None, True, None)] + VOL_PARAMS,
         _check_momentum, _momentum_raw),
