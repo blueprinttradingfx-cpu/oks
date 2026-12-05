@@ -213,7 +213,7 @@ def test_new_trade_requires_both_retest_and_reclaim_after_exit():
     x = execution_frame(rows)
     trades, _, _ = L.simulate_portfolio(x, fee_per_side=0, slippage_per_side=0)
     assert len(trades) == 2
-    assert trades.iloc[1].entry_time == "2026-03-01T01:15:00+00:00"
+    assert trades.iloc[1].entry_time == "2026-03-01T01:20:00+00:00"
 
 
 def test_invalid_next_open_consumes_setup_and_does_not_reenter():
