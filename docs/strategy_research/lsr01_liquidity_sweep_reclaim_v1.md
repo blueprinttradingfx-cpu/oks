@@ -2,7 +2,7 @@
 
 ## Status
 
-**SIGNAL BUILDER AND PORTFOLIO SIMULATOR IMPLEMENTED — LOCAL TESTS PENDING.**
+**MIXED_NOT_UNIVERSAL — BASELINE SCREENED; EXACT HYPOTHESIS RETIRED (2026-12-05).**
 
 This is a testable research hypothesis, not a claim of profitability or an approved live-trading system. The strategy is intentionally distinct from the rejected MTF structure-break v1: it requires a higher-timeframe trend, a one-hour structure retest, a fifteen-minute failed liquidity break/reclaim, and a five-minute break of the reclaim candle. It does not use MACD or RSI as directional gates and does not reuse the old 15m structure-break + 5m structure-break sequence.
 
@@ -119,5 +119,26 @@ A positive historical screen is not approval for live trading. Funding completen
 2. **Implemented:** causal close-time mapping for 4H regime, 1H retest, 15m sweep/reclaim and 5m trigger.
 3. **Implemented:** strict 2L/2R pivot confirmation, event expiry, prior-20-bar relative volume, one-trigger-per-reclaim and post-exit fresh 1H retest requirement.
 4. **Implemented:** dedicated 1x portfolio simulator with next-open fills, fixed 3R target, intrabar stop-first handling, adverse stop-gap slippage, target-limit gap fills, entry/exit fees, cached funding cashflows, marked equity, drawdown inputs and zero-equity floor.
-5. **Local verification pending:** run targeted LSR-01 tests and the complete local suite. No tests or baseline have been claimed as run by the repository reviewer. Do not trigger CI.
-6. **Baseline pending:** only after local tests pass, run `python tools/run_lsr01_baseline.py` for all five assets at the frozen dates/costs. The runner writes one summary CSV plus per-asset trade, equity and data-provenance artifacts.
+5. **Passed (owner-reported):** focused LSR-01 tests: 17 passed; complete local suite: 460 passed. The repository reviewer did not execute tests and did not trigger CI.
+6. **Completed:** the owner ran `python tools/run_lsr01_baseline.py` across all five assets. The summary and per-asset trade/equity/provenance artifacts are preserved in `results/lsr01_*_20261205T013540Z.*`.
+7. **Screen decision:** MIXED_NOT_UNIVERSAL. Base returns: BTC -1.79%, ETH -1.67%, SOL +5.02%, BNB +0.78%, XRP -4.52%. Stress returns: BTC -1.96%, ETH -1.78%, SOL +5.11%, BNB +0.69%, XRP -4.76%. Mean base return -0.43%; mean stress return -0.54%; mean max drawdown -3.16%; 14 trades total (12 stops, two 3R targets). Only 2/5 assets were positive. SOL's +5.02% is one trade and is not evidence of a repeatable edge. BTC funding coverage was 34.28%; the other four assets had 0%, and recorded funding cashflows were zero. This is not a fully funding-adjusted result.
+8. **Retired:** do not tune this exact hypothesis, change the asset set, or create a SOL/BNB-only version. Any future candidate must express a materially different market hypothesis and receive a new frozen specification.
+
+
+## Baseline screen — mixed and not universal (2026-12-05)
+
+Reviewed artifact: `results/lsr01_baseline_20261205T013540Z.csv`. All five assets completed successfully on the frozen 2026-03-02 through 2026-11-27 evaluation window with 60 calendar days of warm-up. The owner reported 17 focused tests and 460 full-suite tests passed before running the baseline.
+
+| Instrument | Base return | Max drawdown | Trades | Profit factor | Stress return |
+|---|---:|---:|---:|---:|---:|
+| BTC | -1.79% | -2.00% | 3 | undefined (no winners) | -1.96% |
+| ETH | -1.67% | -1.67% | 2 | undefined (no winners) | -1.78% |
+| SOL | +5.02% | -2.71% | 1 | undefined (single winner) | +5.11% |
+| BNB | +0.78% | -2.71% | 4 | 1.477 | +0.69% |
+| XRP | -4.52% | -6.70% | 4 | undefined (no winners) | -4.76% |
+
+Mean base return was approximately -0.43%, mean stressed return approximately -0.54%, and mean max drawdown approximately -3.16%. Across the five trade ledgers there were 14 trades: 12 stopped trades and two 3R target exits. Only SOL and BNB were positive, and SOL's entire positive result came from one trade. This is too sparse to establish an edge and does not meet the five-asset universality standard.
+
+**Decision: `MIXED_NOT_UNIVERSAL`; retire this exact hypothesis.** Do not tune the pivots, event windows, volume threshold, stop buffer, reward multiple, or asset scope; do not create SOL-only or SOL/BNB-only variants. Preserve the summary, per-asset trade/equity files and manifests unchanged.
+
+Funding coverage was BTC 34.28% and 0% for ETH, SOL, BNB and XRP. Recorded funding cashflows were zero, so the screen is not fully funding-adjusted. Stress returns are marginally better than base on SOL and BNB because the frozen execution contract recalculates the 3R target from the actual slippage-adjusted entry fill; higher entry slippage can therefore move the target as well as worsen the fill. This is contract-consistent but means the stress case is not a simple fixed-target replay. The reviewer inspected committed artifacts only and did not execute tests or backtests or trigger CI.
