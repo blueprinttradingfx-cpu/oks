@@ -92,7 +92,9 @@ def _confirmed_pivots(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return known_high, known_low
 
 
-def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
+def build_signals(frames: dict[str, pd.DataFrame], *, audit_start=None, audit_end=None,
+                  return_diagnostics: bool = False):
+
     """Build frozen LSR-01 close decisions from confirmed 4H/1H/15m/5m OHLCV.
 
     Returns one row per 5m candle-open timestamp, with entry_signal (-1/0/+1),
@@ -108,10 +110,39 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     for tf, frame in (("5m", f5), ("15m", f15), ("1H", f1), ("4H", f4)):
         frame["_decision"] = frame.index + pd.Timedelta(minutes=TIMEFRAMES[tf])
 
+    audit_start = pd.Timestamp(audit_start) if audit_start is not None else None
+    audit_end = pd.Timestamp(audit_end) if audit_end is not None else None
+    if audit_start is not None and audit_start.tz is None:
+        audit_start = audit_start.tz_localize("UTC")
+    if audit_end is not None and audit_end.tz is None:
+        audit_end = audit_end.tz_localize("UTC")
+    if audit_start is not None and audit_end is not None and audit_start >= audit_end:
+        raise ValueError("audit_start must precede audit_end")
+
+    def in_audit_window(timestamp):
+        ts = pd.Timestamp(timestamp)
+        return ((audit_start is None or ts >= audit_start)
+                and (audit_end is None or ts < audit_end))
+
+    diagnostics = {
+        "4h_bull_regime_bars": 0, "4h_bear_regime_bars": 0,
+        "1h_bull_regime_bars": 0, "1h_bear_regime_bars": 0,
+        "1h_pivot_available_bars": 0, "1h_retest_events": 0,
+        "15m_retest_window_bars": 0, "15m_regime_match_bars": 0,
+        "15m_pivot_available_bars": 0, "15m_sweep_reclaim_events": 0,
+        "5m_reclaim_event_checks": 0, "5m_relative_volume_pass_checks": 0,
+        "5m_atr_ready_checks": 0, "5m_price_break_pass_checks": 0,
+        "5m_entry_signals": 0,
+    }
+
     # 4H regime is available only at the 4H close.
     ema50_4h = f4.close.ewm(span=50, adjust=False, min_periods=50).mean()
     ema200_4h = f4.close.ewm(span=200, adjust=False, min_periods=200).mean()
     reg4 = _regime(f4)
+    for i, decision in enumerate(f4["_decision"]):
+        if in_audit_window(decision):
+            diagnostics["4h_bull_regime_bars"] += int(reg4.iloc[i] == 1)
+            diagnostics["4h_bear_regime_bars"] += int(reg4.iloc[i] == -1)
     reg1h = _map_asof(pd.DatetimeIndex(f4["_decision"]), reg4.to_numpy(),
                       pd.DatetimeIndex(f1["_decision"]))
     reg15 = _map_asof(pd.DatetimeIndex(f4["_decision"]), reg4.to_numpy(),
@@ -123,6 +154,13 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     h1, l1 = _confirmed_pivots(f1)
     retest_side = np.zeros(len(f1), dtype=int)
     for i in range(len(f1)):
+        if in_audit_window(f1["_decision"].iloc[i]):
+            diagnostics["1h_bull_regime_bars"] += int(reg1h[i] == 1)
+            diagnostics["1h_bear_regime_bars"] += int(reg1h[i] == -1)
+            diagnostics["1h_pivot_available_bars"] += int(
+                (reg1h[i] == 1 and np.isfinite(h1[i]))
+                or (reg1h[i] == -1 and np.isfinite(l1[i]))
+            )
         if reg1h[i] == 1 and np.isfinite(h1[i]):
             if f1.low.iloc[i] <= h1[i] and f1.close.iloc[i] > h1[i] and f1.close.iloc[i] > f1.open.iloc[i]:
                 retest_side[i] = 1
@@ -132,6 +170,9 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
     retest_events = [(pd.Timestamp(f1["_decision"].iloc[i]), int(retest_side[i]))
                      for i in range(len(f1)) if retest_side[i] != 0]
+    diagnostics["1h_retest_events"] = sum(
+        in_audit_window(event_time) for event_time, _ in retest_events
+    )
     # 15m sweep events only during the four completed 15m decisions after a retest.
     h15, l15 = _confirmed_pivots(f15)
     sweep_side = np.zeros(len(f15), dtype=int)
@@ -147,23 +188,35 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
         if active_retest is None:
             continue
         event_time, side = active_retest
+        if in_audit_window(decision):
+            diagnostics["15m_retest_window_bars"] += 1
         if decision > event_time + pd.Timedelta(hours=1):
             active_retest = None
             continue
         if reg15[i] != side:
             active_retest = None  # the qualifying 4H regime ended; the event cannot revive
             continue
+        if reg15[i] == side and in_audit_window(decision):
+            diagnostics["15m_regime_match_bars"] += 1
         if side == 1 and np.isfinite(l15[i]):
             level = l15[i]
+            if in_audit_window(decision):
+                diagnostics["15m_pivot_available_bars"] += 1
             if f15.low.iloc[i] < level and f15.close.iloc[i] > level and f15.close.iloc[i] > f15.open.iloc[i]:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = 1, level, f15.low.iloc[i]
                 sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
+                if in_audit_window(decision):
+                    diagnostics["15m_sweep_reclaim_events"] += 1
                 active_retest = None
         elif side == -1 and np.isfinite(h15[i]):
             level = h15[i]
+            if in_audit_window(decision):
+                diagnostics["15m_pivot_available_bars"] += 1
             if f15.high.iloc[i] > level and f15.close.iloc[i] < level and f15.close.iloc[i] < f15.open.iloc[i]:
                 sweep_side[i], sweep_level[i], sweep_extreme[i] = -1, level, f15.high.iloc[i]
                 sweep_retest_source[i] = event_time.tz_localize(None).to_datetime64()
+                if in_audit_window(decision):
+                    diagnostics["15m_sweep_reclaim_events"] += 1
                 active_retest = None
 
     # 5m trigger uses only the three completed decisions after each 15m reclaim.
@@ -193,15 +246,23 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
                          and reg5[i] == event[1]]
         if not active_events:
             continue
+        if in_audit_window(decision):
+            diagnostics["5m_reclaim_event_checks"] += len(active_events)
         if not np.isfinite(relvol.iloc[i]) or relvol.iloc[i] < 1.20:
             continue
+        if in_audit_window(decision):
+            diagnostics["5m_relative_volume_pass_checks"] += len(active_events)
         a5 = atr5.iloc[i]
         if not np.isfinite(a5) or a5 <= 0:
             continue
+        if in_audit_window(decision):
+            diagnostics["5m_atr_ready_checks"] += len(active_events)
         for event_index, event in enumerate(active_events):
             event_time, side, rhigh, rlow, extreme, retest_time = event
             trigger = (f5.close.iloc[i] > rhigh) if side == 1 else (f5.close.iloc[i] < rlow)
             if trigger:
+                if in_audit_window(decision):
+                    diagnostics["5m_price_break_pass_checks"] += 1
                 signals[i] = side
                 stops[i] = extreme - side * 0.25 * a5
                 sources[i] = event_time.tz_localize(None).to_datetime64()
@@ -209,6 +270,11 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 reclaim_high[i], reclaim_low[i] = rhigh, rlow
                 active_events.pop(event_index)  # one trigger per reclaim
                 break
+
+    diagnostics["5m_entry_signals"] = int(sum(
+        signals[i] != 0 and in_audit_window(f5["_decision"].iloc[i])
+        for i in range(len(f5))
+    ))
 
     out = f5[["open", "high", "low", "close", "vol_contracts"]].copy()
     out["entry_signal"] = signals
@@ -233,6 +299,8 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out["reclaim_high"] = reclaim_high
     out["reclaim_low"] = reclaim_low
     out["decision_time"] = f5["_decision"]
+    if return_diagnostics:
+        return out, diagnostics
     return out
 
 
