@@ -61,7 +61,7 @@ def _map_asof(source_decisions: pd.DatetimeIndex, source_values: np.ndarray,
               target_decisions: pd.DatetimeIndex) -> np.ndarray:
     """Map only completed source candles; exact close-time matches are observable."""
     loc = source_decisions.searchsorted(target_decisions, side="right") - 1
-    out = np.zeros(len(target_decisions), dtype=int)
+    out = np.zeros(len(target_decisions), dtype=source_values.dtype)
     valid = loc >= 0
     out[valid] = source_values[loc[valid]]
     return out
