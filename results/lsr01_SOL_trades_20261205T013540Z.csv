@@ -1,0 +1,2 @@
+entry_time,exit_time,side,entry_price,exit_price,notional,contracts,tier,maintenance_margin_rate,fees,funding,pnl,return,bars_held,exit_reason
+2026-08-24T12:35:00+00:00,2026-08-25T00:15:00+00:00,long,95.649126,100.54717998589999,10000.0,104.54878594499651,,,10.256042798859447,0.0,501.8295549200358,0.05018295549200358,140,target

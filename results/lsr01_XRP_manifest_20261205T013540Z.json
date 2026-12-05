@@ -1,0 +1,29 @@
+{
+  "strategy_id": "lsr01_liquidity_sweep_reclaim_v1",
+  "instrument": "XRP-USDT-SWAP",
+  "evaluation_start_utc": "2026-03-02T00:00:00+00:00",
+  "evaluation_end_utc_exclusive": "2026-11-27T00:00:00+00:00",
+  "warmup_days": 60,
+  "base_fee_per_side": 0.0005,
+  "base_slippage_per_side": 0.0002,
+  "stress_fee_per_side": 0.0005,
+  "stress_slippage_per_side": 0.0005,
+  "initial_equity": 10000.0,
+  "equity_fraction": 1.0,
+  "leverage": 1.0,
+  "funding_note": "cached realised_rate when available, otherwise cached funding_rate; missing observations are not imputed; coverage is measured on the standard 00/08/16 UTC schedule",
+  "data_sha256": {
+    "5m": {
+      "XRP-USDT-SWAP_5m_2026.csv.gz": "26ec3f797165ef8c630d9eb15aebe86fd1e1ca78c6decc18263187e1a645218c"
+    },
+    "15m": {
+      "XRP-USDT-SWAP_15m_2026.csv.gz": "b05ec7c065a35586fc5829cf9b973c01d4b67dcce083cbada1af9b371217ed03"
+    },
+    "1H": {
+      "XRP-USDT-SWAP_1H_2026.csv.gz": "617068366066b1aaeed26aaf6d6369025fc5b3a14e926cf7f23221e91290ab2e"
+    },
+    "4H": {
+      "XRP-USDT-SWAP_4H_2026.csv.gz": "7114ed9d53b1dc4144b9bc4da3d5f31ef30f16a751b94d9bc2ac4a2e669543ee"
+    }
+  }
+}
