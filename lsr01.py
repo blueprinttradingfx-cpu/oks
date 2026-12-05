@@ -177,8 +177,8 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
               for i in range(len(f15)) if sweep_side[i] != 0]
     signals = np.zeros(len(f5), dtype=int)
     stops = np.full(len(f5), np.nan)
-    sources = np.full(len(f5), np.datetime64("NaT"), dtype="datetime64[ns]")
-    retest_sources = np.full(len(f5), np.datetime64("NaT"), dtype="datetime64[ns]")
+    sources = np.full(len(f5), np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
+    retest_sources = np.full(len(f5), np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
     reclaim_high = np.full(len(f5), np.nan)
     reclaim_low = np.full(len(f5), np.nan)
     event_cursor = 0
