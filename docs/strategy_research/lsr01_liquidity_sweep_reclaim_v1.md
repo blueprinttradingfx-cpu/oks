@@ -2,7 +2,7 @@
 
 ## Status
 
-**HYPOTHESIS FROZEN — DATA AUDIT REQUIRED; IMPLEMENTATION NOT STARTED.**
+**DATA AUDIT PASSED — IMPLEMENTATION IN PROGRESS.**
 
 This is a testable research hypothesis, not a claim of profitability or an approved live-trading system. The strategy is intentionally distinct from the rejected MTF structure-break v1: it requires a higher-timeframe trend, a one-hour structure retest, a fifteen-minute failed liquidity break/reclaim, and a five-minute break of the reclaim candle. It does not use MACD or RSI as directional gates and does not reuse the old 15m structure-break + 5m structure-break sequence.
 
@@ -21,7 +21,7 @@ The test asks whether this complete sequence has positive expectancy after reali
 - Required instruments: BTC-USDT-SWAP, ETH-USDT-SWAP, SOL-USDT-SWAP, BNB-USDT-SWAP, XRP-USDT-SWAP.
 - Required data: confirmed OHLCV candles on all four timeframes. Contract volume must be present and finite on 5m.
 - Candle indexes are UTC candle-open timestamps. Decisions occur at candle close. A higher-timeframe candle is visible only at its close.
-- All four caches must pass `python tools/audit_mtf_data.py` before implementation/backtesting. A data failure is reported explicitly; no asset is silently omitted.
+- Data-readiness gate: PASSED. The owner reported `python tools/audit_mtf_data.py` passed for all five instruments and all four timeframes (5m, 15m, 1H, 4H), with no gaps, timestamp misalignments, invalid OHLC rows or coverage-nesting issues. The audit output was supplied on 2026-12-05. A data failure is reported explicitly; no asset is silently omitted.
 
 ## Frozen calculations
 
