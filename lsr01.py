@@ -137,7 +137,7 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     sweep_side = np.zeros(len(f15), dtype=int)
     sweep_level = np.full(len(f15), np.nan)
     sweep_extreme = np.full(len(f15), np.nan)
-    sweep_retest_source = np.full(len(f15), np.datetime64("NaT"), dtype="datetime64[ns]")
+    sweep_retest_source = np.full(len(f15), np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
     active_retest = None
     event_cursor = 0
     for i, decision in enumerate(f15["_decision"]):
