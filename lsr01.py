@@ -76,8 +76,6 @@ def _confirmed_pivots(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     n = len(frame)
     highs = frame.high.to_numpy(float)
     lows = frame.low.to_numpy(float)
-    latest_high = np.full(n, np.nan)
-    latest_low = np.full(n, np.nan)
     known_high = np.full(n, np.nan)
     known_low = np.full(n, np.nan)
     for k in range(2, n - 2):
@@ -150,6 +148,7 @@ def build_signals(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
             active_retest = None
             continue
         if reg15[i] != side:
+            active_retest = None  # the qualifying 4H regime ended; the event cannot revive
             continue
         if side == 1 and np.isfinite(l15[i]):
             level = l15[i]
